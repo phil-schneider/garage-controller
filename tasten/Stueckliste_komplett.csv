@@ -1,0 +1,9 @@
+Bestückung;Wert;Referenzen;Anzahl;Footprint;LCSC (prüfen);Hinweis
+JLCPCB (SMD);SK6812MINI-E;LED1,LED2,LED3,LED4;4;SK6812MINI-E_Reverse;C5149201;Reverse-Mount auf der Unterseite, Linse nach vorne
+JLCPCB (SMD);100nF;C1,C2,C3,C4;4;C_0805_2012Metric;C49678;
+selbst löten (THT);MX Tor auf;SW1;1;SW_Cherry_MX_1.00u_PCB;;Cherry-MX-kompatibel, PCB-Mount (5 Pins)
+selbst löten (THT);MX Tor zu;SW2;1;SW_Cherry_MX_1.00u_PCB;;Cherry-MX-kompatibel, PCB-Mount (5 Pins)
+selbst löten (THT);MX Stopp;SW3;1;SW_Cherry_MX_1.00u_PCB;;Cherry-MX-kompatibel, PCB-Mount (5 Pins)
+selbst löten (THT);MX Licht;SW4;1;SW_Cherry_MX_1.00u_PCB;;Cherry-MX-kompatibel, PCB-Mount (5 Pins)
+selbst löten (THT);zu J15;J1;1;JST_PH_B7B-PH-K_1x07_P2.00mm_Vertical;;JST-PH 7 stehend, Unterseite. Gleiche Reihenfolge wie J15
+selbst löten (THT);LED-Band;J2;1;JST_PH_B2B-PH-K_1x02_P2.00mm_Vertical;;JST-PH 2 stehend, Unterseite: DATA + GND zum Band (Strom über J3)

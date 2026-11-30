@@ -1,0 +1,54 @@
+Bestückung;Wert;Referenzen;Anzahl;Footprint;LCSC (prüfen);Hinweis
+JLCPCB (SMD);PTC 3A hold;F1;1;Fuse_2920_7451Metric;;rückstellende Sicherung 2920, 3 A / 16 V+
+JLCPCB (SMD);SS54;D1;1;D_SMA;;Verpolschutz Schottky 5A
+JLCPCB (SMD);10uF/25V;C1,C2;2;C_1206_3216Metric;;
+JLCPCB (SMD);100nF;C11,C13,C14,C15,C16,C20,C21,C22,C23,C24,C25,C26,C3,C4,C9;15;C_0805_2012Metric;C49678;
+JLCPCB (SMD);TPS54202DDCR;U2;1;SOT-23-6;;Buck 12V->5V 2A
+JLCPCB (SMD);10uH 3A;L1;1;L_Sunlord_SWPA6045S;;geschirmt, Isat >= 2.5A
+JLCPCB (SMD);100k 1%;R1;1;R_0805_2012Metric;C17407;
+JLCPCB (SMD);13k 1%;R2;1;R_0805_2012Metric;;
+JLCPCB (SMD);22uF/10V;C5,C6;2;C_0805_2012Metric;C45783;
+JLCPCB (SMD);USB-C;J2;1;USB_C_Receptacle_HRO_TYPE-C-31-M-12;C165948;
+JLCPCB (SMD);5.1k;R3,R4;2;R_0805_2012Metric;C27834;
+JLCPCB (SMD);SS34;D2;1;D_SMA;C8678;
+JLCPCB (SMD);AMS1117-3.3;U3;1;SOT-223-3_TabPin2;C6186;
+JLCPCB (SMD);10uF;C10,C7;2;C_0805_2012Metric;C15850;
+JLCPCB (SMD);22uF;C8;1;C_0805_2012Metric;C45783;
+JLCPCB (SMD);ESP32-S3-WROOM-1-N16R8;U1;1;ESP32-S3-WROOM-1;C2913202;
+JLCPCB (SMD);10k;R40,R41,R42,R43,R44,R45,R46,R5,R6,R62,R63,R8;12;R_0805_2012Metric;C17414;
+JLCPCB (SMD);1uF;C12;1;C_0805_2012Metric;C28323;
+JLCPCB (SMD);RESET;SW1;1;SW_Push_1P1T_XKB_TS-1187A;C318884;
+JLCPCB (SMD);BOOT;SW2;1;SW_Push_1P1T_XKB_TS-1187A;C318884;
+JLCPCB (SMD);LED grün;D5;1;LED_0805_2012Metric;;
+JLCPCB (SMD);1k;R12,R14,R16,R21,R60,R9;6;R_0805_2012Metric;C17513;
+JLCPCB (SMD);AO3400A;Q1,Q2,Q3,Q4,Q5;5;SOT-23;C20917;
+JLCPCB (SMD);100k;R13,R15,R17,R22,R61;5;R_0805_2012Metric;C17407;
+JLCPCB (SMD);AO3401A;Q6;1;SOT-23;C15127;P-FET Backlight-Schalter
+JLCPCB (SMD);PCA9555PW;U8;1;TSSOP-24_4.4x7.8mm_P0.65mm;C128392;16-Bit-I2C-Expander, Adr. 0x20
+JLCPCB (SMD);1N4148W;D3,D6,D7,D8,D9;5;D_SOD-123;C81598;
+JLCPCB (SMD);4.7k 1206;R7;1;R_1206_3216Metric;;
+JLCPCB (SMD);PC817 (SMD);U5;1;SMDIP-4_W7.62mm;;
+JLCPCB (SMD);PTC 2A hold;F2,F3;2;Fuse_2920_7451Metric;;LED-Streifen max. 2 A über Platine
+JLCPCB (SMD);74AHCT1G125;U6,U7;2;SOT-23-5;;Pegelwandler 3,3V->5V
+JLCPCB (SMD);330;R20,R23,R30,R31,R32,R33,R34,R35,R36;9;R_0805_2012Metric;C17630;
+JLCPCB (SMD);4.7k;R50,R51;2;R_0805_2012Metric;C17673;
+selbst löten (THT);12V IN;J1;1;TerminalBlock_Phoenix_PT-1,5-2-3.5-H_1x02_P3.50mm_Horizontal;;+12V (Pin1) / GND (Pin2)
+selbst löten (THT);EXP 2x8;J16;1;PinHeader_2x08_P2.54mm_Vertical;;Erweiterung, Stiftleiste 2x8 oder unbestückt
+selbst löten (THT);DISPLAY 2x7;J19;1;IDC-Header_2x07_P2.54mm_Vertical;;Wannenstecker 2x7, 2,54 mm
+selbst löten (THT);G5V-1-DC5;K1,K2,K3;3;Relay_SPDT_Omron_G5V-1;;Kontakte max. 30 V DC / 1 A
+selbst löten (THT);TOR IMPULS;J4;1;TerminalBlock_Phoenix_PT-1,5-2-3.5-H_1x02_P3.50mm_Horizontal;;an Chamberlain Klemme 1+2
+selbst löten (THT);TOR STOPP;J5;1;TerminalBlock_Phoenix_PT-1,5-2-3.5-H_1x02_P3.50mm_Horizontal;;an Chamberlain Klemme 4+5 (Öffner)
+selbst löten (THT);BLINK IN;J6;1;TerminalBlock_Phoenix_PT-1,5-2-3.5-H_1x02_P3.50mm_Horizontal;;an Chamberlain Klemme 6+7, 10-30 V
+selbst löten (THT);AUX NO/COM/NC;J7;1;TerminalBlock_Phoenix_PT-1,5-3-3.5-H_1x03_P3.50mm_Horizontal;;
+selbst löten (THT);LED1 GEHÄUSE 12V/DATA/GND;J3;1;TerminalBlock_Phoenix_PT-1,5-3-3.5-H_1x03_P3.50mm_Horizontal;;
+selbst löten (THT);LED2 TOR 12V/DATA/GND;J18;1;TerminalBlock_Phoenix_PT-1,5-3-3.5-H_1x03_P3.50mm_Horizontal;;
+selbst löten (THT);Summer passiv 5V;BZ1;1;Buzzer_12x9.5RM7.6;;passiver (magnetischer) Summer, 12 mm
+selbst löten (THT);TF-LUNA;J8;1;JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical;;
+selbst löten (THT);LD2410C;J9;1;JST_XH_B5B-XH-A_1x05_P2.50mm_Vertical;;
+selbst löten (THT);TASTER + RGB;J15;1;JST_XH_B7B-XH-A_1x07_P2.50mm_Vertical;;
+selbst löten (THT);I2C OLED;J10;1;JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical;;
+selbst löten (THT);TF-LUNA 2;J17;1;JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical;;
+selbst löten (THT);I2C VL53L1X;J11;1;JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical;;
+selbst löten (THT);I2C SHT40/BH1750;J12;1;JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical;;
+selbst löten (THT);REED;J13;1;JST_XH_B3B-XH-A_1x03_P2.50mm_Vertical;;
+selbst löten (THT);WASSER;J14;1;JST_XH_B2B-XH-A_1x02_P2.50mm_Vertical;;

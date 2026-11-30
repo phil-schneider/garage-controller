@@ -1,0 +1,16 @@
+# Zwischenstände der Generator-/Routing-Skripte
+*.dsn
+*.ses
+drc.rpt
+parts.json
+fp-info-cache
+garage.kicad_pcb
+garage_routed.kicad_pcb
+tasten.kicad_pcb
+tasten_routed.kicad_pcb
+out/
+*-backups/
+__pycache__/
+# ESPHome
+secrets.yaml
+.esphome/

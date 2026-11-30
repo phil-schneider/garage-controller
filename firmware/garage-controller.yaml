@@ -1,0 +1,1377 @@
+# =====================================================================
+#  Garage-Controller – ESP32-S3-WROOM-1 (N16R8)
+#  Chamberlain ML1000EV  |  Laser-Lichtschranke (TF-Luna, UART)
+#  Auto-Erkennung (VL53L1X)  |  Radar (LD2410C)  |  SHT40  |  BH1750
+#  v1.1: Touch-Display 3,5"/4" (ST7796S, SPI + FT6336U, I2C) mit LVGL
+#  4 Taster, Reed, Wasser, Radar-OUT, Status-LED über PCA9555 (I2C 0x20)
+#  LED-Streifen (WS2812/WS2815)
+#
+#  WICHTIG: Die Laser-Lichtschranke ist eine Komfort-/Zusatzfunktion und
+#  KEINE zertifizierte Sicherheitseinrichtung. Die Kraftabschaltung des
+#  Antriebs bleibt die eigentliche Sicherung. Erst mit einem Karton testen!
+# =====================================================================
+
+substitutions:
+  name: garage-controller
+  friendly_name: Garage
+  led1_count: "30"         # LEDs am Gehäuse-Band
+  # Kette am Datenausgang LED 1: zuerst 4 Taster-LEDs (SK6812 MINI-E), dann das Gehäuse-Band
+  led_chain_count: "34"    # = 4 + led1_count
+  led_band_last: "33"      # = 3 + led1_count
+  led2_count: "90"         # LEDs am Tor-Streifen (Parkanzeige)
+
+  # ---------- Pinbelegung (passt zur Platine v1.1) ----------
+  # Frei auf J16 (2x8): GPIO3, 14, 15, 16, 48 + Expander P1.2..P1.7 (Pin 10..15)
+  pin_i2c_sda: GPIO8
+  pin_i2c_scl: GPIO9
+  pin_luna_tx: GPIO2       # ESP TX -> TF-Luna RX
+  pin_luna_rx: GPIO1       # ESP RX <- TF-Luna TX
+  pin_ld_tx: GPIO43        # ESP TX -> LD2410 RX (UART0-Pins, Log läuft über USB)
+  pin_ld_rx: GPIO44        # ESP RX <- LD2410 TX
+  pin_rel_impuls: GPIO4    # Relais K1 -> Chamberlain Klemme 1+2
+  pin_rel_stop: GPIO5      # Relais K2 -> Chamberlain Klemme 4+5 (Öffner)
+  pin_rel_aux: GPIO6       # Relais K3 -> potentialfrei, frei verwendbar
+  pin_blink_in: GPIO39     # Optokoppler am Blinklicht-Ausgang 6/7
+  pin_exp_int: GPIO13      # PCA9555 INT (aktiv low)
+  pin_buzzer: GPIO21
+  pin_led_strip: GPIO38    # LED 1 Gehäuse, über 74AHCT1G125 auf 5 V
+  pin_led_strip2: GPIO47   # LED 2 Tor (Parkanzeige), über 74AHCT1G125 auf 5 V
+  pin_luna2_tx: GPIO17     # ESP TX -> TF-Luna 2 RX (Rückwand)
+  pin_luna2_rx: GPIO18     # ESP RX <- TF-Luna 2 TX
+  # Display (J19)
+  pin_lcd_cs: GPIO10
+  pin_lcd_mosi: GPIO11
+  pin_lcd_sck: GPIO12
+  pin_lcd_dc: GPIO40
+  pin_lcd_rst: GPIO7
+  pin_lcd_bl: GPIO41       # PWM, High = Beleuchtung an
+  pin_tp_int: GPIO42
+  # Expander-Pins (PCA9555: 0-7 = P0.0-P0.7, 8-15 = P1.0-P1.7)
+  exp_btn1: "0"
+  exp_btn2: "1"
+  exp_btn3: "2"
+  exp_btn4: "3"
+  exp_reed_open: "4"
+  exp_reed_closed: "5"
+  exp_water: "6"
+  exp_ld_out: "7"
+  exp_status_led: "8"
+  exp_tp_rst: "9"
+
+esphome:
+  name: ${name}
+  friendly_name: ${friendly_name}
+  min_version: 2025.10.0
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          id(door_dir) = 0;
+      - output.turn_on: status_led
+      - light.turn_on:
+          id: key_leds
+          effect: "Status"
+
+esp32:
+  board: esp32-s3-devkitc-1
+  variant: esp32s3
+  flash_size: 16MB
+  framework:
+    type: esp-idf
+
+psram:
+  mode: octal
+  speed: 80MHz
+
+logger:
+  hardware_uart: USB_SERIAL_JTAG
+  level: INFO
+
+api:
+  encryption:
+    key: !secret api_key
+
+ota:
+  - platform: esphome
+    encryption:
+      key: !secret api_key
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  ap:
+    ssid: "Garage-Setup"
+    password: !secret ap_password
+
+captive_portal:
+
+# Bluetooth-Proxy für Home Assistant (BLE-Geräte in der Garage)
+esp32_ble_tracker:
+  scan_parameters:
+    active: true
+bluetooth_proxy:
+  active: true
+
+# ---------------------------------------------------------------------
+#  Busse
+# ---------------------------------------------------------------------
+i2c:
+  sda: ${pin_i2c_sda}
+  scl: ${pin_i2c_scl}
+  frequency: 100kHz        # lange Sensorkabel + Flachbandkabel zum Display
+  scan: true
+
+# 16-Bit-I/O-Expander: Taster, Reed, Wasser, Radar-OUT, Status-LED, Touch-Reset
+pca9554:
+  - id: exp
+    device: PCA9555
+    address: 0x20
+    interrupt_pin: ${pin_exp_int}
+
+spi:
+  clk_pin: ${pin_lcd_sck}
+  mosi_pin: ${pin_lcd_mosi}
+
+uart:
+  - id: uart_luna
+    tx_pin: ${pin_luna_tx}
+    rx_pin: ${pin_luna_rx}
+    baud_rate: 115200
+    rx_buffer_size: 512
+  - id: uart_luna2
+    tx_pin: ${pin_luna2_tx}
+    rx_pin: ${pin_luna2_rx}
+    baud_rate: 115200
+    rx_buffer_size: 512
+  - id: uart_ld
+    tx_pin: ${pin_ld_tx}
+    rx_pin: ${pin_ld_rx}
+    baud_rate: 256000
+    parity: NONE
+    stop_bits: 1
+
+ld2410:
+  uart_id: uart_ld
+
+# ---------------------------------------------------------------------
+#  Interne Zustände
+# ---------------------------------------------------------------------
+globals:
+  # 0 = steht, 1 = öffnet, 2 = schliesst
+  - id: door_dir
+    type: int
+    initial_value: "0"
+  - id: last_dir
+    type: int
+    initial_value: "2"
+  - id: luna_dist_cm
+    type: int
+    initial_value: "-1"
+  - id: luna_last_ms
+    type: uint32_t
+    initial_value: "0"
+  - id: luna_block_cnt
+    type: int
+    initial_value: "0"
+  - id: luna2_dist_cm
+    type: int
+    initial_value: "-1"
+  - id: luna2_last_ms
+    type: uint32_t
+    initial_value: "0"
+  - id: obstacle_count
+    type: int
+    initial_value: "0"
+    restore_value: true
+  - id: bl_level            # Display-Helligkeit 0..1 (aus BH1750)
+    type: float
+    initial_value: "1.0"
+  - id: cur_page             # 0 = Ruhe, 1 = Einparken, 2 = Hindernis
+    type: int
+    initial_value: "0"
+  - id: obstacle_ms          # Zeitpunkt des letzten Hindernisses
+    type: uint32_t
+    initial_value: "0"
+
+# ---------------------------------------------------------------------
+#  Ausgänge
+# ---------------------------------------------------------------------
+output:
+  - platform: gpio
+    id: status_led
+    pin:
+      pca9554: exp
+      number: ${exp_status_led}
+      mode: output
+      inverted: true       # LED gegen 3,3 V, Expander zieht nach GND
+  - platform: ledc
+    id: buzzer_out
+    pin: ${pin_buzzer}
+  - platform: ledc
+    id: backlight_pwm
+    pin: ${pin_lcd_bl}
+    frequency: 20kHz
+
+rtttl:
+  output: buzzer_out
+  id: buzzer
+
+switch:
+  - platform: gpio
+    id: relay_impuls
+    pin: ${pin_rel_impuls}
+    internal: true
+    restore_mode: ALWAYS_OFF
+  # Klemme 4+5 ist ein Öffner (Schlupftür-Kontakt). Relais NC-Kontakt verwenden:
+  # Relais AN = Kontakt offen = Antrieb stoppt.
+  - platform: gpio
+    id: relay_stop
+    pin: ${pin_rel_stop}
+    internal: true
+    restore_mode: ALWAYS_OFF
+  - platform: gpio
+    id: relay_aux
+    name: "AUX Relais"
+    pin: ${pin_rel_aux}
+    restore_mode: ALWAYS_OFF
+  - platform: template
+    id: auto_light
+    name: "Licht automatisch per Radar"
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    entity_category: config
+  - platform: template
+    id: park_auto
+    name: "Parkanzeige automatisch"
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    entity_category: config
+  - platform: template
+    id: warn_before_close
+    name: "Warnton vor Schliessen"
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    entity_category: config
+
+light:
+  - platform: monochromatic
+    id: backlight
+    name: "Display Beleuchtung"
+    output: backlight_pwm
+    restore_mode: ALWAYS_ON
+    default_transition_length: 300ms
+    entity_category: config
+
+  # Gesamte Kette an J15 Pin 7 / J3 Pin 2 (Taster-LEDs + Gehäuse-Band)
+  - platform: esp32_rmt_led_strip
+    id: led_chain
+    internal: true
+    pin: ${pin_led_strip}
+    num_leds: ${led_chain_count}
+    chipset: WS2812        # SK6812 und WS2815 sind timing-kompatibel
+    channel_colors: GRB
+    restore_mode: ALWAYS_ON  # muss an sein, die Teile (Partitionen) schalten einzeln
+    default_transition_length: 0s
+
+  # LED 0-3: Taster 1-4 (Tor auf / Tor zu / Stopp / Licht)
+  - platform: partition
+    id: key_leds
+    name: "Taster Beleuchtung"
+    segments:
+      - id: led_chain
+        from: 0
+        to: 3
+    restore_mode: ALWAYS_ON
+    default_transition_length: 0s
+    effects:
+      - addressable_lambda:
+          name: "Status"
+          update_interval: 40ms
+          lambda: |-
+            // Grundfarben: Tor auf = grün, Tor zu = blau, Stopp = rot, Licht = warmweiss
+            const Color base[4] = {Color(0, 255, 40), Color(0, 60, 255), Color(255, 0, 0), Color(255, 150, 60)};
+            float lvl[4] = {0.12f, 0.12f, 0.12f, 0.12f};       // Grundhelligkeit (auffindbar)
+            bool moving = id(door_dir) != 0;
+            float pulse = 0.55f + 0.45f * sinf(millis() / 160.0f);
+            if (moving) {
+              lvl[2] = pulse;                                    // Stopp pulsiert rot
+              lvl[0] = lvl[1] = 0.04f;
+            } else if (id(reed_closed).state) {
+              lvl[0] = 0.8f; lvl[1] = 0.03f;                     // zu: "Tor auf" hervorheben
+            } else if (id(reed_open).state) {
+              lvl[1] = 0.8f; lvl[0] = 0.03f;                     // offen: "Tor zu" hervorheben
+            } else {
+              lvl[0] = lvl[1] = 0.5f;                            // halb offen: beide
+            }
+            if (id(relay_aux).state) lvl[3] = 0.8f;              // Licht an
+            if (id(laser_fault).state && !moving) {              // Laser-Fehler: "Tor zu" blinkt
+              lvl[1] = ((millis() / 400) % 2) ? 0.8f : 0.0f;
+            }
+            float dim = id(bl_level);                            // nachts dunkler
+            for (int i = 0; i < 4 && i < it.size(); i++) {
+              float f = lvl[i] * dim;
+              it[i] = Color(base[i].r * f, base[i].g * f, base[i].b * f);
+            }
+      - addressable_rainbow:
+
+  # LED 4..: Gehäuse-Band
+  - platform: partition
+    id: led_strip
+    name: "LED Gehäuse"
+    segments:
+      - id: led_chain
+        from: 4
+        to: ${led_band_last}
+    restore_mode: RESTORE_DEFAULT_OFF
+    effects:
+      - addressable_rainbow:
+      - addressable_color_wipe:
+      - pulse:
+      - strobe:
+          name: "Warnblinken"
+          colors:
+            - state: true
+              brightness: 100%
+              red: 100%
+              green: 30%
+              blue: 0%
+              duration: 300ms
+            - state: false
+              duration: 300ms
+      - strobe:
+          name: "Strobe weiss"
+      - addressable_twinkle:
+      - addressable_scan:
+      # Hinweis: Den ESPHome-Effekt "wled" (WLED-Sync) gibt es nur mit
+      # Arduino-Framework. Für echtes WLED einen separaten Controller nutzen.
+
+  - platform: esp32_rmt_led_strip
+    id: led_tor
+    name: "LED Tor"
+    pin: ${pin_led_strip2}
+    num_leds: ${led2_count}
+    chipset: WS2812        # WS2815 (12 V) ist timing-kompatibel
+    channel_colors: GRB
+    restore_mode: ALWAYS_OFF
+    color_correct: [80%, 80%, 80%]   # begrenzt Strom bei langen Streifen
+    effects:
+      - addressable_lambda:
+          name: "Parkposition"
+          update_interval: 50ms
+          lambda: |-
+            // Abstand Autofront <-> Rückwand (TF-Luna 2), sonst Decken-Sensor als Ersatz
+            int d = id(luna2_dist_cm);
+            bool valid = d > 0 && (millis() - id(luna2_last_ms)) < 1000;
+            float far = id(park_far_cm).state, stop = id(park_stop_cm).state;
+            int n = it.size();
+            if (!valid) { it.all() = Color::BLACK; it[n / 2] = Color(0, 0, 60); return; }
+            if (d <= stop) {                       // Stopp: ganzer Streifen blinkt rot
+              bool on = (millis() / 250) % 2;
+              it.all() = on ? Color(255, 0, 0) : Color::BLACK;
+              return;
+            }
+            float f = (far - d) / (far - stop);    // 0 = weit weg, 1 = Stopp-Punkt
+            if (f < 0) f = 0; if (f > 1) f = 1;
+            int lit = (int) (f * n + 0.5f);
+            for (int i = 0; i < n; i++) {
+              if (i >= lit) { it[i] = Color::BLACK; continue; }
+              float p = (float) i / n;             // Farbverlauf grün -> gelb -> rot
+              uint8_t r = p < 0.5f ? (uint8_t) (p * 2 * 255) : 255;
+              uint8_t g = p < 0.5f ? 255 : (uint8_t) ((1 - p) * 2 * 255);
+              it[i] = Color(r, g, 0);
+            }
+      - addressable_rainbow:
+      - addressable_color_wipe:
+      - strobe:
+
+# ---------------------------------------------------------------------
+#  Einstellungen (in Home Assistant änderbar)
+# ---------------------------------------------------------------------
+number:
+  - platform: template
+    id: luna_threshold
+    name: "Lichtschranke Schwelle"
+    unit_of_measurement: cm
+    min_value: 50
+    max_value: 800
+    step: 5
+    initial_value: 280
+    optimistic: true
+    restore_value: true
+    entity_category: config
+  - platform: template
+    id: car_threshold
+    name: "Auto erkannt unter"
+    unit_of_measurement: mm
+    min_value: 300
+    max_value: 3500
+    step: 50
+    initial_value: 1600
+    optimistic: true
+    restore_value: true
+    entity_category: config
+  - platform: template
+    id: light_off_delay
+    name: "Licht aus nach"
+    unit_of_measurement: s
+    min_value: 10
+    max_value: 1800
+    step: 10
+    initial_value: 120
+    optimistic: true
+    restore_value: true
+    entity_category: config
+  - platform: template
+    id: park_stop_mm
+    name: "Einparkhilfe Stopp-Abstand"
+    unit_of_measurement: mm
+    min_value: 300
+    max_value: 3000
+    step: 10
+    initial_value: 1200
+    optimistic: true
+    restore_value: true
+    entity_category: config
+
+  - platform: template
+    id: park_far_cm
+    name: "Parkanzeige Start"
+    unit_of_measurement: cm
+    min_value: 100
+    max_value: 800
+    step: 10
+    initial_value: 400
+    optimistic: true
+    restore_value: true
+    entity_category: config
+  - platform: template
+    id: park_stop_cm
+    name: "Parkanzeige Stopp"
+    unit_of_measurement: cm
+    min_value: 10
+    max_value: 300
+    step: 5
+    initial_value: 60
+    optimistic: true
+    restore_value: true
+    entity_category: config
+
+select:
+  - platform: template
+    id: obstacle_mode
+    name: "Reaktion bei Hindernis"
+    optimistic: true
+    restore_value: true
+    entity_category: config
+    options:
+      - "Impuls (Antrieb reversiert)"
+      - "Doppelimpuls (Stopp, dann Auf)"
+      - "Stopp-Kontakt + Impuls"
+    initial_option: "Doppelimpuls (Stopp, dann Auf)"
+
+# ---------------------------------------------------------------------
+#  Skripte
+# ---------------------------------------------------------------------
+script:
+  # 500 ms Tastendruck auf Klemme 1+2
+  - id: pulse_impuls
+    mode: queued
+    then:
+      - switch.turn_on: relay_impuls
+      - delay: 500ms
+      - switch.turn_off: relay_impuls
+      - delay: 300ms
+
+  # Hindernis während Schliessen -> Tor wieder öffnen
+  - id: obstacle_reaction
+    mode: single
+    then:
+      - lambda: |-
+          id(obstacle_count) += 1;
+          ESP_LOGW("garage", "HINDERNIS beim Schliessen (%d cm) -> Reaktion", id(luna_dist_cm));
+      - if:
+          condition:
+            lambda: 'return id(obstacle_mode).current_option() == "Stopp-Kontakt + Impuls";'
+          then:
+            - switch.turn_on: relay_stop
+            - delay: 1500ms
+            - switch.turn_off: relay_stop
+            - delay: 500ms
+            - script.execute: pulse_impuls
+          else:
+            - script.execute: pulse_impuls
+            - if:
+                condition:
+                  lambda: 'return id(obstacle_mode).current_option() == "Doppelimpuls (Stopp, dann Auf)";'
+                then:
+                  - script.wait: pulse_impuls
+                  - delay: 700ms
+                  - script.execute: pulse_impuls
+      - lambda: 'id(door_dir) = 1; id(last_dir) = 1; id(obstacle_ms) = millis(); id(cur_page) = 2;'
+      - lvgl.page.show: obstacle_page
+      - script.execute: display_wake
+      - event.trigger:
+          id: garage_event
+          event_type: "hindernis"
+      - rtttl.play: "alarm:d=8,o=6,b=200:c,p,c,p,c"
+      # Kontrolle: öffnet das Tor wirklich? (Reedkontakt "zu" darf nicht kommen)
+      - delay: 8s
+      - if:
+          condition:
+            binary_sensor.is_on: reed_closed
+          then:
+            - logger.log:
+                level: ERROR
+                format: "Tor ist trotz Hindernis geschlossen!"
+            - event.trigger:
+                id: garage_event
+                event_type: "fehler"
+
+  # Schliessen mit Vorwarnung
+  - id: close_with_warning
+    mode: single
+    then:
+      - if:
+          condition:
+            switch.is_on: warn_before_close
+          then:
+            - rtttl.play: "warn:d=4,o=5,b=180:c6,p,c6,p,c6,p,c6"
+            - light.turn_on:
+                id: led_strip
+                effect: "Warnblinken"
+            - delay: 4s
+            - light.turn_off: led_strip
+      # erneut prüfen: Lichtschranke frei und Laser ok?
+      - if:
+          condition:
+            and:
+              - binary_sensor.is_off: beam_blocked
+              - binary_sensor.is_off: laser_fault
+          then:
+            - lambda: 'id(door_dir) = 2; id(last_dir) = 2;'
+            - script.execute: pulse_impuls
+          else:
+            - logger.log:
+                level: WARN
+                format: "Schliessen abgebrochen: Lichtschranke blockiert oder Laser-Fehler"
+            - event.trigger:
+                id: garage_event
+                event_type: "schliessen_blockiert"
+
+  - id: light_timer
+    mode: restart
+    then:
+      - delay: !lambda 'return (uint32_t)(id(light_off_delay).state * 1000);'
+      - switch.turn_off: relay_aux
+
+  # Parkanzeige nach 3 Minuten wieder aus
+  - id: park_timeout
+    mode: restart
+    then:
+      - delay: 180s
+      - light.turn_off: led_tor
+
+  # Display an (Helligkeit je nach Umgebungslicht), nach 2 min wieder aus
+  - id: display_wake
+    mode: restart
+    then:
+      - light.turn_on:
+          id: backlight
+          brightness: !lambda 'return id(bl_level);'
+      - delay: 120s
+      - light.turn_off: backlight
+
+# ---------------------------------------------------------------------
+#  Garagentor
+# ---------------------------------------------------------------------
+cover:
+  - platform: template
+    id: garage_door
+    name: "Garagentor"
+    device_class: garage
+    has_position: false
+    open_action:
+      - if:
+          condition:
+            binary_sensor.is_off: reed_open
+          then:
+            - if:
+                condition:
+                  lambda: 'return id(door_dir) == 2;'
+                then:
+                  # schliesst gerade -> wie Hindernis behandeln (zuverlässig wieder auf)
+                  - script.execute: obstacle_reaction
+                else:
+                  - if:
+                      condition:
+                        lambda: 'return id(door_dir) == 0;'
+                      then:
+                        - lambda: 'id(door_dir) = 1; id(last_dir) = 1;'
+                        - script.execute: pulse_impuls
+    close_action:
+      - if:
+          condition:
+            and:
+              - binary_sensor.is_off: reed_closed
+              - lambda: 'return id(door_dir) == 0;'
+          then:
+            - script.execute: close_with_warning
+    stop_action:
+      - if:
+          condition:
+            lambda: 'return id(door_dir) != 0;'
+          then:
+            - script.execute: pulse_impuls
+            - lambda: 'id(door_dir) = 0;'
+
+button:
+  - platform: template
+    name: "Tor Impuls (wie Wandtaster)"
+    entity_category: config
+    on_press:
+      - script.execute: pulse_impuls
+  - platform: restart
+    name: "Neustart"
+
+event:
+  - platform: template
+    id: garage_event
+    name: "Garage Ereignis"
+    event_types:
+      - "hindernis"
+      - "schliessen_blockiert"
+      - "fehler"
+  - platform: template
+    id: btn_event
+    name: "Taster"
+    event_types:
+      - "taste1_kurz"
+      - "taste1_doppelt"
+      - "taste1_lang"
+      - "taste2_kurz"
+      - "taste2_doppelt"
+      - "taste2_lang"
+      - "taste3_kurz"
+      - "taste3_doppelt"
+      - "taste3_lang"
+      - "taste4_kurz"
+      - "taste4_doppelt"
+      - "taste4_lang"
+
+# ---------------------------------------------------------------------
+#  TF-Luna (UART) – schnelles Auswerten direkt auf dem ESP (alle 5 ms)
+# ---------------------------------------------------------------------
+interval:
+  - interval: 5ms
+    then:
+      - lambda: |-
+          static uint8_t buf[9];
+          static uint8_t idx = 0;
+          uint8_t b;
+          while (id(uart_luna).available()) {
+            if (!id(uart_luna).read_byte(&b)) break;
+            if (idx == 0 && b != 0x59) continue;
+            if (idx == 1 && b != 0x59) { idx = 0; continue; }
+            buf[idx++] = b;
+            if (idx < 9) continue;
+            idx = 0;
+            uint8_t sum = 0;
+            for (int i = 0; i < 8; i++) sum += buf[i];
+            if (sum != buf[8]) continue;
+            int dist = buf[2] | (buf[3] << 8);
+            int strength = buf[4] | (buf[5] << 8);
+            id(luna_last_ms) = millis();
+            // Zu schwaches/übersteuertes Signal = ungültig -> fail-safe als "blockiert"
+            if (strength < 100 || strength == 65535) dist = -1;
+            id(luna_dist_cm) = dist;
+            bool blocked = (dist < 0) || (dist < (int) id(luna_threshold).state);
+            if (blocked) { if (id(luna_block_cnt) < 1000) id(luna_block_cnt)++; }
+            else id(luna_block_cnt) = 0;
+            // 3 Messungen in Folge (~30 ms) blockiert während Schliessen -> reagieren
+            if (id(door_dir) == 2 && id(luna_block_cnt) == 3) {
+              id(obstacle_reaction).execute();
+            }
+          }
+
+  # TF-Luna 2 (Rückwand, Parkposition)
+  - interval: 10ms
+    then:
+      - lambda: |-
+          static uint8_t buf[9];
+          static uint8_t idx = 0;
+          uint8_t b;
+          while (id(uart_luna2).available()) {
+            if (!id(uart_luna2).read_byte(&b)) break;
+            if (idx == 0 && b != 0x59) continue;
+            if (idx == 1 && b != 0x59) { idx = 0; continue; }
+            buf[idx++] = b;
+            if (idx < 9) continue;
+            idx = 0;
+            uint8_t sum = 0;
+            for (int i = 0; i < 8; i++) sum += buf[i];
+            if (sum != buf[8]) continue;
+            int dist = buf[2] | (buf[3] << 8);
+            int strength = buf[4] | (buf[5] << 8);
+            if (strength < 100 || strength == 65535) continue;
+            id(luna2_dist_cm) = dist;
+            id(luna2_last_ms) = millis();
+          }
+
+  # Torzustand an Home Assistant melden
+  - interval: 250ms
+    then:
+      - lambda: |-
+          auto *c = id(garage_door);
+          float pos = id(reed_closed).state ? COVER_CLOSED : (id(reed_open).state ? COVER_OPEN : 0.5f);
+          CoverOperation op = COVER_OPERATION_IDLE;
+          if (id(door_dir) == 1) op = COVER_OPERATION_OPENING;
+          else if (id(door_dir) == 2) op = COVER_OPERATION_CLOSING;
+          if (c->position != pos || c->current_operation != op) {
+            c->position = pos;
+            c->current_operation = op;
+            c->publish_state();
+          }
+
+  # Display aktualisieren + automatisch auf Einparkhilfe umschalten
+  - interval: 500ms
+    then:
+      # Hindernis-Seite bleibt 10 s stehen
+      - if:
+          condition:
+            lambda: 'return id(cur_page) == 2 && (millis() - id(obstacle_ms)) > 10000;'
+          then:
+            - lambda: 'id(cur_page) = 0;'
+            - lvgl.page.show: main_page
+      - if:
+          condition:
+            lambda: 'return id(cur_page) == 0 && !isnan(id(park_rest).state);'
+          then:
+            - lambda: 'id(cur_page) = 1;'
+            - lvgl.page.show: park_page
+            - script.execute: display_wake
+      - if:
+          condition:
+            lambda: 'return id(cur_page) == 1 && isnan(id(park_rest).state);'
+          then:
+            - lambda: 'id(cur_page) = 0;'
+            - lvgl.page.show: main_page
+      - if:
+          condition:
+            lambda: 'return id(cur_page) == 1;'
+          then:
+            - lvgl.label.update:
+                id: lbl_park
+                text: !lambda |-
+                  float r = id(park_rest).state;
+                  if (isnan(r)) return std::string("--");
+                  if (r <= 0) return std::string("STOP");
+                  char b[8]; snprintf(b, sizeof(b), "%.0f", r);
+                  return std::string(b);
+            - lvgl.obj.update:
+                id: park_bg
+                bg_color: !lambda |-
+                  float r = id(park_rest).state;
+                  if (isnan(r) || r > 100) return lv_color_hex(0x0A6B2A);   // grün
+                  if (r > 30) return lv_color_hex(0xB08A00);                // gelb
+                  return lv_color_hex(0xB00000);                            // rot
+          else:
+            - lvgl.label.update:
+                id: lbl_door
+                text: !lambda |-
+                  if (id(door_dir) == 1) return std::string("Tor öffnet");
+                  if (id(door_dir) == 2) return std::string("Tor schliesst");
+                  if (id(reed_closed).state) return std::string("Tor zu");
+                  if (id(reed_open).state) return std::string("Tor offen");
+                  return std::string("Tor halb offen");
+            - lvgl.label.update:
+                id: lbl_temp
+                text: !lambda |-
+                  char b[16];
+                  if (isnan(id(temp).state)) return std::string("-- °C");
+                  snprintf(b, sizeof(b), "%.1f °C", id(temp).state);
+                  return std::string(b);
+            - lvgl.label.update:
+                id: lbl_hum
+                text: !lambda |-
+                  char b[16];
+                  if (isnan(id(hum).state)) return std::string("-- %");
+                  snprintf(b, sizeof(b), "%.0f %%", id(hum).state);
+                  return std::string(b);
+            - lvgl.label.update:
+                id: lbl_car
+                text: !lambda 'return std::string(id(car_present).state ? "Auto: da" : "Auto: weg");'
+            - lvgl.label.update:
+                id: lbl_beam
+                text: !lambda 'return std::string(id(beam_blocked).state ? "Schranke: belegt" : "Schranke: frei");'
+            - lvgl.label.update:
+                id: lbl_fault
+                text: !lambda 'return std::string(id(laser_fault).state ? "LASER FEHLER!" : "");'
+            - lvgl.label.update:
+                id: lbl_light
+                text: !lambda 'return std::string(id(relay_aux).state ? "Licht aus" : "Licht an");'
+
+# ---------------------------------------------------------------------
+#  Sensoren
+# ---------------------------------------------------------------------
+sensor:
+  # Restabstand Einparkhilfe in cm (NAN = nicht am Einparken)
+  - platform: template
+    id: park_rest
+    internal: true
+    update_interval: 250ms
+    lambda: |-
+      bool l2 = id(luna2_dist_cm) > 0 && (millis() - id(luna2_last_ms)) < 1000;
+      bool parking = !id(reed_closed).state && id(radar_presence).state &&
+                     (l2 ? id(luna2_dist_cm) < id(park_far_cm).state
+                         : (!isnan(id(car_distance).state) &&
+                            id(car_distance).state * 1000.0f < id(car_threshold).state + 400));
+      if (!parking) return NAN;
+      return l2 ? (id(luna2_dist_cm) - id(park_stop_cm).state)
+                : (id(car_distance).state * 1000.0f - id(park_stop_mm).state) / 10.0f;
+
+  - platform: template
+    id: luna_distance
+    name: "Lichtschranke Distanz"
+    unit_of_measurement: cm
+    accuracy_decimals: 0
+    update_interval: 1s
+    lambda: |-
+      if (id(luna_dist_cm) < 0) return NAN;
+      return id(luna_dist_cm);
+    filters:
+      - delta: 3
+
+  - platform: template
+    id: park_distance
+    name: "Abstand Auto Rückwand"
+    unit_of_measurement: cm
+    accuracy_decimals: 0
+    update_interval: 1s
+    lambda: |-
+      if (id(luna2_dist_cm) < 0 || (millis() - id(luna2_last_ms)) > 1000) return NAN;
+      return id(luna2_dist_cm);
+    filters:
+      - delta: 2
+
+  - platform: vl53l1x
+    id: car_distance
+    name: "Abstand Decke"
+    distance_mode: long
+    timing_budget: 100ms
+    # schmaleres Sichtfeld (Standard 16x16 = ca. 27°)
+    roi_width: 8
+    roi_height: 8
+    update_interval: 500ms
+    filters:
+      - median:
+          window_size: 5
+          send_every: 2
+
+  - platform: sht4x
+    update_interval: 30s
+    temperature:
+      id: temp
+      name: "Temperatur"
+    humidity:
+      id: hum
+      name: "Luftfeuchtigkeit"
+
+  - platform: bh1750
+    id: lux
+    name: "Helligkeit"
+    update_interval: 10s
+    on_value:
+      - lambda: |-
+          id(bl_level) = x < 5 ? 0.25f : (x < 100 ? 0.6f : 1.0f);
+      - if:
+          condition:
+            light.is_on: backlight
+          then:
+            - light.turn_on:
+                id: backlight
+                brightness: !lambda 'return id(bl_level);'
+
+  - platform: ld2410
+    moving_distance:
+      name: "Radar Distanz Bewegung"
+    detection_distance:
+      name: "Radar Distanz"
+
+  - platform: wifi_signal
+    name: "WLAN Signal"
+    update_interval: 60s
+
+  - platform: template
+    name: "Hindernisse gesamt"
+    accuracy_decimals: 0
+    update_interval: 60s
+    entity_category: diagnostic
+    lambda: 'return id(obstacle_count);'
+
+binary_sensor:
+  # ---- Torkontakte (Reed schliesst gegen GND) ----
+  - platform: gpio
+    id: reed_open
+    name: "Tor ganz offen"
+    pin:
+      pca9554: exp
+      number: ${exp_reed_open}
+      mode: input
+      inverted: true   # externer 10k-Pull-up
+    filters:
+      - delayed_on_off: 100ms
+    on_press:
+      - lambda: 'id(door_dir) = 0;'
+    on_release:
+      - lambda: 'id(door_dir) = 2; id(last_dir) = 2;'
+
+  - platform: gpio
+    id: reed_closed
+    name: "Tor geschlossen"
+    pin:
+      pca9554: exp
+      number: ${exp_reed_closed}
+      mode: input
+      inverted: true   # externer 10k-Pull-up
+    filters:
+      - delayed_on_off: 100ms
+    on_press:
+      - lambda: 'id(door_dir) = 0;'
+      - if:
+          condition:
+            switch.is_on: park_auto
+          then:
+            - light.turn_off: led_tor
+    on_release:
+      - lambda: 'id(door_dir) = 1; id(last_dir) = 1;'
+      - if:
+          condition:
+            switch.is_on: park_auto
+          then:
+            - light.turn_on:
+                id: led_tor
+                brightness: 70%
+                effect: "Parkposition"
+            - script.execute: park_timeout
+
+  # ---- Blinklicht-Ausgang des Antriebs = "Antrieb fährt" ----
+  - platform: gpio
+    id: motor_running
+    name: "Antrieb fährt"
+    pin:
+      number: ${pin_blink_in}
+      inverted: true
+      mode:
+        input: true
+        pullup: true
+    filters:
+      - delayed_off: 1500ms
+    on_press:
+      # Start aus Zwischenposition: Chamberlain fährt dann in Gegenrichtung
+      - if:
+          condition:
+            and:
+              - lambda: 'return id(door_dir) == 0;'
+              - binary_sensor.is_off: reed_open
+              - binary_sensor.is_off: reed_closed
+          then:
+            - lambda: |-
+                id(door_dir) = (id(last_dir) == 2) ? 1 : 2;
+                id(last_dir) = id(door_dir);
+    on_release:
+      - lambda: 'id(door_dir) = 0;'
+
+  # ---- Lichtschranke ----
+  - platform: template
+    id: beam_blocked
+    name: "Lichtschranke unterbrochen"
+    device_class: occupancy
+    lambda: 'return id(luna_block_cnt) >= 3;'
+    filters:
+      - delayed_off: 300ms
+
+  - platform: template
+    id: laser_fault
+    name: "Laser Fehler"
+    device_class: problem
+    entity_category: diagnostic
+    lambda: 'return (millis() - id(luna_last_ms)) > 500;'
+    filters:
+      - delayed_on: 2s
+
+  # ---- Auto ----
+  - platform: template
+    id: car_present
+    name: "Auto in Garage"
+    device_class: occupancy
+    lambda: |-
+      if (isnan(id(car_distance).state)) return false;
+      return id(car_distance).state * 1000.0f < id(car_threshold).state;
+    filters:
+      - delayed_on_off: 5s
+
+  # ---- Radar ----
+  - platform: ld2410
+    has_target:
+      id: radar_presence
+      name: "Präsenz"
+      on_press:
+        - script.execute: display_wake
+        - if:
+            condition:
+              switch.is_on: auto_light
+            then:
+              - switch.turn_on: relay_aux
+              - script.stop: light_timer
+      on_release:
+        - if:
+            condition:
+              switch.is_on: auto_light
+            then:
+              - script.execute: light_timer
+    has_moving_target:
+      name: "Bewegung"
+    has_still_target:
+      name: "Stillstehende Person"
+
+  - platform: gpio
+    name: "Radar OUT"
+    pin:
+      pca9554: exp
+      number: ${exp_ld_out}
+      mode: input
+    device_class: motion
+    entity_category: diagnostic
+
+  # ---- Wassermelder (Kontakt schliesst gegen GND) ----
+  - platform: gpio
+    name: "Wasser am Boden"
+    device_class: moisture
+    pin:
+      pca9554: exp
+      number: ${exp_water}
+      mode: input
+      inverted: true   # externer 10k-Pull-up
+    filters:
+      - delayed_on_off: 2s
+
+  # ---- Taster ----
+  - platform: gpio
+    id: btn1
+    name: "Taste 1"
+    internal: true
+    pin:
+      pca9554: exp
+      number: ${exp_btn1}
+      mode: input
+      inverted: true
+    filters: [delayed_on_off: 30ms]
+    on_multi_click:
+      - timing: [ON for at most 0.5s, OFF for at least 0.4s]
+        then:
+          # Taste 1 kurz (grün): Tor auf
+          - script.execute: display_wake
+          - cover.open: garage_door
+          - event.trigger: {id: btn_event, event_type: "taste1_kurz"}
+      - timing: [ON for at most 0.5s, OFF for at most 0.4s, ON for at most 0.5s, OFF for at least 0.2s]
+        then:
+          - event.trigger: {id: btn_event, event_type: "taste1_doppelt"}
+      - timing: [ON for at least 1s]
+        then:
+          - event.trigger: {id: btn_event, event_type: "taste1_lang"}
+
+  - platform: gpio
+    id: btn2
+    name: "Taste 2"
+    internal: true
+    pin:
+      pca9554: exp
+      number: ${exp_btn2}
+      mode: input
+      inverted: true
+    filters: [delayed_on_off: 30ms]
+    on_multi_click:
+      - timing: [ON for at most 0.5s, OFF for at least 0.4s]
+        then:
+          # Taste 2 kurz (blau): Tor zu (mit Vorwarnung, nur wenn Lichtschranke frei)
+          - script.execute: display_wake
+          - cover.close: garage_door
+          - event.trigger: {id: btn_event, event_type: "taste2_kurz"}
+      - timing: [ON for at most 0.5s, OFF for at most 0.4s, ON for at most 0.5s, OFF for at least 0.2s]
+        then:
+          - event.trigger: {id: btn_event, event_type: "taste2_doppelt"}
+      - timing: [ON for at least 1s]
+        then:
+          - event.trigger: {id: btn_event, event_type: "taste2_lang"}
+
+  - platform: gpio
+    id: btn3
+    name: "Taste 3"
+    internal: true
+    pin:
+      pca9554: exp
+      number: ${exp_btn3}
+      mode: input
+      inverted: true
+    filters: [delayed_on_off: 30ms]
+    on_multi_click:
+      - timing: [ON for at most 0.5s, OFF for at least 0.4s]
+        then:
+          # Taste 3 kurz (rot): Stopp
+          - script.execute: display_wake
+          - if:
+              condition:
+                script.is_running: close_with_warning
+              then:
+                - script.stop: close_with_warning
+                - light.turn_off: led_strip
+          - cover.stop: garage_door
+          - event.trigger: {id: btn_event, event_type: "taste3_kurz"}
+      - timing: [ON for at most 0.5s, OFF for at most 0.4s, ON for at most 0.5s, OFF for at least 0.2s]
+        then:
+          - event.trigger: {id: btn_event, event_type: "taste3_doppelt"}
+      - timing: [ON for at least 1s]
+        then:
+          - event.trigger: {id: btn_event, event_type: "taste3_lang"}
+
+  - platform: gpio
+    id: btn4
+    name: "Taste 4"
+    internal: true
+    pin:
+      pca9554: exp
+      number: ${exp_btn4}
+      mode: input
+      inverted: true
+    filters: [delayed_on_off: 30ms]
+    on_multi_click:
+      - timing: [ON for at most 0.5s, OFF for at least 0.4s]
+        then:
+          # Taste 4 kurz (warmweiss): Garagenlicht (AUX) umschalten
+          - script.execute: display_wake
+          - switch.toggle: relay_aux
+          - event.trigger: {id: btn_event, event_type: "taste4_kurz"}
+      - timing: [ON for at most 0.5s, OFF for at most 0.4s, ON for at most 0.5s, OFF for at least 0.2s]
+        then:
+          - event.trigger: {id: btn_event, event_type: "taste4_doppelt"}
+      - timing: [ON for at least 1s]
+        then:
+          - event.trigger: {id: btn_event, event_type: "taste4_lang"}
+
+text_sensor:
+  - platform: template
+    name: "Torstatus"
+    update_interval: 1s
+    lambda: |-
+      if (id(door_dir) == 1) return {"öffnet"};
+      if (id(door_dir) == 2) return {"schliesst"};
+      if (id(reed_closed).state) return {"geschlossen"};
+      if (id(reed_open).state) return {"offen"};
+      return {"teilweise offen"};
+  - platform: wifi_info
+    ip_address:
+      name: "IP-Adresse"
+
+# ---------------------------------------------------------------------
+#  Display 3,5"/4" Hochformat 320x480 (ST7796S, SPI) + Touch FT6336U
+#  Falls Farben vertauscht/invertiert: color_order bzw. invert_colors ändern.
+# ---------------------------------------------------------------------
+font:
+  - file: "gfonts://Roboto@700"
+    id: f_title
+    size: 40
+    glyphs: &txt " !%()+,-./0123456789:;°ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzäöüÄÖÜ"
+  - file: "gfonts://Roboto"
+    id: f_text
+    size: 26
+    glyphs: *txt
+  - file: "gfonts://Roboto@700"
+    id: f_park
+    size: 150
+    glyphs: "0123456789STOP-!"
+
+display:
+  - platform: mipi_spi
+    id: lcd
+    model: ST7796
+    cs_pin: ${pin_lcd_cs}
+    dc_pin: ${pin_lcd_dc}
+    reset_pin: ${pin_lcd_rst}
+    data_rate: 40MHz
+    color_order: BGR
+    invert_colors: false
+    rotation: 0              # Hochformat, Kabel oben
+    auto_clear_enabled: false
+    update_interval: never
+
+touchscreen:
+  - platform: ft63x6
+    id: touch
+    interrupt_pin: ${pin_tp_int}
+    reset_pin:
+      pca9554: exp
+      number: ${exp_tp_rst}
+      mode: output
+    on_touch:
+      - script.execute: display_wake
+
+
+lvgl:
+  displays: [lcd]
+  touchscreens: [touch]
+  default_font: f_text
+  style_definitions:
+    - id: big_btn
+      radius: 18
+      bg_color: 0x2A3440
+  pages:
+    - id: main_page
+      bg_color: 0x101418
+      widgets:
+        - label:
+            id: lbl_door
+            align: TOP_MID
+            y: 24
+            text_font: f_title
+            text_color: 0xFFFFFF
+            text: "Tor"
+        - label:
+            id: lbl_temp
+            align: TOP_LEFT
+            x: 24
+            y: 100
+            text_color: 0xDDDDDD
+            text: "-- °C"
+        - label:
+            id: lbl_hum
+            align: TOP_RIGHT
+            x: -24
+            y: 100
+            text_color: 0xDDDDDD
+            text: "-- %"
+        - label:
+            id: lbl_car
+            align: TOP_LEFT
+            x: 24
+            y: 150
+            text_color: 0xAAAAAA
+            text: "Auto: --"
+        - label:
+            id: lbl_beam
+            align: TOP_LEFT
+            x: 24
+            y: 190
+            text_color: 0xAAAAAA
+            text: "Schranke: --"
+        - label:
+            id: lbl_fault
+            align: TOP_LEFT
+            x: 24
+            y: 230
+            text_color: 0xFF4040
+            text: ""
+        - button:
+            id: btn_door
+            align: BOTTOM_MID
+            y: -116
+            width: 288
+            height: 96
+            styles: big_btn
+            pressed:
+              bg_color: 0x3D6FA3
+            widgets:
+              - label:
+                  align: CENTER
+                  text_font: f_title
+                  text: "Tor"
+            on_click:
+              - script.execute: display_wake
+              - if:
+                  condition:
+                    binary_sensor.is_on: reed_closed
+                  then:
+                    - cover.open: garage_door
+                  else:
+                    - if:
+                        condition:
+                          lambda: 'return id(door_dir) != 0;'
+                        then:
+                          - cover.stop: garage_door
+                        else:
+                          - cover.close: garage_door
+        - button:
+            id: btn_light
+            align: BOTTOM_MID
+            y: -12
+            width: 288
+            height: 88
+            styles: big_btn
+            pressed:
+              bg_color: 0x3D6FA3
+            widgets:
+              - label:
+                  id: lbl_light
+                  align: CENTER
+                  text: "Licht"
+            on_click:
+              - script.execute: display_wake
+              - switch.toggle: relay_aux
+
+    - id: park_page
+      widgets:
+        - obj:
+            id: park_bg
+            width: 100%
+            height: 100%
+            align: CENTER
+            radius: 0
+            border_width: 0
+            bg_color: 0x0A6B2A
+            widgets:
+              - label:
+                  align: TOP_MID
+                  y: 20
+                  text_font: f_title
+                  text_color: 0xFFFFFF
+                  text: "Einparken"
+              - label:
+                  id: lbl_park
+                  align: CENTER
+                  y: -10
+                  text_font: f_park
+                  text_color: 0xFFFFFF
+                  text: "--"
+              - label:
+                  align: CENTER
+                  y: 110
+                  text_font: f_title
+                  text_color: 0xFFFFFF
+                  text: "cm"
+
+    - id: obstacle_page
+      widgets:
+        - obj:
+            width: 100%
+            height: 100%
+            align: CENTER
+            radius: 0
+            border_width: 0
+            bg_color: 0xB00000
+            widgets:
+              - label:
+                  align: CENTER
+                  y: -60
+                  text_font: f_park
+                  text_color: 0xFFFFFF
+                  text: "!"
+              - label:
+                  align: CENTER
+                  y: 90
+                  text_font: f_title
+                  text_color: 0xFFFFFF
+                  text: "HINDERNIS"
+              - label:
+                  align: CENTER
+                  y: 140
+                  text_color: 0xFFFFFF
+                  text: "Tor öffnet wieder"

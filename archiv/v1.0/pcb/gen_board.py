@@ -1,0 +1,261 @@
+#!/usr/bin/python3
+"""Generiert die Garage-Controller-Platine (KiCad 7) inkl. Netzliste und Platzierung."""
+import pcbnew, sys, json
+
+FP = "/usr/share/kicad/footprints/"
+W, H = 110.0, 80.0
+
+board = pcbnew.BOARD()
+board.SetCopperLayerCount(2)
+nets = {}
+def net(name):
+    if name is None:
+        return None
+    if name not in nets:
+        n = pcbnew.NETINFO_ITEM(board, name)
+        board.Add(n)
+        nets[name] = n
+    return nets[name]
+
+PARTS = []   # für BOM/CPL
+def place(ref, lib, fpname, value, x, y, rot, padnets, lcsc="", note=""):
+    fp = pcbnew.FootprintLoad(FP + lib + ".pretty", fpname)
+    if fp is None:
+        sys.exit(f"Footprint fehlt: {lib}:{fpname}")
+    fp.SetReference(ref)
+    fp.SetValue(value)
+    fp.SetFPID(pcbnew.LIB_ID(lib, fpname))
+    board.Add(fp)
+    fp.SetOrientationDegrees(rot)
+    fp.SetPosition(pcbnew.VECTOR2I(pcbnew.FromMM(x), pcbnew.FromMM(y)))
+    for pad in fp.Pads():
+        n = padnets.get(pad.GetNumber())
+        if n:
+            pad.SetNet(net(n))
+    PARTS.append(dict(ref=ref, value=value, footprint=f"{lib}:{fpname}", lcsc=lcsc,
+                      note=note, x=x, y=y, rot=rot,
+                      smd=bool(fp.GetAttributes() & pcbnew.FP_SMD)))
+    return fp
+
+def R(ref, val, x, y, a, b, rot=0, size="0805", lcsc=""):
+    place(ref, "Resistor_SMD", f"R_{size}_{'2012' if size=='0805' else '3216'}Metric",
+          val, x, y, rot, {"1": a, "2": b}, lcsc)
+def C(ref, val, x, y, a, b, rot=0, size="0805", lcsc=""):
+    place(ref, "Capacitor_SMD", f"C_{size}_{'2012' if size=='0805' else '3216'}Metric",
+          val, x, y, rot, {"1": a, "2": b}, lcsc)
+def Dsod(ref, x, y, k, a, rot=0):
+    place(ref, "Diode_SMD", "D_SOD-123", "1N4148W", x, y, rot, {"1": k, "2": a}, "C81598")
+def NMOS(ref, x, y, g, d, rot=0):
+    place(ref, "Package_TO_SOT_SMD", "SOT-23", "AO3400A", x, y, rot,
+          {"1": g, "2": "GND", "3": d}, "C20917")
+
+LC = dict(R10k="C17414", R1k="C17513", R4k7="C17673", R5k1="C27834", R330="C17630",
+          R100k="C17407", C100n="C49678", C1u="C28323", C10u="C15850", C22u="C45783")
+
+# ------------------------------------------------------------------ Strom
+place("J1", "TerminalBlock_Phoenix", "TerminalBlock_Phoenix_PT-1,5-2-3.5-H_1x02_P3.50mm_Horizontal",
+      "12V IN", 5, 73, 0, {"1": "VIN_RAW", "2": "GND"}, note="+12V (Pin1) / GND (Pin2)")
+place("F1", "Fuse", "Fuse_2920_7451Metric", "PTC 3A hold", 7, 63, 90,
+      {"1": "VIN_RAW", "2": "VIN_F"}, note="rückstellende Sicherung 2920, 3 A / 16 V+")
+place("D1", "Diode_SMD", "D_SMA", "SS54", 7, 54, 90,
+      {"1": "+12V", "2": "VIN_F"}, note="Verpolschutz Schottky 5A")
+C("C1", "10uF/25V", 12, 44, "+12V", "GND", 90, "1206")
+C("C2", "10uF/25V", 15, 44, "+12V", "GND", 90, "1206")
+C("C3", "100nF", 18, 44, "+12V", "GND", 90, lcsc=LC["C100n"])
+place("U2", "Package_TO_SOT_SMD", "SOT-23-6", "TPS54202DDCR", 15, 50, 0,
+      {"1": "GND", "2": "SW", "3": "+12V", "4": "FB", "6": "BST"}, note="Buck 12V->5V 2A")
+C("C4", "100nF", 15, 54.5, "BST", "SW", 0, lcsc=LC["C100n"])
+place("L1", "Inductor_SMD", "L_Sunlord_SWPA6045S", "10uH 3A", 22.5, 57, 0,
+      {"1": "SW", "2": "+5V"}, note="geschirmt, Isat >= 2.5A")
+R("R1", "100k 1%", 21, 49.5, "+5V", "FB", 90, lcsc=LC["R100k"])
+R("R2", "13k 1%", 18.5, 49.5, "FB", "GND", 90)
+C("C5", "22uF/10V", 28, 49, "+5V", "GND", 90, lcsc=LC["C22u"])
+C("C6", "22uF/10V", 31, 49, "+5V", "GND", 90, lcsc=LC["C22u"])
+
+# USB-C (nur Flashen/Debug) + Diode in 5V-Schiene
+place("J2", "Connector_USB", "USB_C_Receptacle_HRO_TYPE-C-31-M-12", "USB-C", 4.3, 16, 270,
+      {"A4": "VBUS", "B4": "VBUS", "A9": "VBUS", "B9": "VBUS",
+       "A1": "GND", "B1": "GND", "A12": "GND", "B12": "GND", "S1": "GND",
+       "A5": "CC1", "B5": "CC2", "A6": "USB_DP", "B6": "USB_DP",
+       "A7": "USB_DN", "B7": "USB_DN"}, "C165948")
+R("R3", "5.1k", 12, 9, "CC1", "GND", 0, lcsc=LC["R5k1"])
+R("R4", "5.1k", 12, 23, "CC2", "GND", 0, lcsc=LC["R5k1"])
+place("D2", "Diode_SMD", "D_SMA", "SS34", 14, 28, 0, {"1": "+5V", "2": "VBUS"}, "C8678")
+
+# 3,3 V
+place("U3", "Package_TO_SOT_SMD", "SOT-223-3_TabPin2", "AMS1117-3.3", 22, 36, 0,
+      {"1": "GND", "2": "+3V3", "3": "+5V"}, "C6186")
+C("C7", "10uF", 15, 36, "+5V", "GND", 90, lcsc=LC["C10u"])
+C("C8", "22uF", 29, 33, "+3V3", "GND", 90, lcsc=LC["C22u"])
+C("C9", "100nF", 32, 33, "+3V3", "GND", 90, lcsc=LC["C100n"])
+
+# ------------------------------------------------------------------ ESP32-S3
+esp = {"1": "GND", "40": "GND", "41": "GND", "2": "+3V3", "3": "EN", "27": "IO0",
+       "13": "USB_DN", "14": "USB_DP",
+       "4": "REL1_DRV", "5": "REL2_DRV", "6": "REL3_DRV", "7": "LD_OUT",
+       "37": "LD_TXD", "36": "LD_RXD", "38": "LUNA_TXD", "39": "LUNA_RXD",
+       "12": "SDA", "17": "SCL", "18": "REED_OPEN", "19": "REED_CLOSED",
+       "20": "BLINK", "21": "WATER", "32": "BTN1", "33": "BTN2", "34": "BTN3", "35": "BTN4",
+       "23": "BUZ", "25": "LED_STAT", "31": "LED_DATA3V",
+       "8": "EXP_IO15", "9": "EXP_IO16", "10": "LUNA2_TXD", "11": "LUNA2_RXD",
+       "22": "EXP_IO14", "24": "LED2_DATA3V"}
+u1 = place("U1", "RF_Module", "ESP32-S3-WROOM-1", "ESP32-S3-WROOM-1-N16R8", 50, 7.5, 0, esp, "C2913202")
+for p in u1.Pads():   # Thermal-Vias auf JLC-Standardbohrung 0,3 mm
+    if p.GetAttribute() == pcbnew.PAD_ATTRIB_PTH and pcbnew.ToMM(p.GetDrillSize().x) < 0.3:
+        p.SetDrillSize(pcbnew.VECTOR2I(pcbnew.FromMM(0.3), pcbnew.FromMM(0.3)))
+for p in u1.Pads():
+    if p.GetNumber() == "41":
+        p.SetZoneConnection(pcbnew.ZONE_CONNECTION_FULL)
+C("C10", "10uF", 37, 4, "+3V3", "GND", 90, lcsc=LC["C10u"])
+C("C11", "100nF", 37, 8, "+3V3", "GND", 90, lcsc=LC["C100n"])
+R("R5", "10k", 35, 13, "+3V3", "EN", 90, lcsc=LC["R10k"])
+C("C12", "1uF", 37.5, 13, "EN", "GND", 90, lcsc=LC["C1u"])
+R("R6", "10k", 35, 19, "+3V3", "IO0", 90, lcsc=LC["R10k"])
+place("SW1", "Button_Switch_SMD", "SW_Push_1P1T_XKB_TS-1187A", "RESET", 41, 27, 0,
+      {"1": "EN", "2": "GND"}, "C318884")
+place("SW2", "Button_Switch_SMD", "SW_Push_1P1T_XKB_TS-1187A", "BOOT", 50, 27, 0,
+      {"1": "IO0", "2": "GND"}, "C318884")
+place("D5", "LED_SMD", "LED_0805_2012Metric", "LED grün", 56, 26, 0, {"1": "GND", "2": "LED_A"})
+R("R9", "1k", 60, 26, "LED_A", "LED_STAT", 0, lcsc=LC["R1k"])
+place("J16", "Connector_PinHeader_2.54mm", "PinHeader_1x06_P2.54mm_Vertical", "EXP", 37, 38, 90,
+      {"1": "+3V3", "2": "GND", "3": "EXP_IO14", "4": "EXP_IO15", "5": "EXP_IO16",
+       "6": "+5V"}, note="Erweiterung, nicht bestücken oder Stiftleiste")
+
+# ------------------------------------------------------------------ Relais
+def relay(i, kx, drv, contacts, qx, qy):
+    coil = f"REL{i}_COIL"
+    gate = f"REL{i}_G"
+    place(f"K{i}", "Relay_THT", "Relay_SPDT_Omron_G5V-1", "G5V-1-DC5", kx, 60, 90,
+          dict({"2": "+5V", "9": coil}, **contacts), note="Kontakte max. 30 V DC / 1 A")
+    NMOS(f"Q{i}", qx, qy, gate, coil)
+    R(f"R{10+i*2}", "1k", qx - 4, qy - 2, drv, gate, 0, lcsc=LC["R1k"])
+    R(f"R{11+i*2}", "100k", qx - 4, qy + 1.5, gate, "GND", 0, lcsc=LC["R100k"])
+    Dsod(f"D{5+i}", qx + 5, qy, "+5V", coil, 90)
+
+relay(1, 47, "REL1_DRV", {"5": "IMP_COM", "6": "IMP_COM", "10": "IMP_NO"}, 49, 50)
+relay(2, 61, "REL2_DRV", {"5": "STOP_COM", "6": "STOP_COM", "1": "STOP_NC"}, 63, 50)
+relay(3, 86, "REL3_DRV", {"5": "AUX_COM", "6": "AUX_COM", "1": "AUX_NC", "10": "AUX_NO"}, 90, 50)
+
+place("J4", "TerminalBlock_Phoenix", "TerminalBlock_Phoenix_PT-1,5-2-3.5-H_1x02_P3.50mm_Horizontal",
+      "TOR IMPULS", 45, 73, 0, {"1": "IMP_NO", "2": "IMP_COM"}, note="an Chamberlain Klemme 1+2")
+place("J5", "TerminalBlock_Phoenix", "TerminalBlock_Phoenix_PT-1,5-2-3.5-H_1x02_P3.50mm_Horizontal",
+      "TOR STOPP", 58, 73, 0, {"1": "STOP_NC", "2": "STOP_COM"}, note="an Chamberlain Klemme 4+5 (Öffner)")
+place("J6", "TerminalBlock_Phoenix", "TerminalBlock_Phoenix_PT-1,5-2-3.5-H_1x02_P3.50mm_Horizontal",
+      "BLINK IN", 71, 73, 0, {"1": "BLK_P", "2": "BLK_N"}, note="an Chamberlain Klemme 6+7, 10-30 V")
+place("J7", "TerminalBlock_Phoenix", "TerminalBlock_Phoenix_PT-1,5-3-3.5-H_1x03_P3.50mm_Horizontal",
+      "AUX NO/COM/NC", 85, 73, 0, {"1": "AUX_NO", "2": "AUX_COM", "3": "AUX_NC"})
+
+# Blinklicht-Eingang (Optokoppler)
+R("R7", "4.7k 1206", 76, 55, "BLK_P", "OPTO_A", 90, "1206", lcsc="")
+Dsod("D3", 79.5, 55, "OPTO_A", "BLK_N", 90)
+place("U5", "Package_DIP", "SMDIP-4_W7.62mm", "PC817 (SMD)", 78, 64.5, 0,
+      {"1": "OPTO_A", "2": "BLK_N", "3": "GND", "4": "BLINK"})
+R("R8", "10k", 82, 59, "+3V3", "BLINK", 0, lcsc=LC["R10k"])
+C("C13", "100nF", 84.2, 66, "BLINK", "GND", 90, lcsc=LC["C100n"])
+
+# ------------------------------------------------------------------ LED-Streifen
+place("F2", "Fuse", "Fuse_2920_7451Metric", "PTC 2A hold", 15, 62, 90,
+      {"1": "+12V", "2": "+12V_LED"}, note="LED-Streifen max. 2 A über Platine")
+place("U6", "Package_TO_SOT_SMD", "SOT-23-5", "74AHCT1G125", 26, 64, 0,
+      {"1": "GND", "2": "LED_DATA3V", "3": "GND", "4": "LED_DATA5", "5": "+5V"},
+      note="Pegelwandler 3,3V->5V")
+C("C14", "100nF", 22.5, 64, "+5V", "GND", 90, lcsc=LC["C100n"])
+R("R20", "330", 30, 64, "LED_DATA5", "LED_DOUT", 90, lcsc=LC["R330"])
+place("J3", "TerminalBlock_Phoenix", "TerminalBlock_Phoenix_PT-1,5-3-3.5-H_1x03_P3.50mm_Horizontal",
+      "LED1 GEHÄUSE 12V/DATA/GND", 20, 73, 0, {"1": "+12V_LED", "2": "LED_DOUT", "3": "GND"})
+place("F3", "Fuse", "Fuse_2920_7451Metric", "PTC 2A hold", 36, 58, 0,
+      {"1": "+12V", "2": "+12V_LED2"}, note="LED-Streifen 2 max. 2 A über Platine")
+place("U7", "Package_TO_SOT_SMD", "SOT-23-5", "74AHCT1G125", 34, 65.5, 0,
+      {"1": "GND", "2": "LED2_DATA3V", "3": "GND", "4": "LED2_DATA5", "5": "+5V"},
+      note="Pegelwandler 3,3V->5V")
+C("C15", "100nF", 34, 62.3, "+5V", "GND", 0, lcsc=LC["C100n"])
+R("R23", "330", 38, 65.5, "LED2_DATA5", "LED2_DOUT", 90, lcsc=LC["R330"])
+place("J18", "TerminalBlock_Phoenix", "TerminalBlock_Phoenix_PT-1,5-3-3.5-H_1x03_P3.50mm_Horizontal",
+      "LED2 TOR 12V/DATA/GND", 31.5, 73, 0, {"1": "+12V_LED2", "2": "LED2_DOUT", "3": "GND"})
+
+# ------------------------------------------------------------------ Summer
+place("BZ1", "Buzzer_Beeper", "Buzzer_12x9.5RM7.6", "Summer passiv 5V", 92, 28, 0,
+      {"1": "+5V", "2": "BUZ_N"}, note="passiver (magnetischer) Summer, 12 mm")
+NMOS("Q4", 84, 40, "BUZ_G", "BUZ_N")
+R("R21", "1k", 80, 38, "BUZ", "BUZ_G", 0, lcsc=LC["R1k"])
+R("R22", "100k", 80, 41.5, "BUZ_G", "GND", 0, lcsc=LC["R100k"])
+Dsod("D9", 88, 40, "+5V", "BUZ_N", 90)
+
+# ------------------------------------------------------------------ Eingänge (RC + Pull-up)
+inputs = ["REED_OPEN", "REED_CLOSED", "WATER", "BTN1", "BTN2", "BTN3", "BTN4"]
+for i, n in enumerate(inputs):
+    y = 9 + i * 3.6
+    R(f"R{30+i}", "330", 66, y, f"{n}_EXT", n, 0, lcsc=LC["R330"])
+    R(f"R{40+i}", "10k", 71.5, y, "+3V3", n, 0, lcsc=LC["R10k"])
+    C(f"C{20+i}", "100nF", 77, y, n, "GND", 0, lcsc=LC["C100n"])
+R("R50", "4.7k", 66, 36, "+3V3", "SDA", 0, lcsc=LC["R4k7"])
+R("R51", "4.7k", 71.5, 36, "+3V3", "SCL", 0, lcsc=LC["R4k7"])
+
+# ------------------------------------------------------------------ Stecker JST-XH
+XH = "Connector_JST"
+def xh(ref, n, val, x, y, rot, pins):
+    place(ref, XH, f"JST_XH_B{n}B-XH-A_1x0{n}_P2.50mm_Vertical", val, x, y, rot,
+          {str(i + 1): p for i, p in enumerate(pins)})
+xh("J8", 4, "TF-LUNA", 79, 2.8, 0, ["+5V", "GND", "LUNA_TXD", "LUNA_RXD"])
+xh("J9", 5, "LD2410C", 93, 2.8, 0, ["+5V", "GND", "LD_TXD", "LD_RXD", "LD_OUT"])
+xh("J15", 5, "TASTER", 106.0, 69.4, 90, ["GND", "BTN1_EXT", "BTN2_EXT", "BTN3_EXT", "BTN4_EXT"])
+xh("J10", 4, "I2C OLED", 13, 2.8, 0, ["+3V3", "GND", "SDA", "SCL"])
+xh("J17", 4, "TF-LUNA 2", 4, 34, 90, ["+5V", "GND", "LUNA2_TXD", "LUNA2_RXD"])
+xh("J11", 4, "I2C VL53L1X", 106.0, 18.4, 90, ["+3V3", "GND", "SDA", "SCL"])
+xh("J12", 4, "I2C SHT40/BH1750", 106.0, 32.4, 90, ["+3V3", "GND", "SDA", "SCL"])
+xh("J13", 3, "REED", 106.0, 43.9, 90, ["GND", "REED_OPEN_EXT", "REED_CLOSED_EXT"])
+xh("J14", 2, "WASSER", 106.0, 52.9, 90, ["GND", "WATER_EXT"])
+
+# Befestigungslöcher
+for i, (x, y) in enumerate([(3.5, 3.5), (106.5, 76.5), (3.5, 41), (99.5, 65.5)]):
+    place(f"H{i+1}", "MountingHole", "MountingHole_3.2mm_M3", "M3", x, y, 0, {})
+PARTS[:] = [p for p in PARTS if not p["ref"].startswith("H")]
+
+# ------------------------------------------------------------------ Umriss
+def edge(x1, y1, x2, y2):
+    s = pcbnew.PCB_SHAPE(board)
+    s.SetShape(pcbnew.SHAPE_T_SEGMENT)
+    s.SetStart(pcbnew.VECTOR2I(pcbnew.FromMM(x1), pcbnew.FromMM(y1)))
+    s.SetEnd(pcbnew.VECTOR2I(pcbnew.FromMM(x2), pcbnew.FromMM(y2)))
+    s.SetLayer(pcbnew.Edge_Cuts)
+    s.SetWidth(pcbnew.FromMM(0.1))
+    board.Add(s)
+edge(0, 0, W, 0); edge(W, 0, W, H); edge(W, H, 0, H); edge(0, H, 0, 0)
+
+# USB-Datenpaare vorverlegen (gesperrt): D- links unter dem Steckergehäuse, D+ rechts
+def trk(x1, y1, x2, y2, n, w=0.2, layer=pcbnew.F_Cu):
+    t = pcbnew.PCB_TRACK(board)
+    t.SetStart(pcbnew.VECTOR2I(pcbnew.FromMM(x1), pcbnew.FromMM(y1)))
+    t.SetEnd(pcbnew.VECTOR2I(pcbnew.FromMM(x2), pcbnew.FromMM(y2)))
+    t.SetWidth(pcbnew.FromMM(w)); t.SetLayer(layer); t.SetNet(net(n)); t.SetLocked(True)
+    board.Add(t)
+trk(8.345, 15.25, 6.8, 15.25, "USB_DN"); trk(8.345, 16.25, 6.8, 16.25, "USB_DN")
+trk(6.8, 15.25, 6.8, 16.25, "USB_DN")
+
+
+# Randabstand: Sperrfläche 0,6 mm für Leiterbahnen/Vias
+def keepout(x1, y1, x2, y2):
+    ra = pcbnew.ZONE(board)
+    ra.SetIsRuleArea(True)
+    ra.SetDoNotAllowTracks(True); ra.SetDoNotAllowVias(True)
+    ra.SetDoNotAllowCopperPour(False); ra.SetDoNotAllowPads(False); ra.SetDoNotAllowFootprints(False)
+    ls = pcbnew.LSET(); ls.AddLayer(pcbnew.F_Cu); ls.AddLayer(pcbnew.B_Cu)
+    ra.SetLayerSet(ls)
+    ol = ra.Outline(); ol.NewOutline()
+    for x, y in [(x1, y1), (x2, y1), (x2, y2), (x1, y2)]:
+        ol.Append(pcbnew.FromMM(x), pcbnew.FromMM(y))
+    board.Add(ra)
+E = 0.6
+keepout(0, 0, W, E); keepout(0, H - E, W, H); keepout(0, 0, E, H); keepout(W - E, 0, W, H)
+
+# GND-Pins der JST-Stecker voll an die Fläche (sonst nur 1 Thermal-Steg)
+for fp in board.GetFootprints():
+    if fp.GetReference().startswith("J"):
+        for p in fp.Pads():
+            if p.GetNetname() == "GND" and p.GetAttribute() == pcbnew.PAD_ATTRIB_PTH:
+                p.SetZoneConnection(pcbnew.ZONE_CONNECTION_FULL)
+
+out = sys.argv[1] if len(sys.argv) > 1 else "garage.kicad_pcb"
+pcbnew.SaveBoard(out, board)
+json.dump(PARTS, open("parts.json", "w"), indent=1, ensure_ascii=False)
+print("ok", len(PARTS), "Teile,", len(nets), "Netze")

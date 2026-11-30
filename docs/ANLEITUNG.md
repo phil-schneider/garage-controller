@@ -1,0 +1,225 @@
+# Garage-Controller v1.1 – Ausführliche Anleitung
+
+> Pfade in dieser Anleitung beziehen sich auf das Hauptverzeichnis des Repos.
+
+Steuerung für den Chamberlain ML1000EV mit Laser-Lichtschranke, Auto-Erkennung, Radar, Klima-/Lichtsensor, **3,5"/4"-Touch-Display**, 4 beleuchteten Tastern (RGB) und 2 LED-Streifen.
+
+> **Prototyp-Status:** Platine elektrisch DRC-sauber (siehe „Stand der Prüfung“), aber **nicht physisch getestet**. Erst 5 Stück als Prototyp bestellen. Die Laser-Lichtschranke ist eine Zusatzfunktion und **keine zertifizierte Sicherheitseinrichtung**.
+
+## Änderungen v1.0 → v1.1
+
+- **OLED raus, SPI-Touch-Display rein:** neuer Wannenstecker **J19 (2 × 7)** für ST7796S (SPI) + FT6336U (Touch, I²C), dimmbare Hintergrundbeleuchtung (Q5/Q6).
+- **I²C-Port-Expander PCA9555 (U8, Adresse 0x20):** Taster, Reedkontakte, Wassermelder, Radar-OUT, Status-LED und Touch-Reset laufen jetzt darüber. Dadurch sind die schnellen SPI-Pins frei geworden.
+- **Beleuchtete Taster:** J15 hat jetzt 7 Pole (zusätzlich 5 V und LED-Daten) für 4 × SK6812 MINI-E am Anfang der Gehäuse-LED-Kette.
+- **Erweiterung J16 jetzt 2 × 8:** 5 freie ESP-GPIOs + 6 freie Expander-Pins.
+- Befestigungsloch H2 von (106,5 / 76,5) nach (99,5 / 76,5) verschoben (Platz für J15).
+- Firmware: LVGL-Oberfläche (Ruhe / Einparkhilfe / Hindernis), Tasterbelegung Tor auf / Tor zu / Stopp / Licht mit Statusfarben.
+- **3D-Gehäuse** als druckbare Teile (OpenSCAD-Quelle + STL), siehe „Gehäuse – druckbare Teile“.
+
+## Ordner
+
+| Datei | Inhalt |
+|---|---|
+| `firmware/garage-controller.yaml` | ESPHome-Konfiguration (Konfiguration geprüft, siehe „Stand der Prüfung“) |
+| `pcb/garage-controller-v1.1.kicad_pcb` | Platine (KiCad 7/8), 110 × 80 mm, 2 Lagen |
+| `pcb/garage-controller-v1.1-gerber.zip` | Fertigungsdaten für JLCPCB |
+| `pcb/JLCPCB_BOM.csv`, `pcb/JLCPCB_CPL.csv` | Stückliste + Bestückungsdatei (nur SMD) |
+| `pcb/Stueckliste_komplett.csv` | Alle Teile inkl. selbst zu lötender THT-Teile |
+| `pcb/top.png`, `pcb/bottom.png` | Vorschau |
+| `gehaeuse/garage-gehaeuse.scad` + `gehaeuse/*.stl` | Gehäuse (parametrisch), 6 druckbare Teile + Vorschaubilder |
+| `tasten/` | Tasterplatine 62 × 36 mm: KiCad-Datei, Gerber-ZIP, BOM/CPL (Bestückung Unterseite), Generator |
+| `pcb/scripts/` | Generator (`gen_board.py`), Routing (`build.sh`, Freerouting), Fertigungsdaten (`make_outputs.py`) |
+
+## Anschlüsse
+
+| Ref | Funktion | Belegung |
+|---|---|---|
+| J1 | 12 V Eingang | 1 = +12 V, 2 = GND (Netzteil ≥ 5 A bei langen LED-Streifen) |
+| J3 | LED 1 Gehäuse | 1 = +12 V (2 A abgesichert), 2 = DATA, 3 = GND. **Mit beleuchteten Tastern:** DATA hier frei lassen, das Band bekommt die Daten vom DOUT der letzten Taster-LED |
+| J18 | LED 2 Tor/Parkanzeige | 1 = +12 V (2 A abgesichert), 2 = DATA, 3 = GND |
+| J4 | Tor Impuls | Relais-Schliesser → Chamberlain Klemme **1 + 2** |
+| J5 | Tor Stopp | Relais-Öffner → Chamberlain Klemme **4 + 5** (nur wenn Test erfolgreich, sonst frei lassen) |
+| J6 | Blinklicht-Eingang | Chamberlain Klemme **6 + 7**, 10–30 V, über Optokoppler (Spannung vorher messen) |
+| J7 | AUX-Relais | 1 = NO, 2 = COM, 3 = NC – **max. 30 V DC / 1 A, kein 230 V!** |
+| J8 | TF-Luna 1 (Lichtschranke quer) | 1 = 5 V, 2 = GND, 3 = ESP-TX → Luna-RX, 4 = ESP-RX ← Luna-TX |
+| J17 | TF-Luna 2 (Rückwand, Parkposition) | wie J8 |
+| J9 | LD2410C Radar | 1 = 5 V, 2 = GND, 3 = ESP-TX, 4 = ESP-RX, 5 = OUT |
+| J10 / J11 / J12 | I²C: frei / VL53L1X / SHT40+BH1750 | 1 = 3,3 V, 2 = GND, 3 = SDA, 4 = SCL |
+| J13 | Reedkontakte | 1 = GND, 2 = Tor offen, 3 = Tor zu |
+| J14 | Wassermelder (Kontakt) | 1 = GND, 2 = Signal |
+| J15 | 4 Taster + RGB (JST-XH 7) | 1 = GND, 2–5 = Taste 1–4 (Tor auf / Tor zu / Stopp / Licht), 6 = +5 V, 7 = LED-DATA → DIN der 1. Taster-LED |
+| J19 | Display (Wannenstecker 2 × 7) | 1 = 5 V, 2 = 3,3 V, 3/4 = GND, 5 = CS, 6 = DC, 7 = MOSI, 8 = SCK, 9 = LCD-RST, 10 = Backlight (geschaltet, 3,3 V), 11 = SDA, 12 = SCL, 13 = Touch-INT, 14 = Touch-RST |
+| J16 | Erweiterung (Stiftleiste 2 × 8) | ungerade: 1 = 3,3 V, 3 = GPIO3, 5 = GPIO14, 7 = GPIO15, 9 = GPIO16, 11 = GPIO48, 13 = 5 V, 15 = GND · gerade: 2 = GND, 4–14 = Expander P1.2–P1.7, 16 = 3,3 V |
+| J2 | USB-C | nur Flashen/Debug (versorgt den ESP auch ohne 12 V) |
+
+TF-Luna-Pinbelegung am Sensor: 1 = 5 V, 2 = RX, 3 = TX, 4 = GND (Pin 5 offen lassen = UART-Modus).
+
+**Display-Modul:** VCC je nach Modul an 5 V (Modul mit eigenem Regler) oder 3,3 V – Datenblatt prüfen, nur einen der beiden Pins verdrahten. Logik ist immer 3,3 V. Resistiver Touch (XPT2046) wird nicht unterstützt.
+
+**Taster-LEDs:** Kette J15 Pin 7 → Taste 1 → 2 → 3 → 4 → DOUT der Taste 4 → DIN des Gehäuse-Bands (Band-Strom weiterhin über J3).
+
+## Pinbelegung ESP32-S3-WROOM-1 (N16R8)
+
+| GPIO | Funktion | GPIO | Funktion |
+|---|---|---|---|
+| 1 / 2 | TF-Luna 1 RX / TX | 17 / 18 | TF-Luna 2 TX / RX |
+| 43 / 44 | LD2410 TX / RX | 7 | Display RESET |
+| 8 / 9 | I²C SDA / SCL | 4 / 5 / 6 | Relais Impuls / Stopp / AUX |
+| 10 / 11 / 12 | Display CS / MOSI / SCK | 40 | Display DC |
+| 41 | Backlight PWM (High = an) | 42 | Touch INT |
+| 13 | Expander INT | 39 | Blinklicht |
+| 21 | Summer | 38 / 47 | LED-Kette 1 (Taster + Gehäuse) / LED 2 Tor |
+| 3, 14, 15, 16, 48 | frei auf J16 | | |
+
+**PCA9555 (U8, 0x20):** P0.0–P0.3 = Taste 1–4, P0.4/P0.5 = Reed offen/zu, P0.6 = Wasser, P0.7 = Radar OUT, P1.0 = Status-LED (aktiv low), P1.1 = Touch-Reset, P1.2–P1.7 = frei auf J16.
+
+## Bestellung bei JLCPCB
+
+1. `garage-controller-v1.1-gerber.zip` hochladen: 2 Lagen, 1,6 mm, bleifrei HASL, Farbe nach Wunsch.
+2. „PCB Assembly“ → Top Side → **Standard** (wegen ESP32-Modul).
+3. `JLCPCB_BOM.csv` und `JLCPCB_CPL.csv` hochladen.
+4. Teile ohne LCSC-Nummer im Teilekatalog auswählen: TPS54202DDCR, 10 µH/3 A (6×6 geschirmt), 13 k 1 %, SS54, 10 µF/25 V 1206, PTC 2920 (3 A und 2 × 2 A), PC817 SMD, 2 × 74AHCT1G125 (SOT-23-5), LED 0805, 4,7 k 1206. Neu in v1.1: PCA9555PW (C128392, NXP – live geprüft), AO3401A (P-FET, C15127 prüfen).
+5. **Alle LCSC-Nummern prüfen.** Ich habe sie aus dem Gedächtnis eingetragen und konnte sie nicht live nachschlagen.
+6. **In der Bestückungsvorschau die Drehung prüfen**, besonders bei SOT-23, SOT-223, Dioden, PC817, USB-C und ESP32. KiCad und JLC zählen die Drehung teilweise unterschiedlich.
+7. Die ESP-Antenne steht absichtlich 5,3 mm über den Platinenrand (beste Funkleistung).
+
+**Selbst löten (THT):** 3 × Relais Omron G5V-1-DC5, Schraubklemmen Phoenix PT 1,5 (3,5 mm, 4 × 2-polig, 3 × 3-polig), JST-XH stehend (5 × 4-polig, 1 × 5-polig, 1 × 7-polig, 1 × 3-polig, 1 × 2-polig), Wannenstecker 2 × 7 (2,54 mm) für das Display-Flachbandkabel, passiver Summer 12 mm, Stiftleiste 2 × 8 (optional).
+
+## Firmware
+
+1. In Home Assistant → ESPHome → neues Gerät → YAML einfügen.
+2. In `secrets.yaml` ergänzen: `wifi_ssid`, `wifi_password`, `ap_password`, `api_key` (32 Byte Base64, ESPHome erzeugt einen).
+3. Erstes Flashen per USB-C. Falls nötig, BOOT halten und RESET drücken. Danach Updates per WLAN.
+4. Anzahl LEDs oben bei `led1_count` / `led2_count` eintragen. **Achtung:** `led_chain_count` (= 4 + led1_count) und `led_band_last` (= 3 + led1_count) mit anpassen.
+5. Display: Falls Farben vertauscht oder invertiert sind, `color_order` (RGB/BGR) bzw. `invert_colors` ändern. Hochformat mit Kabel oben = `rotation: 0` (ST7796 ist nativ 320 × 480).
+
+**Display (LVGL):** Ruhe-Seite mit Torstatus, Temperatur, Feuchte, Auto, Lichtschranke und zwei Touch-Tasten (Tor, Licht). Beim Einparken schaltet es automatisch auf die Abstandsanzeige (grosse Zahl, Hintergrund grün → gelb → rot, „STOP“). Bei einem Hindernis 10 s roter Bildschirm. Beleuchtung geht bei Radar-Präsenz, Touch oder Tastendruck an, nach 2 min aus; Helligkeit nach BH1750.
+
+**Taster (beleuchtet):** 1 = Tor auf (grün), 2 = Tor zu (blau), 3 = Stopp (rot), 4 = Licht (warmweiss). Hervorgehoben wird jeweils die sinnvolle Taste (Tor zu → „Tor auf“ hell, Tor offen → „Tor zu“ hell, Tor fährt → „Stopp“ pulsiert rot). Doppelklick und langer Druck gehen weiterhin als Ereignis an Home Assistant.
+
+**Einstellungen in Home Assistant:** Lichtschranke-Schwelle, Reaktion bei Hindernis (testen, was dein Antrieb beim Impuls während der Fahrt macht), Auto-Schwelle, Parkanzeige Start/Stopp, Warnton, Licht automatisch.
+
+**Parkanzeige (LED 2):** Geht beim Öffnen des Tors an. Der Balken wächst mit der Annäherung (grün → gelb → rot), am Stopp-Punkt blinkt der ganze Streifen rot. Nach 3 Minuten oder beim Schliessen geht er aus. Ohne TF-Luna 2 leuchtet nur eine blaue LED in der Mitte.
+
+## Verhalten Chamberlain ML1000EV (geklärt)
+
+- Impuls an Klemme 1+2: Fahren → Stopp → beim nächsten Impuls **immer Richtungswechsel**. Firmware-Einstellung: „Doppelimpuls (Stopp, dann Auf)“ (Standard).
+- Schlupftür-Kontakt (Klemme 4+5) wird nicht benötigt. J5 bleibt frei, K2 bleibt als Option bestückt.
+- Blinklicht-Ausgang (Klemme 6+7): laut Zubehör FLA1-LED 24 V DC. Optional einmal nachmessen.
+- Der Shelly an Klemme 1+2 wird durch J4/K1 ersetzt (in der Testphase parallel möglich).
+
+## Gehäuse und Bedienteil (Entwurf, Stand 30.11.2026)
+
+> Das Konzept ist in v1.1 in Platine, Firmware und Gehäuse umgesetzt (siehe „Gehäuse – druckbare Teile“ und „Auswirkungen auf Platine und Firmware“).
+
+### 3D-Modelle (drehbar, mit Display-Ansichten und LED-Effekten)
+
+- **Taster unbeleuchtet:** `3d-modell/bedienteil-unbeleuchtet.html`
+- **Taster beleuchtet (RGB):** `3d-modell/bedienteil-beleuchtet.html`
+
+Die HTML-Dateien herunterladen und im Browser öffnen (three.js wird von cdnjs geladen, also Internet nötig).
+
+Beide Modelle zeigen das Gehäuse im Hochformat mit 4"-Display, 4 rechteckigen Tastern, umlaufendem LED-Band und Kabeln oben. Umschaltbar sind die Ansichten Ruhe, Einparkhilfe, Tor fährt und Hindernis.
+
+### Montageort
+
+- **Ein Gerät, vorne auf der Fahrerseite neben dem Tor** auf Augenhöhe (ca. 1,4 m), beim bestehenden Taster. Fahrer sitzt links, Auto wird **rückwärts** eingeparkt, Laufweg nach dem Aussteigen links am Auto vorbei nach vorne zum Tor.
+- Beim Einparken ist das Gerät durch die Frontscheibe sichtbar, beim Hinausgehen läuft man daran vorbei.
+- **Seitenwände sind Brandschutzwände:** dort nicht bohren, nur kleben (z. B. 3M VHB oder Dual Lock, Primer auf Beton). Decke und Bereich neben dem Tor dürfen gebohrt werden.
+- Hintere Tür führt in den Garten (nicht ins Haus), Rückwand ist durch Regal belegt.
+
+### Gehäuse
+
+- Hochformat, ca. **96 × 172 × 42 mm** (v1.1, siehe unten; der erste Entwurf mit 158 mm reicht für das 4"-Modul mit 108 mm Leiterplatte plus zwei Tastenreihen nicht), Druck über Druckservice.
+- **Kabel oben** über 4 Kabelverschraubungen (12 V + Motor, TF-Luna, Lichtschranke, LED Torposition), jeweils mit Tropfschlaufe.
+- **Unten:** Lüftungsschlitze (Temperatur/Feuchte-Sensor dort platzieren, weg von ESP und Spannungswandler) und USB-C für Service.
+- **Front:** umlaufendes LED-Band unter milchiger Abdeckung in einer 10-mm-Nut (ca. 30 LEDs bei 60 LED/m), Display oben, 4 rechteckige Taster darunter (2 × 2), Lichtsensor-Fenster mittig zwischen den Tasten (neben dem Display ist kein Platz).
+
+### Display
+
+- **4" SPI-TFT, ST7796S, 480 × 320**, mit kapazitivem Touch (FT6336U, I²C), hochkant eingebaut (der ST7796 ist nativ hochkant, also `rotation: 0`). Alternative: 3,5" IPS (besser von schräg ablesbar, die 4"-Module sind meist TN).
+- Bezugsquelle z. B. AliExpress, ca. 10–20 $ mit Touch.
+- **Ansichten je nach Situation (LVGL-Seiten)** – in v1.1 umgesetzt: Ruhe, Einparkhilfe, Hindernis:
+  - Ruhe: Torstatus, Temperatur, Feuchte, Auto in Garage.
+  - Einparkhilfe: nur der Abstand, sehr gross, Farbe grün → orange → rot, Segmentbalken; bei Stopp-Punkt ganzer Bildschirm rot „STOPP“.
+  - Tor fährt: grosse Prozentzahl mit Fortschrittsbalken.
+  - Hindernis: ganzer Bildschirm rot mit Warndreieck.
+  - Zurück zur Ruheansicht, wenn der Abstand ca. 20 s still steht.
+
+### Taster
+
+- 4 rechteckige Taster (ca. 26 × 14 mm), Belegung: Tor auf, Tor zu, Stopp, Licht.
+- **Variante beleuchtet (bevorzugt):** MX-kompatible Schalter mit **SK6812 MINI-E** (RGB, von unten) und milchig-transluzenten Tastenkappen; geführt über Stege an den Schmalseiten der Kappe (statt Stabilisator). Die 4 LEDs hängen am Anfang der LED-Datenleitung des Gehäuses.
+- Farben: Grün = Tor auf, Blau = Tor zu, Rot = Stopp, Warmweiss = Licht. Je nach Situation wird die passende Taste hervorgehoben (z. B. Stopp pulsiert rot, während das Tor fährt).
+- **Variante unbeleuchtet:** 12×12-mm-Taktschalter mit gedruckter Kappe.
+
+### LED-Streifen
+
+- **WS2815, 12 V**, einzeln adressierbar mit Backup-Datenleitung, für Gehäuse-Band und Torposition. Kein grosser 5-V-Wandler nötig. Datenleitung weiterhin über Pegelwandler (74AHCT1G125).
+- **LED Torposition/Warnlicht:** fest in der Torlaibung auf der Beifahrerseite, nicht am beweglichen Torblatt.
+- Optional später: geklebter Streifen hinten auf der Fahrerseite für den Aussenspiegel.
+
+### Gehäuse – druckbare Teile (v1.1)
+
+Quelle: `gehaeuse/garage-gehaeuse.scad` (OpenSCAD, alle Masse oben als Parameter). STL-Dateien:
+
+| Teil | Datei | Material / Druck |
+|---|---|---|
+| Frontteil (Display-Fenster, Tastenführungen, LED-Nut, Steckrand) | `gehaeuse-front.stl` | PETG/ASA dunkel, Front nach unten |
+| Unterteil (Wandteil mit Platine, 4 × M12 oben, Lüftung + USB-C unten, 2 Schlüssellöcher) | `gehaeuse-tray.stl` | PETG/ASA, Rückseite nach unten |
+| LED-Abdeckung für die Nut | `gehaeuse-diffusor.stl` | PETG natur/milchig, 2 mm |
+| Schalterplatte für 4 × MX (1,5 mm) | `gehaeuse-platte.stl` | PETG |
+| 4 Tastenkappen 26 × 14 mm mit Symbolen | `gehaeuse-kappen.stl` | transluzent (PETG natur oder Resin), Oberseite nach unten |
+| Display-Klemmbügel | `gehaeuse-klemme.stl` | 2 Stück |
+
+**Aufbau:**
+- Unterteil mit 2 Schrauben (Schlüssellöcher) an die Wand neben dem Tor. Platine auf 4 Dome (M3-Gewindeeinsätze, 5 mm Abstand), Bauteile nach vorne.
+- Frontteil trägt Display, Taster und LED-Rahmen. Es steckt mit einem 5-mm-Rand im Unterteil und wird seitlich mit 4 × M3-Senkschrauben in Gewindeeinsätze verschraubt. Die Verbindung zur Platine läuft über das Display-Flachbandkabel (J19) und das Tasterkabel (J15), also lange genug lassen, damit sich die Front aufklappen lässt.
+- LED-Band (WS2815, 10 mm) in die Nut kleben, Kabel durch die Bohrung unten links nach innen, Diffusor einkleben oder einclipsen.
+- MX-Schalter in die Schalterplatte, Platte mit 4 × M2 auf die Dome hinter den Tastenführungen. Kappen: Die Führungsstege an den Schmalseiten gleiten in der Führung, darum ist kein Stabilisator nötig.
+- Lichtfenster (3 mm) mittig zwischen den Tasten. Das BH1750-Modul sitzt direkt dahinter zwischen den Schaltern. SHT40 unten links bei den Lüftungsschlitzen, Radar LD2410C im freien Raum über der Platine mit Blick nach vorne (Kunststoff stört das Radar nicht).
+
+**Vor dem Druck nachmessen** und in der `.scad` anpassen: Display-Modul (`MOD_W`, `MOD_H`, `ACT_*`, `ACT_TOP`), MX-Schalter (`STEM_TOP`, Plattenausschnitt 14,0 mm), Kabelverschraubung (`GLAND_D`). Am besten zuerst nur Schalterplatte und eine Kappe als Test drucken.
+
+### Tasterplatine (v1.1)
+
+- 62 × 36 mm, 2 Lagen, passt hinter die Schalterplatte (Raster ±17 / ±9 mm wie im Gehäuse). Gehalten wird sie nur von den 4 eingelöteten MX-Schaltern, Schrauben sind nicht nötig.
+- **Oberseite (Richtung Front):** 4 × Cherry-MX-kompatibel (PCB-Mount, 5 Pins). **Unterseite:** 4 × SK6812MINI-E (Reverse-Mount, Linse zeigt durch den Ausschnitt in das LED-Fenster des Schalters), 4 × 100 nF, Stecker J1 und J2.
+- **J1 (JST-PH 7)** ↔ **J15** der Hauptplatine, Pin für Pin gleich: 1 = GND, 2–5 = Taste 1–4, 6 = +5 V, 7 = LED-Daten. Kabel XH-7 auf PH-7 selbst crimpen, ca. 15 cm.
+- **J2 (JST-PH 2):** 1 = DATA-Ausgang der 4. Taster-LED → DIN des Gehäuse-LED-Bands, 2 = GND. Das Band bekommt den Strom weiterhin über J3 (DATA an J3 frei lassen).
+- Kette: Tor auf (oben links) → Tor zu (oben rechts) → Stopp (unten links) → Licht (unten rechts), passend zur Firmware (LED 0–3).
+- Mitte: 5-mm-Loch als Lichtweg für den BH1750. Das Modul hinten mit dem Sensor zum Loch aufkleben.
+- **JLCPCB:** Gerber `tasten/garage-tasten-v1.1-gerber.zip`, Bestückung **Bottom Side** mit `JLCPCB_BOM.csv`/`JLCPCB_CPL.csv` (SK6812MINI-E = C5149201, 100 nF = C49678). Schalter und JST-Stecker selbst löten.
+- **Vor der Bestellung prüfen:** Lage der LED-Pads in der JLC-Vorschau (Pin 1 = VDD, Markierung „VDD“ im Bestückungsdruck). Der Footprint ist nach dem Adafruit-NeoKey-Layout gebaut (Pads 1,2 × 0,9 mm, Ausschnitt 3,6 × 3,2 mm). Die Pads liegen bewusst 0,25 mm am Ausschnitt.
+- KiCad-DRC: 0 unverbundene Pads, 0 Abstandsfehler. Übrig sind nur Hinweise zur Beschriftung und zu Footprint-Bibliotheken.
+
+### Verkabelung vom Bedienteil
+
+- 12 V: 2-adrig (0,75 mm²) von der Dose mit Netzteil beim Motor an der Decke.
+- Motor Klemme 1 + 2: möglichst Kabelweg des bestehenden Tasters nutzen.
+- TF-Luna 2: am Regalpfosten an der Rückwand auf Stossstangenhöhe (ca. 50 cm), misst auf die Heckstossstange; Kabel ca. 5–6 m, verdrillt oder abgeschirmt (z. B. Netzwerkkabel).
+- TF-Luna 1 (Lichtschranke): in der Torlaibung, kurzer Kabelweg.
+- Radar, Temperatur/Feuchte, Licht: im Gehäuse.
+
+### Auswirkungen auf Platine und Firmware
+
+- ✅ v1.1: OLED durch SPI-TFT ersetzt (J19), Touch FT6336U am I²C-Bus, Pinbelegung angepasst.
+- ✅ v1.1: 4 Taster-LEDs (SK6812 MINI-E) vor dem Gehäuse-Band in der Datenkette (J15 Pin 6/7).
+- ✅ v1.1: LVGL-Seiten Ruhe / Einparkhilfe / Hindernis, Tasterbeleuchtung je nach Zustand.
+- Offen: Ansicht „Tor fährt“ mit Prozentanzeige (braucht eine Zeitmessung der Torfahrt, der Antrieb liefert keine Position).
+- ✅ v1.1: Platine (110 × 80 mm) hochkant im Unterteil, Display und Taster im Frontteil. Passung am ersten Druck prüfen.
+- Blinklicht-Eingang J6 braucht ein zusätzliches Kabel vom Motor (Klemme 6 + 7) zum Bedienteil.
+
+## Stand der Prüfung (v1.1, 30.11.2026)
+
+- **Platine:** komplett geroutet (Freerouting). KiCad-DRC: 0 unverbundene Pads, 0 Abstands- oder Kurzschlussfehler. Übrig sind nur Hinweise zur Beschriftung (Bestückungsdruck über Kupfer oder Rand) und zu Footprint-Bibliotheken. Die Pinbelegung von ESP, PCA9555, J15, J16 und J19 wurde in der fertigen Platine gegen die Tabellen oben geprüft.
+- **Firmware:** `esphome config` mit ESPHome 2026.11.1 ist fehlerfrei. **Ein Kompilieren war in meiner Umgebung nicht möglich** (kein Zugriff auf die Espressif-Downloads). Bitte beim ersten Kompilieren in Home Assistant auf Fehler achten, besonders bei den LVGL-Lambdas.
+- **Gehäuse:** Die STL-Dateien wurden aus der `.scad` erzeugt. Die Masse von Display-Modul und MX-Schalter sind Annahmen, siehe „Vor dem Druck nachmessen“.
+
+## Offene Punkte / bekannte Einschränkungen
+
+- Kein separater Schaltplan: Die Netzliste steht im Generator-Skript (`pcb/scripts/gen_board.py`) und in den Tabellen oben.
+- I²C läuft jetzt mit 100 kHz (lange Sensorkabel + Display-Flachbandkabel).
+- Bestückungsdruck: einige Beschriftungen überlappen (nur Optik, die Funktion ist nicht betroffen).
+- LED-Datenleitung zum Tor: verdrilltes Kabel (DATA + GND) verwenden. Bei mehr als ca. 5 m einen Datenverstärker einsetzen. Für den Strom am Tor: Spiralkabel, oder den Streifen besser am Torrahmen montieren.
+- Gehäuse: Entwurf siehe Abschnitt „Gehäuse und Bedienteil“.
