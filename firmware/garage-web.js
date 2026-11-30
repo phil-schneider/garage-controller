@@ -7,10 +7,11 @@
  *  Daten:   Server-Sent Events  GET  /events          (state / log / ping)
  *  Befehle:                     POST /<domain>/<Name>/<aktion>?param=…
  *
- *  Oben:    dasselbe wie das Touch-Display (Torstatus, Klima, Auto,
+ *  Menü:    Steuerung | Einstellungen | Info  (auf dem Handy unten als Leiste)
+ *  Steuerung: dasselbe wie das Touch-Display (Torstatus, Klima, Auto,
  *           Lichtschranke, Tasten "Tor" und "Licht"), Einpark- und
  *           Hindernis-Ansicht schalten automatisch um.
- *  Unten:   alle Einstellungen.     Info-Seite: Firmware, Netz, System, Log.
+ *  Einstellungen: alle Einstellungen.  Info: Firmware, Netz, System, Log.
  *
  *  Demo:    Adresse mit ?demo öffnen (oder Datei lokal) -> Beispielwerte.
  *  Die Entitäts-NAMEN unten müssen zur YAML passen.
@@ -18,7 +19,7 @@
 (() => {
   'use strict';
 
-  const UI_VERSION = '1.0.0';
+  const UI_VERSION = '1.1.0';
   const DEMO = !!window.GARAGE_DEMO || /[?&]demo\b/.test(location.search) || location.protocol === 'file:';
 
   // ---------------------------------------------------------------------
@@ -189,6 +190,8 @@
     beam: '<path d="M3 12h18"/><path d="M3 8v8M21 8v8"/>',
     eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
     x: '<path d="M6 6l12 12M18 6L6 18"/>',
+    sliders: '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
+    info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>',
     pause: '<path d="M8 5v14M16 5v14"/>', play: '<path d="M7 5l12 7-12 7z"/>', trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
   };
   const icon = (n, cls = '') => h('span', { class: 'ic ' + cls, html: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[n] || ''}</svg>` });
@@ -253,17 +256,15 @@
     const app = h('div', { class: 'app' },
       h('header', { class: 'top' },
         h('div', { class: 'brand' }, icon('door', 'brand-ic'), h('span', { id: 'title' }, 'Garage')),
-        h('nav', { class: 'tabs' },
-          h('a', { href: '#', 'data-tab': 'home', class: 'active' }, 'Steuerung'),
-          h('a', { href: '#info', 'data-tab': 'info' }, 'Info')),
+        h('nav', { class: 'tabs' }, PAGES.map((pg) =>
+          h('a', { href: '#' + pg.hash, 'data-page': pg.id }, icon(pg.icon), h('span', null, pg.label)))),
         h('button', { class: 'wake', id: 'wake', title: 'Bildschirm anlassen', onclick: toggleWake }, icon('sun')),
         connEl = h('div', { class: 'conn', title: 'Verbindung zum Controller' }, h('i'), h('span', null, 'verbinde…'))),
       h('main', null,
         h('section', { id: 'page-home' },
-          screenEl = buildScreen(),
-          h('div', { class: 'settings-wrap' },
-            h('h2', { class: 'sec' }, 'Einstellungen'),
-            settingsEl = h('div', { class: 'grid' }))),
+          screenEl = buildScreen()),
+        h('section', { id: 'page-settings', hidden: true },
+          settingsEl = h('div', { class: 'grid' })),
         h('section', { id: 'page-info', hidden: true },
           infoEl = h('div', { class: 'grid' }),
           buildLogCard())),
@@ -281,11 +282,18 @@
     route();
   }
 
+  // Menü: Steuerung (#), Einstellungen (#einstellungen), Info (#info)
+  const PAGES = [
+    { id: 'home', hash: '', label: 'Steuerung', icon: 'door' },
+    { id: 'settings', hash: 'einstellungen', label: 'Einstellungen', icon: 'sliders' },
+    { id: 'info', hash: 'info', label: 'Info', icon: 'info' },
+  ];
   function route() {
-    const info = location.hash === '#info';
-    $('#page-home').hidden = info;
-    $('#page-info').hidden = !info;
-    document.querySelectorAll('.tabs a').forEach((a) => a.classList.toggle('active', (a.dataset.tab === 'info') === info));
+    const want = location.hash.replace('#', '');
+    const cur = (PAGES.find((pg) => pg.hash === want) || PAGES[0]).id;
+    PAGES.forEach((pg) => { $('#page-' + pg.id).hidden = pg.id !== cur; });
+    document.querySelectorAll('.tabs a').forEach((a) => a.classList.toggle('active', a.dataset.page === cur));
+    document.body.dataset.page = cur;
     window.scrollTo(0, 0);
   }
 
@@ -835,8 +843,22 @@ background:linear-gradient(var(--bg) 75%,rgba(11,15,19,0))}
 .brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:19px;letter-spacing:.01em}
 .brand-ic{color:var(--acc2)}
 .tabs{margin-left:auto;display:flex;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px}
-.tabs a{padding:6px 13px;border-radius:999px;color:var(--dim);text-decoration:none;font-weight:600;font-size:14px}
+.tabs a{display:flex;align-items:center;gap:7px;padding:6px 14px;border-radius:999px;color:var(--dim);text-decoration:none;font-weight:600;font-size:14px}
+.tabs a .ic{display:none}
 .tabs a.active{background:var(--btn);color:var(--txt)}
+@media (max-width:640px){
+ .tabs{position:fixed;left:0;right:0;bottom:0;z-index:12;margin:0;border-radius:0;border:0;border-top:1px solid var(--line);
+  background:rgba(14,19,24,.96);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+ .tabs a{flex:1;flex-direction:column;gap:3px;padding:6px 0 4px;border-radius:12px;font-size:11.5px;font-weight:600}
+ .tabs a .ic{display:inline-flex}.tabs a .ic svg{width:24px;height:24px}
+ .tabs a.active{background:none;color:#9cd3ff}
+ .wake{margin-left:auto}
+ .app{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+ body.demo .app{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
+ .toast{bottom:calc(86px + env(safe-area-inset-bottom))}
+ body.demo .toast{bottom:calc(140px + env(safe-area-inset-bottom))}
+ .demobar{bottom:calc(78px + env(safe-area-inset-bottom))}
+}
 .wake{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--dim);display:grid;place-items:center;padding:0}
 .wake.on{color:#ffd27a;background:#3a3020;border-color:#5a4a28}
 .conn{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--dim)}
@@ -879,9 +901,7 @@ box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 4px 0 #19202a;transition:transf
 .sec{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.12em;color:var(--dim);margin:30px 4px 12px}
 .grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));align-items:start}
 @media (min-width:980px){
- #page-home{display:grid;grid-template-columns:400px 1fr;gap:26px;align-items:start}
- #page-home .screen{position:sticky;top:66px;min-height:680px;margin-top:8px}
- #page-home .sec{margin-top:10px}
+ #page-home .screen{min-height:680px;margin-top:8px}
 }
 .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:4px 16px 6px}
 .card h3{display:flex;align-items:center;gap:9px;font-size:15px;font-weight:650;margin:12px 0 8px;color:#d4dde6}
@@ -977,6 +997,7 @@ background:rgba(20,26,33,.94);border:1px solid var(--line);border-radius:999px;p
 .demobar b{font-size:11px;color:#ffcf5c;letter-spacing:.12em;padding:0 6px 0 8px}
 .demobar button{background:var(--btn);border:0;border-radius:999px;padding:8px 12px;font-size:13px}
 .nosleep{position:fixed;left:0;bottom:0;width:1px;height:1px;opacity:.01;pointer-events:none}
+@media (max-width:640px){.screen{min-height:min(calc(100svh - 148px),760px)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 `;
 

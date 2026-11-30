@@ -26,7 +26,7 @@ Laser-Lichtschranke, Einparkhilfe, Radar-Präsenz, Klimasensor, 4"-Touch-Display
 | 🎛️ **4 beleuchtete Taster** | Tor auf · Tor zu · Stopp · Licht – RGB (SK6812 MINI-E), die jeweils sinnvolle Taste leuchtet hervor |
 | 🌈 **2 LED-Streifen** | WS2815 (12 V) um das Gehäuse und am Tor, mit Warnblinken vor dem Schliessen |
 | 👤 **Präsenz & Klima** | LD2410C-Radar (Licht automatisch), SHT40, BH1750, VL53L1X, Wassermelder |
-| 🌐 **Eigene Webseite** | `http://garage-controller.local`: oben wie das Display (Tor, Licht, Einpark- und Hindernisansicht fürs Handy im Auto), darunter alle Einstellungen, Info-Seite mit Version, Build-Zeit, IP und Live-Log |
+| 🌐 **Eigene Webseite** | `http://garage-controller.local`: Menü Steuerung (wie das Display: Tor, Licht, Einpark- und Hindernisansicht fürs Handy im Auto), Einstellungen und Info mit Version, Build-Zeit, IP und Live-Log |
 | 📡 **Extras** | Bluetooth-Proxy für Home Assistant, potentialfreies AUX-Relais, Summer |
 
 ## 🧊 3D-Modell

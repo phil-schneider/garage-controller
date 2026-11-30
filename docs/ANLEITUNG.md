@@ -95,10 +95,11 @@ TF-Luna-Pinbelegung am Sensor: 1 = 5 V, 2 = RX, 3 = TX, 4 = GND (Pin 5 offen las
 5. Display: Falls Farben vertauscht oder invertiert sind, `color_order` (RGB/BGR) bzw. `invert_colors` ändern. Hochformat mit Kabel oben = `rotation: 0` (ST7796 ist nativ 320 × 480).
 
 **Webseite (`garage-web.js`):** `http://garage-controller.local` (oder die IP), Login aus `secrets.yaml`. Läuft komplett auf dem ESP, ohne Internet.
-- **Oben** dasselbe wie das Display: Torstatus, Temperatur, Feuchte, Auto, Lichtschranke, Laser-Fehler und die Tasten **Tor** (zu → auf, fährt → Stopp, sonst → zu; gleiche Logik über das Skript `door_button`) und **Licht**.
+- **Drei Menüpunkte:** Steuerung, Einstellungen, Info (auf dem Handy als Leiste unten).
+- **Steuerung** zeigt dasselbe wie das Display: Torstatus, Temperatur, Feuchte, Auto, Lichtschranke, Laser-Fehler und die Tasten **Tor** (zu → auf, fährt → Stopp, sonst → zu; gleiche Logik über das Skript `door_button`) und **Licht**.
 - **Einparken / Hindernis:** Die Seite schaltet wie das Display automatisch auf die grosse Abstandsanzeige (grün → gelb → rot, „STOP“) bzw. den roten Hindernis-Bildschirm. Gedacht fürs Handy in der Halterung.
 - **Sonne oben rechts:** Bildschirm anlassen. Ohne HTTPS geht das über ein stummes Mini-Video; während des Einparkens schaltet es sich selbst ein.
-- **Darunter** alle Einstellungen (Tor, Licht & Präsenz, Einparkhilfe, alle LEDs mit Helligkeit/Farbe/Effekt), Live-Sensoren, Ereignisse, Neustart.
+- **Einstellungen:** alle Einstellungen (Tor, Licht & Präsenz, Einparkhilfe, alle LEDs mit Helligkeit/Farbe/Effekt), Live-Sensoren, Ereignisse, Neustart.
 - **Info-Seite:** Firmware-Version (`fw_version` oben in der YAML), Build-Zeit, ESPHome-Version, lokaler Name, IP, WLAN, Signal, MAC, Laufzeit, Neustart-Grund, Speicher, ESP-Temperatur, Live-Log.
 - Vorschau ohne Controller: Seite mit `?demo` öffnen.
 - Neue Entitäten dafür (auch in Home Assistant, meist als Diagnose): „Tor Taste“, „Einparken Restabstand“, „Hindernis-Anzeige“, Info-Sensoren. Die Webseite sucht Entitäten **nach Namen** – wer einen Namen in der YAML ändert, muss ihn oben in `garage-web.js` mitändern.
