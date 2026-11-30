@@ -30,7 +30,11 @@ Laser-Lichtschranke, Einparkhilfe, Radar-Präsenz, Klimasensor, 4"-Touch-Display
 
 ## 🧊 3D-Modell
 
-Mit der Maus (oder dem Finger) drehen, scrollen zum Zoomen:
+### [▶ Live-Simulation ausprobieren](https://phil-schneider.github.io/garage-controller/)
+
+Mit Display-Ansichten (Ruhe, Einparkhilfe, Tor fährt, Hindernis) und LED-Effekten, umschaltbar zwischen beleuchteten und unbeleuchteten Tastern.
+
+**Gehäuse direkt hier drehen** (Maus oder Finger, scrollen zum Zoomen):
 
 ```stl
 solid bedienteil
@@ -20703,12 +20707,7 @@ endsolid bedienteil
 
 <sub>Vereinfachte Vorschau aus `gehaeuse/garage-gehaeuse.scad` (96 × 172 × 42 mm). Die einzelnen Druckteile in voller Auflösung liegen in [`gehaeuse/`](gehaeuse/) – ein Klick auf eine STL-Datei öffnet sie ebenfalls im 3D-Viewer.</sub>
 
-**Simulation mit Display-Ansichten und LED-Effekten** (Ruhe, Einparkhilfe, Tor fährt, Hindernis):
-
-- [`3d-modell/bedienteil-beleuchtet.html`](3d-modell/bedienteil-beleuchtet.html) – Taster mit RGB-Beleuchtung (bevorzugt)
-- [`3d-modell/bedienteil-unbeleuchtet.html`](3d-modell/bedienteil-unbeleuchtet.html) – einfache Taster
-
-Datei herunterladen und im Browser öffnen (GitHub kann HTML nicht direkt ausführen).
+Quellen der Simulation: [`3d-modell/`](3d-modell/) – [beleuchtet](https://phil-schneider.github.io/garage-controller/bedienteil-beleuchtet.html) · [unbeleuchtet](https://phil-schneider.github.io/garage-controller/bedienteil-unbeleuchtet.html)
 
 ## 📁 Aufbau des Repos
 

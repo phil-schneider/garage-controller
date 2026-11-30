@@ -1,0 +1,29 @@
+# Veröffentlicht die 3D-Simulation (3d-modell/) auf GitHub Pages über den Branch gh-pages.
+# Einmalig nötig: Settings → Pages → Source „Deploy from a branch“, Branch gh-pages / (root).
+name: 3D-Modell auf GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    paths: ["3d-modell/**", ".github/workflows/pages.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Seite zusammenstellen
+        run: |
+          mkdir -p site
+          cp 3d-modell/*.html site/
+          touch site/.nojekyll
+      - uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./site
+          publish_branch: gh-pages
+          commit_message: "3D-Modell aktualisiert"
