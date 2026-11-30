@@ -20752,6 +20752,45 @@ Quellen der Simulation: [`3d-modell/`](3d-modell/) – [beleuchtet](https://phil
 | Eingänge | Optokoppler PC817 (Blinklicht 10–30 V), Reed, Wasser, 4 Taster |
 | Sensoren | 2 × TF-Luna, LD2410C, VL53L1X, SHT40, BH1750 |
 | Display | 4" SPI-TFT ST7796S 480 × 320 + kapazitiver Touch FT6336U (Wannenstecker 2 × 7) |
+| Bedienung | Tasterplatine mit 4 × MX-Schalter + 4 × SK6812 MINI-E (RGB), siehe unten |
+| Signal | passiver Summer 12 mm (GPIO21, PWM): Warnton vor dem Schliessen, Hindernis-Alarm |
+
+## 🎛️ Tasterplatine
+
+<p align="center">
+  <img src="tasten/top.png" alt="Tasterplatine, Schalterseite" width="400">
+  &nbsp;&nbsp;
+  <img src="tasten/bottom.png" alt="Tasterplatine, LED-Seite (gespiegelt)" width="400">
+</p>
+
+Kleine Zusatzplatine (62 × 36 mm, 2 Lagen) direkt hinter der Schalterplatte im Frontteil. Sie trägt die vier Taster und deren RGB-Beleuchtung und wird nur von den eingelöteten MX-Schaltern gehalten – keine Schrauben nötig.
+
+| Seite | Bestückung |
+|---|---|
+| **Oberseite** (Richtung Front) | 4 × Cherry-MX-kompatible Schalter (PCB-Mount, 5 Pins), Raster ±17 / ±9 mm wie im Gehäuse |
+| **Unterseite** | 4 × SK6812 MINI-E (Reverse-Mount, leuchten durch einen Ausschnitt ins LED-Fenster des Schalters), 4 × 100 nF, Stecker J1 + J2 |
+
+**Belegung (von vorne gesehen):** oben links **Tor auf** (grün) · oben rechts **Tor zu** (blau) · unten links **Stopp** (rot) · unten rechts **Licht** (warmweiss). Die LED-Kette läuft in dieser Reihenfolge und passt zur Firmware (LED 0–3 der Kette an LED 1).
+
+**Anschlüsse**
+
+| Stecker | Pin | Signal | Verbindung |
+|---|---|---|---|
+| J1 (JST-PH 7) | 1 | GND | ↔ J15 Pin 1 der Hauptplatine |
+| | 2–5 | Taste 1–4 | ↔ J15 Pin 2–5 |
+| | 6 | +5 V | ↔ J15 Pin 6 |
+| | 7 | LED-Daten ein | ↔ J15 Pin 7 |
+| J2 (JST-PH 2) | 1 | LED-Daten aus | → DIN des Gehäuse-LED-Bands |
+| | 2 | GND | → GND des Bands |
+
+- Kabel J15 (JST-XH 7) ↔ J1 (JST-PH 7) Pin für Pin, ca. 15 cm, selbst crimpen.
+- Das Gehäuse-Band bekommt den **Strom weiter über J3** (12 V), nur die Daten kommen von J2. Pin DATA an J3 frei lassen.
+- In der Mitte ist ein 5-mm-Loch: Lichtweg für den **BH1750**. Das Modul hinten mit dem Sensor zum Loch aufkleben.
+
+**Bestellen:** `tasten/garage-tasten-v1.1-gerber.zip`, Bestückung **Bottom Side** mit `tasten/JLCPCB_BOM.csv` + `tasten/JLCPCB_CPL.csv` (SK6812 MINI-E = C5149201, 100 nF = C49678). MX-Schalter und JST-Stecker selbst löten.
+
+> [!IMPORTANT]
+> Der LED-Footprint ist nicht aus der KiCad-Bibliothek, sondern nach dem Adafruit-NeoKey-Layout gebaut (Pads 1,2 × 0,9 mm, Ausschnitt 3,6 × 3,2 mm). **Vor der Bestellung die LED-Ausrichtung in der JLC-Vorschau prüfen** – Pin 1 = VDD ist im Bestückungsdruck markiert. Die Pads liegen bewusst 0,25 mm am Ausschnitt; die DRC-Hinweise dazu sind beabsichtigt.
 
 ## 🛠️ Selbst neu bauen
 
@@ -20775,7 +20814,7 @@ Das Autorouting ist nicht deterministisch – bleibt eine Verbindung offen („U
 ## 📋 Status
 
 - ✅ Hauptplatine: geroutet, KiCad-DRC 0 unverbundene Pads, 0 Abstandsfehler (nur Hinweise zu Beschriftung/Footprint-Bibliotheken)
-- ✅ Tasterplatine: geroutet, DRC sauber
+- ✅ Tasterplatine: geroutet, 0 unverbundene Pads (Hinweise nur zu den LED-Pads am Ausschnitt, beabsichtigt)
 - ✅ Firmware: `esphome config` (2026.11.1) fehlerfrei – **noch nicht kompiliert**, beim ersten Build auf LVGL-Fehler achten
 - ✅ Gehäuse: STL aus der `.scad` erzeugt, Masse von Display und MX-Schalter sind Annahmen
 - ⏳ Offen: Ansicht „Tor fährt“ mit Prozentanzeige, Prototyp bauen und testen
