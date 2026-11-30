@@ -1,5 +1,5 @@
 # =====================================================================
-#  Garage-Controller – ESP32-S3-WROOM-1 (N16R8)
+#  Garage-Controller – ESP32-S3-WROOM-1U (N16R8), externe WLAN-Antenne
 #  Chamberlain ML1000EV  |  Laser-Lichtschranke (TF-Luna, UART)
 #  Auto-Erkennung (VL53L1X)  |  Radar (LD2410C)  |  SHT40  |  BH1750
 #  v1.1: Touch-Display 3,5"/4" (ST7796S, SPI + FT6336U, I2C) mit LVGL
@@ -14,7 +14,11 @@
 substitutions:
   name: garage-controller
   friendly_name: Garage
-  fw_version: "1.1.1"      # eigene Firmware-Version (Webseite → Info, Home Assistant)
+  fw_version: "1.1.2"      # eigene Firmware-Version (Webseite → Info, Home Assistant)
+  # WLAN-Sendeleistung. Externe Antenne am U.FL des WROOM-1U (Pigtail -> RP-SMA am Gehäuse).
+  # Grenzwert CH/EU 2,4 GHz: 20 dBm (100 mW) EIRP = Sendeleistung + Antennengewinn - Kabelverlust.
+  # 2-3-dBi-Antenne: 17dB. Bei 5 dBi: 15dB. Ohne Antennengewinn wären bis 20dB möglich.
+  wifi_power: "17dB"
   led1_count: "30"         # LEDs am Gehäuse-Band
   # Kette am Datenausgang LED 1: zuerst 4 Taster-LEDs (SK6812 MINI-E), dann das Gehäuse-Band
   led_chain_count: "34"    # = 4 + led1_count
@@ -117,6 +121,7 @@ ota:
 wifi:
   ssid: !secret wifi_ssid
   password: !secret wifi_password
+  output_power: ${wifi_power}   # externe Antenne, siehe substitutions
   ap:
     ssid: "Garage-Setup"
     password: !secret ap_password

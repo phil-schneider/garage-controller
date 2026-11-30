@@ -14,7 +14,7 @@ JLCPCB (SMD);SS34;D2;1;D_SMA;C8678;
 JLCPCB (SMD);AMS1117-3.3;U3;1;SOT-223-3_TabPin2;C6186;
 JLCPCB (SMD);10uF;C10,C7;2;C_0805_2012Metric;C15850;
 JLCPCB (SMD);22uF;C8;1;C_0805_2012Metric;C45783;
-JLCPCB (SMD);ESP32-S3-WROOM-1-N16R8;U1;1;ESP32-S3-WROOM-1;C2913202;
+JLCPCB (SMD);ESP32-S3-WROOM-1U-N16R8;U1;1;ESP32-S3-WROOM-1U;C3013946;U.FL (IPEX MHF I) für externe 2,4-GHz-Antenne
 JLCPCB (SMD);10k;R40,R41,R42,R43,R44,R45,R46,R5,R6,R62,R63,R8;12;R_0805_2012Metric;C17414;
 JLCPCB (SMD);1uF;C12;1;C_0805_2012Metric;C28323;
 JLCPCB (SMD);RESET;SW1;1;SW_Push_1P1T_XKB_TS-1187A;C318884;
@@ -52,3 +52,5 @@ selbst löten (THT);I2C VL53L1X;J11;1;JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical;;
 selbst löten (THT);I2C SHT40/BH1750;J12;1;JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical;;
 selbst löten (THT);REED;J13;1;JST_XH_B3B-XH-A_1x03_P2.50mm_Vertical;;
 selbst löten (THT);WASSER;J14;1;JST_XH_B2B-XH-A_1x02_P2.50mm_Vertical;;Reserve-Eingang (Kontakt gegen GND), kein Sensor vorgesehen – Stecker optional
+Zubehör (selbst kaufen);Pigtail U.FL (IPEX MHF I) auf RP-SMA-Einbaubuchse, 15 cm;–;1;–;;Kabel 1,13 mm · Buchse mit Mutter für 6,5-mm-Bohrung (Wand 2,5 mm) · auf U1 stecken
+Zubehör (selbst kaufen);WLAN-Antenne 2,4 GHz, RP-SMA-Stecker, 2–3 dBi, mit Knickgelenk;–;1;–;;muss zum Pigtail passen (beide RP-SMA) · bei mehr als 3 dBi wifi_power in der Firmware senken

@@ -1,11 +1,12 @@
 // =====================================================================
 //  Garage-Controller v1.1 – Gehäuse (parametrisch, OpenSCAD)
 //  Hochformat, Front mit 4"-Display, 4 beleuchteten MX-Tastern,
-//  LED-Rahmen in einer Nut, Kabel oben (4 × M12-Kabelverschraubung).
+//  LED-Rahmen in einer Nut, Kabel oben (4 × M12-Kabelverschraubung),
+//  externe WLAN-Antenne (RP-SMA-Einbaubuchse) auf der linken Seitenwand oben.
 //
 //  Teile (PART unten wählen oder per Kommandozeile -D 'PART="front"'):
 //    front      Frontteil (Display, Taster-Führungen, LED-Nut)  – mit der Front nach unten drucken
-//    tray       Unterteil / Wandteil (Platine, Kabel oben, Lüftung + USB unten)
+//    tray       Unterteil / Wandteil (Platine, Kabel oben, Lüftung + USB unten, Antennenbuchse links)
 //    diffusor   LED-Abdeckung für die Nut – transparent/milchig drucken (PETG natur)
 //    platte     Schalterplatte für 4 × MX-Schalter (1,5 mm)
 //    kappen     4 Tastenkappen 26 × 14 mm mit Symbolen – transluzent drucken
@@ -68,7 +69,7 @@ LIGHT_D  = 3;                   // Lichtfenster für BH1750 (Mitte zwischen den 
 FLOOR    = 3;     // Rückwand
 STANDOFF = 5;     // Abstand Platine – Rückwand
 PCB_T    = 1.6;
-PCB_U0   = -38;   // u = PCB_U0 + y_Platine   (Antennenseite links)
+PCB_U0   = -38;   // u = PCB_U0 + y_Platine   (Modulseite mit U.FL links)
 PCB_V0   = WALL + 1.5;   // v = PCB_V0 + x_Platine (USB unten)
 PCB_HOLES = [[3.5,3.5],[99.5,76.5],[3.5,41],[99.5,65.5]];   // x,y laut gen_board.py
 USB_Y    = 16;    // USB-C (J2) bei y = 16 auf der Platine
@@ -79,6 +80,16 @@ GLAND_X  = [-33, -11, 11, 33];
 GLAND_Z  = 12;                   // Höhe ab Rückseite
 INSERT_D = 4.0;  INSERT_L = 5.7; // M3-Gewindeeinsatz
 SIDE_SCREW_Y = [40, 130];
+
+// ---------------- WLAN-Antenne (ESP32-S3-WROOM-1U) ----------------
+// RP-SMA-Einbaubuchse (Gewinde 1/4"-36 UNS = 6,35 mm) des Pigtails, Mutter innen.
+// Linke Seitenwand oberhalb der Platine: innen frei, Pigtail (15 cm) läuft vom
+// U.FL-Stecker des Moduls im Spalt zwischen Platinenrand und Wand nach oben.
+ANT_HOLE = 6.5;   // Bohrung für die Buchse      -> an der eigenen Buchse NACHMESSEN
+ANT_FLAT = 0;     // Abflachung gegen Verdrehen (Schlüsselweite, z. B. 5.8), 0 = rundes Loch
+ANT_Y    = 140;   // Höhe auf der Seitenwand (Seitenschraube bei 130, Kabelverschraubungen bei 172)
+ANT_Z    = 14;    // Mitte ab Rückseite (Steckrand des Frontteils beginnt bei DB - LIP_H = 22)
+ANT_PAD  = 12;    // Planfläche aussen für Antennenfuss / Zahnscheibe (0,4 mm tief)
 
 // =====================================================================
 module rr(w, h, r) { offset(r) square([w - 2*r, h - 2*r], center = true); }
@@ -189,6 +200,12 @@ module tray() {
         usb_z = FLOOR + STANDOFF + PCB_T + 1.6;
         translate([PCB_U0 + USB_Y, -1, usb_z]) rotate([-90, 0, 0]) linear_extrude(WALL + 2)
             offset(1.5) square([10 - 3, 4.6 - 3], center = true);
+        // WLAN-Antenne: Bohrung für RP-SMA-Einbaubuchse (linke Seitenwand)
+        translate([-W/2 - 1, ANT_Y, ANT_Z]) rotate([0, 90, 0]) linear_extrude(WALL + 2) intersection() {
+            circle(d = ANT_HOLE);
+            if (ANT_FLAT > 0) translate([-ANT_HOLE/2, -ANT_FLAT/2]) square([ANT_HOLE, ANT_FLAT]);
+        }
+        translate([-W/2 - 0.01, ANT_Y, ANT_Z]) rotate([0, 90, 0]) cylinder(d = ANT_PAD, h = 0.4);
         // Lüftungsschlitze unten (links beim SHT40, rechts allgemein)
         for (x = [for (a = [-43 : 4 : -31]) a, for (b = [2 : 4 : 40]) b]) translate([x - 1, -1, 6]) cube([2, WALL + 2, 13]);
         // Schlüssellöcher für die Wandmontage
@@ -271,6 +288,13 @@ module assembly() {
     color("#1b4fa0") translate([act_c[0] - ACT_W/2, act_c[1] - ACT_H/2, D - FRONT_T - 0.3]) cube([ACT_W, ACT_H, 0.3]);
     // Platine (Platzhalter) im Unterteil
     color("#1f7a3a") translate([PCB_U0, PCB_V0, FLOOR + STANDOFF]) cube([80, 110, PCB_T]);
+    // WLAN-Antenne (RP-SMA, Knickgelenk nach oben gedreht) + Pigtail-Buchse
+    color("#c9a227") translate([-W/2 - 4, ANT_Y, ANT_Z]) rotate([0, 90, 0]) cylinder(d = 8, h = 4 + WALL + 8, $fn = 6);
+    color("#202225") {
+        translate([-W/2 - 14, ANT_Y, ANT_Z]) rotate([0, 90, 0]) cylinder(d = 9, h = 10);
+        translate([-W/2 - 14, ANT_Y, ANT_Z]) sphere(d = 9);
+        translate([-W/2 - 14, ANT_Y, ANT_Z]) rotate([-90, 0, 0]) cylinder(d1 = 9, d2 = 8, h = 105);
+    }
     // Schalterplatte + Kappen
     color("#888") translate([0, 0, D - PLATE_Z - PLATE_T]) platte();
     cols = ["#22dd55", "#3b82f6", "#ff3030", "#ffd9a0"];

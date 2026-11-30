@@ -15,6 +15,7 @@ Steuerung für den Chamberlain ML1000EV mit Laser-Lichtschranke, Auto-Erkennung,
 - Befestigungsloch H2 von (106,5 / 76,5) nach (99,5 / 76,5) verschoben (Platz für J15).
 - Firmware: LVGL-Oberfläche (Ruhe / Einparkhilfe / Hindernis), Tasterbelegung Tor auf / Tor zu / Stopp / Licht mit Statusfarben.
 - **3D-Gehäuse** als druckbare Teile (OpenSCAD-Quelle + STL), siehe „Gehäuse – druckbare Teile“.
+- **Externe WLAN-Antenne:** ESP32-S3-WROOM-1U (U.FL) statt WROOM-1, Pigtail auf RP-SMA-Buchse in der linken Gehäusewand, siehe „WLAN-Antenne“. Firmware 1.1.2 mit angepasster Sendeleistung.
 
 ## Ordner
 
@@ -58,7 +59,7 @@ TF-Luna-Pinbelegung am Sensor: 1 = 5 V, 2 = RX, 3 = TX, 4 = GND (Pin 5 offen las
 
 **Taster-LEDs:** Kette J15 Pin 7 → Taste 1 → 2 → 3 → 4 → DOUT der Taste 4 → DIN des Gehäuse-Bands (Band-Strom weiterhin über J3).
 
-## Pinbelegung ESP32-S3-WROOM-1 (N16R8)
+## Pinbelegung ESP32-S3-WROOM-1U (N16R8)
 
 | GPIO | Funktion | GPIO | Funktion |
 |---|---|---|---|
@@ -73,6 +74,29 @@ TF-Luna-Pinbelegung am Sensor: 1 = 5 V, 2 = RX, 3 = TX, 4 = GND (Pin 5 offen las
 
 **PCA9555 (U8, 0x20):** P0.0–P0.3 = Taste 1–4, P0.4/P0.5 = Reed offen/zu, P0.6 = Reserve-Eingang J14, P0.7 = Radar OUT, P1.0 = Status-LED (aktiv low), P1.1 = Touch-Reset, P1.2–P1.7 = frei auf J16.
 
+## WLAN-Antenne (ESP32-S3-WROOM-1U)
+
+Seit dem 30.11.2026 sitzt auf der Platine das **ESP32-S3-WROOM-1U-N16R8** (LCSC C3013946) statt des WROOM-1. Es hat keine Leiterplatten-Antenne, sondern eine **U.FL-Buchse** (IPEX MHF I, kompatibel mit Hirose U.FL und Amphenol AMC) für eine externe Antenne. Pinbelegung und Lötpads sind identisch, die Firmware braucht keine Umstellung.
+
+**Teile (selbst kaufen):**
+
+| Teil | Menge | Hinweis |
+|---|---:|---|
+| Pigtail **U.FL (IPEX MHF I) → RP-SMA-Einbaubuchse**, ca. 15 cm, Kabel 1,13 mm | 1 | Buchse mit Mutter und Zahnscheibe, Gewinde 1/4"-36 UNS |
+| **WLAN-Antenne 2,4 GHz, RP-SMA-Stecker**, 2–3 dBi, mit Knickgelenk | 1 | z. B. die üblichen „Router-Stabantennen“ |
+
+> [!IMPORTANT]
+> Pigtail und Antenne müssen **beide RP-SMA** (oder beide SMA) sein. WLAN-Antennen sind fast immer RP-SMA. SMA und RP-SMA lassen sich zwar zusammenschrauben, haben dann aber keinen Kontakt.
+
+**Einbau:**
+1. Pigtail senkrecht auf den U.FL-Stecker am Modul drücken (rechts an der Modulkante zum Platinenrand), bis er hörbar einrastet. Zum Lösen senkrecht abhebeln, nie am Kabel ziehen (U.FL hält nur etwa 30 Steckzyklen).
+2. Kabel im Spalt zwischen Platinenrand (Modulseite) und linker Gehäusewand nach oben führen.
+3. RP-SMA-Buchse von innen durch die 6,5-mm-Bohrung in der **linken Seitenwand oben** stecken (`ANT_Y`/`ANT_Z` in der `.scad`), aussen Zahnscheibe und Mutter festziehen.
+4. Antenne aufschrauben und mit dem Knickgelenk senkrecht nach oben drehen. Möglichst nicht direkt an Metall (Torschiene, Blechtor) montieren.
+5. Nicht ohne Antenne betreiben: Ohne Antenne gibt es praktisch keinen Empfang.
+
+**Sendeleistung:** In der Firmware steht `wifi_power: "17dB"` (oben bei `substitutions`). Erlaubt sind in der Schweiz und der EU 20 dBm (100 mW) EIRP, also Sendeleistung plus Antennengewinn. Für eine 2–3-dBi-Antenne passen 17 dB, bei 5 dBi 15 dB. Das WLAN-Signal steht auf der Webseite unter **Info** und in Home Assistant („WLAN Signal“).
+
 ## Bestellung bei JLCPCB
 
 1. `garage-controller-v1.1-gerber.zip` hochladen: 2 Lagen, 1,6 mm, bleifrei HASL, Farbe nach Wunsch.
@@ -81,7 +105,7 @@ TF-Luna-Pinbelegung am Sensor: 1 = 5 V, 2 = RX, 3 = TX, 4 = GND (Pin 5 offen las
 4. Teile ohne LCSC-Nummer im Teilekatalog auswählen: TPS54202DDCR, 10 µH/3 A (6×6 geschirmt), 13 k 1 %, SS54, 10 µF/25 V 1206, PTC 2920 (3 A und 2 × 2 A), PC817 SMD, 2 × 74AHCT1G125 (SOT-23-5), LED 0805, 4,7 k 1206. Neu in v1.1: PCA9555PW (C128392, NXP – live geprüft), AO3401A (P-FET, C15127 prüfen).
 5. **Alle LCSC-Nummern prüfen.** Ich habe sie aus dem Gedächtnis eingetragen und konnte sie nicht live nachschlagen.
 6. **In der Bestückungsvorschau die Drehung prüfen**, besonders bei SOT-23, SOT-223, Dioden, PC817, USB-C und ESP32. KiCad und JLC zählen die Drehung teilweise unterschiedlich.
-7. Die ESP-Antenne steht absichtlich 5,3 mm über den Platinenrand (beste Funkleistung).
+7. Das ESP-Modul ist das **WROOM-1U-N16R8 (C3013946)** mit U.FL-Buchse. Es liegt ganz auf der Platine; die Antenne kommt extern ans Gehäuse (siehe „WLAN-Antenne“).
 
 **Selbst löten (THT):** 3 × Relais Omron G5V-1-DC5, Schraubklemmen Phoenix PT 1,5 (3,5 mm, 4 × 2-polig, 3 × 3-polig), JST-XH stehend (5 × 4-polig, 1 × 5-polig, 1 × 7-polig, 1 × 3-polig, 1 × 2-polig), Wannenstecker 2 × 7 (2,54 mm) für das Display-Flachbandkabel, passiver Summer 12 mm, Stiftleiste 2 × 8 (optional).
 
@@ -143,6 +167,7 @@ Beide Modelle zeigen das Gehäuse im Hochformat mit 4"-Display, 4 rechteckigen T
 ### Gehäuse
 
 - Hochformat, ca. **96 × 172 × 42 mm** (v1.1, siehe unten; der erste Entwurf mit 158 mm reicht für das 4"-Modul mit 108 mm Leiterplatte plus zwei Tastenreihen nicht), Druck über Druckservice.
+- **Antenne links oben:** RP-SMA-Einbaubuchse für die externe WLAN-Antenne (Knickgelenk nach oben).
 - **Kabel oben** über 4 Kabelverschraubungen (12 V + Motor, TF-Luna, Lichtschranke, LED Torposition), jeweils mit Tropfschlaufe.
 - **Unten:** Lüftungsschlitze (Temperatur/Feuchte-Sensor dort platzieren, weg von ESP und Spannungswandler) und USB-C für Service.
 - **Front:** umlaufendes LED-Band unter milchiger Abdeckung in einer 10-mm-Nut (ca. 30 LEDs bei 60 LED/m), Display oben, 4 rechteckige Taster darunter (2 × 2), Lichtsensor-Fenster mittig zwischen den Tasten (neben dem Display ist kein Platz).
@@ -178,7 +203,7 @@ Quelle: `gehaeuse/garage-gehaeuse.scad` (OpenSCAD, alle Masse oben als Parameter
 | Teil | Datei | Material / Druck |
 |---|---|---|
 | Frontteil (Display-Fenster, Tastenführungen, LED-Nut, Steckrand) | `gehaeuse-front.stl` | PETG/ASA dunkel, Front nach unten |
-| Unterteil (Wandteil mit Platine, 4 × M12 oben, Lüftung + USB-C unten, 2 Schlüssellöcher) | `gehaeuse-tray.stl` | PETG/ASA, Rückseite nach unten |
+| Unterteil (Wandteil mit Platine, 4 × M12 oben, Lüftung + USB-C unten, RP-SMA-Bohrung links oben, 2 Schlüssellöcher) | `gehaeuse-tray.stl` | PETG/ASA, Rückseite nach unten |
 | LED-Abdeckung für die Nut | `gehaeuse-diffusor.stl` | PETG natur/milchig, 2 mm |
 | Schalterplatte für 4 × MX (1,5 mm) | `gehaeuse-platte.stl` | PETG |
 | 4 Tastenkappen 26 × 14 mm mit Symbolen | `gehaeuse-kappen.stl` | transluzent (PETG natur oder Resin), Oberseite nach unten |
@@ -189,9 +214,10 @@ Quelle: `gehaeuse/garage-gehaeuse.scad` (OpenSCAD, alle Masse oben als Parameter
 - Frontteil trägt Display, Taster und LED-Rahmen. Es steckt mit einem 5-mm-Rand im Unterteil und wird seitlich mit 4 × M3-Senkschrauben in Gewindeeinsätze verschraubt. Die Verbindung zur Platine läuft über das Display-Flachbandkabel (J19) und das Tasterkabel (J15), also lange genug lassen, damit sich die Front aufklappen lässt.
 - LED-Band (WS2815, 10 mm) in die Nut kleben, Kabel durch die Bohrung unten links nach innen, Diffusor einkleben oder einclipsen.
 - MX-Schalter in die Schalterplatte, Platte mit 4 × M2 auf die Dome hinter den Tastenführungen. Kappen: Die Führungsstege an den Schmalseiten gleiten in der Führung, darum ist kein Stabilisator nötig.
+- WLAN-Antenne: RP-SMA-Buchse des Pigtails in die Bohrung links oben, Pigtail auf U1 stecken (siehe „WLAN-Antenne“).
 - Lichtfenster (3 mm) mittig zwischen den Tasten. Das BH1750-Modul sitzt direkt dahinter zwischen den Schaltern. SHT40 unten links bei den Lüftungsschlitzen, Radar LD2410C im freien Raum über der Platine mit Blick nach vorne (Kunststoff stört das Radar nicht).
 
-**Vor dem Druck nachmessen** und in der `.scad` anpassen: Display-Modul (`MOD_W`, `MOD_H`, `ACT_*`, `ACT_TOP`), MX-Schalter (`STEM_TOP`, Plattenausschnitt 14,0 mm), Kabelverschraubung (`GLAND_D`). Am besten zuerst nur Schalterplatte und eine Kappe als Test drucken.
+**Vor dem Druck nachmessen** und in der `.scad` anpassen: Display-Modul (`MOD_W`, `MOD_H`, `ACT_*`, `ACT_TOP`), MX-Schalter (`STEM_TOP`, Plattenausschnitt 14,0 mm), Kabelverschraubung (`GLAND_D`), Antennenbuchse (`ANT_HOLE`, bei Buchsen mit Abflachung zusätzlich `ANT_FLAT`). Am besten zuerst nur Schalterplatte und eine Kappe als Test drucken.
 
 ### Tasterplatine (v1.1)
 
@@ -224,8 +250,8 @@ Quelle: `gehaeuse/garage-gehaeuse.scad` (OpenSCAD, alle Masse oben als Parameter
 
 ## Stand der Prüfung (v1.1, 30.11.2026)
 
-- **Platine:** komplett geroutet (Freerouting). KiCad-DRC: 0 unverbundene Pads, 0 Abstands- oder Kurzschlussfehler. Übrig sind nur Hinweise zur Beschriftung (Bestückungsdruck über Kupfer oder Rand) und zu Footprint-Bibliotheken. Die Pinbelegung von ESP, PCA9555, J15, J16 und J19 wurde in der fertigen Platine gegen die Tabellen oben geprüft.
-- **Firmware:** `esphome config` mit ESPHome 2026.11.1 ist fehlerfrei. **Ein Kompilieren war in meiner Umgebung nicht möglich** (kein Zugriff auf die Espressif-Downloads). Bitte beim ersten Kompilieren in Home Assistant auf Fehler achten, besonders bei den LVGL-Lambdas.
+- **Platine:** komplett geroutet (Freerouting). KiCad-DRC: 0 unverbundene Pads, 0 Abstands- oder Kurzschlussfehler. Übrig sind nur Hinweise zur Beschriftung (Bestückungsdruck über Kupfer oder Rand) und zu Footprint-Bibliotheken. Die Pinbelegung von ESP, PCA9555, J15, J16 und J19 wurde in der fertigen Platine gegen die Tabellen oben geprüft. Beim Wechsel auf das WROOM-1U wurde nur das Modul getauscht: alle 62 Pads liegen deckungsgleich wie beim WROOM-1, die Leiterbahnen sind unverändert, DRC danach wieder sauber.
+- **Firmware:** `esphome config` mit ESPHome 2026.11.1 ist fehlerfrei (zuletzt geprüft mit Version 1.1.2, `output_power` 17 dB). **Ein Kompilieren war in meiner Umgebung nicht möglich** (kein Zugriff auf die Espressif-Downloads). Bitte beim ersten Kompilieren in Home Assistant auf Fehler achten, besonders bei den LVGL-Lambdas.
 - **Gehäuse:** Die STL-Dateien wurden aus der `.scad` erzeugt. Die Masse von Display-Modul und MX-Schalter sind Annahmen, siehe „Vor dem Druck nachmessen“.
 
 ## Offene Punkte / bekannte Einschränkungen

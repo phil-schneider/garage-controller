@@ -109,7 +109,12 @@ esp = {"1": "GND", "40": "GND", "41": "GND", "2": "+3V3", "3": "EN", "27": "IO0"
        "23": "BUZ", "25": "EXP_IO48", "31": "LED_DATA3V", "15": "EXP_IO3",
        "8": "EXP_IO15", "9": "EXP_IO16", "10": "LUNA2_TXD", "11": "LUNA2_RXD",
        "22": "EXP_IO14", "24": "LED2_DATA3V"}
-u1 = place("U1", "RF_Module", "ESP32-S3-WROOM-1", "ESP32-S3-WROOM-1-N16R8", 50, 7.5, 0, esp, "C2913202")
+# v1.1.1: WROOM-1U mit U.FL-Buchse für externe WLAN-Antenne (Pigtail -> RP-SMA am Gehäuse).
+# Gleiche Pads wie WROOM-1; der 1U-Footprint hat den Ursprung in der Modulmitte (19,2 mm lang),
+# deshalb 3,15 mm tiefer gesetzt -> alle Pads liegen exakt wie beim WROOM-1 (y 7,5).
+# Das Modul ragt nicht mehr über den Rand (Oberkante y = 1,05), keine Antennen-Sperrfläche mehr.
+u1 = place("U1", "RF_Module", "ESP32-S3-WROOM-1U", "ESP32-S3-WROOM-1U-N16R8", 50, 7.5 + 3.15, 0, esp, "C3013946",
+           note="U.FL (IPEX MHF I) für externe 2,4-GHz-Antenne")
 for p in u1.Pads():   # Thermal-Vias auf JLC-Standardbohrung 0,3 mm
     if p.GetAttribute() == pcbnew.PAD_ATTRIB_PTH and pcbnew.ToMM(p.GetDrillSize().x) < 0.3:
         p.SetDrillSize(pcbnew.VECTOR2I(pcbnew.FromMM(0.3), pcbnew.FromMM(0.3)))

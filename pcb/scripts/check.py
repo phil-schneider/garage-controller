@@ -10,8 +10,11 @@ for fp in b.GetFootprints():
     x2, y2 = x1 + pcbnew.ToMM(bb.GetWidth()), y1 + pcbnew.ToMM(bb.GetHeight())
     if fp.GetReference() == "U1":
         cx, cy = pcbnew.ToMM(fp.GetPosition().x), pcbnew.ToMM(fp.GetPosition().y)
-        boxes["U1"] = (cx - 9.1, cy - 12.8, cx + 9.1, cy + 12.8)
-        boxes["U1_KEEPOUT"] = (cx - 24, cy - 28, cx + 24, cy - 6.3)
+        if str(fp.GetFPID().GetLibItemName()).endswith("1U"):   # U.FL-Variante, 18 x 19,2 mm
+            boxes["U1"] = (cx - 9.1, cy - 9.7, cx + 9.1, cy + 9.7)
+        else:                                                    # PCB-Antenne, 18 x 25,5 mm
+            boxes["U1"] = (cx - 9.1, cy - 12.8, cx + 9.1, cy + 12.8)
+            boxes["U1_KEEPOUT"] = (cx - 24, cy - 28, cx + 24, cy - 6.3)
         continue
     boxes[fp.GetReference()] = (x1, y1, x2, y2)
     if x1 < -0.01 or y1 < -0.01 or x2 > W + 0.01 or y2 > H + 0.01:

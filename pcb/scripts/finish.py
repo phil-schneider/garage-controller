@@ -51,7 +51,10 @@ for netout in find(routes, "network_out"):
 print("Leiterbahnen", ntr, "Vias", nvia)
 bb = b.GetBoardEdgesBoundingBox()
 W, H = round(pcbnew.ToMM(bb.GetWidth()), 2), round(pcbnew.ToMM(bb.GetHeight()), 2)
-has_esp = b.FindFootprintByReference("U1") is not None
+u1 = b.FindFootprintByReference("U1")
+has_esp = u1 is not None
+# Nur das WROOM-1 hat eine Leiterplatten-Antenne mit Sperrfläche; das WROOM-1U (U.FL) nicht
+pcb_antenna = has_esp and not str(u1.GetFPID().GetLibItemName()).endswith("1U")
 LABEL = sys.argv[4] if len(sys.argv) > 4 else "GARAGE-CONTROLLER v1.1  ESP32-S3"
 
 def zone(layer, netname, pts, prio=0):
@@ -118,7 +121,7 @@ y = 2.0
 while y < H - 1.5:
     x = 2.0
     while x < W - 1.5:
-        in_antenna = has_esp and 24 < x < 76 and y < 3.5
+        in_antenna = pcb_antenna and 24 < x < 76 and y < 3.5
         if not in_antenna and free(x, y, 0.3):
             v = pcbnew.PCB_VIA(b)
             v.SetPosition(pcbnew.VECTOR2I(pcbnew.FromMM(x), pcbnew.FromMM(y)))

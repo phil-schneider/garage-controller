@@ -27,6 +27,7 @@ Laser-Lichtschranke, Einparkhilfe, Radar-Präsenz, Klimasensor, 4"-Touch-Display
 | 🌈 **2 LED-Streifen** | WS2815 (12 V) um das Gehäuse und am Tor, mit Warnblinken vor dem Schliessen |
 | 👤 **Präsenz & Klima** | LD2410C-Radar (Licht automatisch), SHT40, BH1750, VL53L1X |
 | 🌐 **Eigene Webseite** | [Demo](https://phil-schneider.github.io/garage-controller/webseite/) · `http://garage-controller.local`: Menü Steuerung (wie das Display: Tor, Licht, Einpark- und Hindernisansicht fürs Handy im Auto), Einstellungen und Info mit Version, Build-Zeit, IP und Live-Log |
+| 📶 **Externe WLAN-Antenne** | ESP32-S3-WROOM-1U mit U.FL, Pigtail auf RP-SMA-Buchse in der Gehäusewand – guter Empfang auch neben Blechtor und Torschiene |
 | 📡 **Extras** | Bluetooth-Proxy für Home Assistant, potentialfreies AUX-Relais, Summer |
 
 ## 🧊 3D-Modell
@@ -20754,6 +20755,7 @@ Quelle: [`firmware/garage-web.js`](firmware/garage-web.js) – wird per `js_incl
 
 **4. Anschliessen**
 - J1 = 12 V, J4 → Chamberlain Klemme 1 + 2, J6 ← Klemme 6 + 7 (Blinklicht).
+- WLAN-Antenne: Pigtail auf den U.FL-Stecker von U1, RP-SMA-Buchse in die Bohrung links oben am Gehäuse, Antenne aufschrauben. Sendeleistung `wifi_power` in der Firmware passt für 2–3 dBi.
 - Alle Anschlüsse, Pinbelegung und Einstellungen: **[docs/ANLEITUNG.md](docs/ANLEITUNG.md)**
 
 ## 🔧 Hardware – alle Teile einzeln
@@ -20773,6 +20775,8 @@ Quelle: [`firmware/garage-web.js`](firmware/garage-web.js) – wird per `js_incl
 | **LED-Streifen WS2815**, 12 V, 60 LED/m, 10 mm | ca. 0,5 m (30 LEDs) | Band um die Gehäusefront | J3 (Strom), Daten von der Tasterplatine |
 | **LED-Streifen WS2815**, 12 V, 60 LED/m | ca. 1,5 m (90 LEDs) | Torlaibung: Parkanzeige und Warnblinken | J18 |
 | **Netzteil 12 V**, mindestens 5 A | 1 | Versorgung von Controller und LED-Streifen | J1 |
+| **Pigtail U.FL (IPEX MHF I) → RP-SMA-Einbaubuchse**, ca. 15 cm, Kabel 1,13 mm | 1 | vom ESP-Modul zur Antennenbuchse in der linken Gehäusewand (Bohrung 6,5 mm) | U1 (U.FL) |
+| **WLAN-Antenne 2,4 GHz, RP-SMA-Stecker**, 2–3 dBi, mit Knickgelenk | 1 | externe Antenne, muss wie der Pigtail RP-SMA sein | Pigtail |
 | Kabelverschraubung M12 | 4 | Kabeleinführung oben am Gehäuse | – |
 | Gewindeeinsätze M3 + Schrauben M3 / M2 | 8 Einsätze, 8 × M3, 4 × M2 | Platine (4), Frontteil (4, Senkkopf), Schalterplatte (M2) | – |
 | Flachbandkabel 14-polig + 2 IDC-Buchsen 2 × 7 | 1 | Display ↔ Hauptplatine | J19 |
@@ -20806,7 +20810,7 @@ Quelle: [`firmware/garage-web.js`](firmware/garage-web.js) – wird per `js_incl
 | AMS1117-3.3 | U3 | 1 | LCSC C6186 |
 | 10uF | C7, C10 | 2 | LCSC C15850 |
 | 22uF | C8 | 1 | LCSC C45783 |
-| ESP32-S3-WROOM-1-N16R8 | U1 | 1 | LCSC C2913202 |
+| ESP32-S3-WROOM-1U-N16R8 | U1 | 1 | U.FL für externe Antenne · LCSC C3013946 |
 | 10k | R5, R6, R8, R40, R41, R42, R43, R44, R45, R46, R62, R63 | 12 | LCSC C17414 |
 | 1uF | C12 | 1 | LCSC C28323 |
 | RESET | SW1 | 1 | LCSC C318884 |
