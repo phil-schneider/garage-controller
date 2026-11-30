@@ -855,9 +855,6 @@ background:linear-gradient(var(--bg) 75%,rgba(11,15,19,0))}
  .wake{margin-left:auto}
  .app{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
  body.demo .app{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
- .toast{bottom:calc(86px + env(safe-area-inset-bottom))}
- body.demo .toast{bottom:calc(140px + env(safe-area-inset-bottom))}
- .demobar{bottom:calc(78px + env(safe-area-inset-bottom))}
 }
 .wake{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--dim);display:grid;place-items:center;padding:0}
 .wake.on{color:#ffd27a;background:#3a3020;border-color:#5a4a28}
@@ -997,7 +994,13 @@ background:rgba(20,26,33,.94);border:1px solid var(--line);border-radius:999px;p
 .demobar b{font-size:11px;color:#ffcf5c;letter-spacing:.12em;padding:0 6px 0 8px}
 .demobar button{background:var(--btn);border:0;border-radius:999px;padding:8px 12px;font-size:13px}
 .nosleep{position:fixed;left:0;bottom:0;width:1px;height:1px;opacity:.01;pointer-events:none}
-@media (max-width:640px){.screen{min-height:min(calc(100svh - 148px),760px)}}
+@media (max-width:640px){
+ .screen{min-height:min(calc(100svh - 148px),760px)}
+ body.demo .screen{min-height:min(calc(100svh - 214px),760px)}
+ .toast{bottom:calc(86px + env(safe-area-inset-bottom))}
+ body.demo .toast{bottom:calc(140px + env(safe-area-inset-bottom))}
+ .demobar{bottom:calc(78px + env(safe-area-inset-bottom))}
+}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 `;
 
