@@ -1,11 +1,13 @@
-# Veröffentlicht die 3D-Simulation (3d-modell/) auf GitHub Pages über den Branch gh-pages.
+# Veröffentlicht auf GitHub Pages (Branch gh-pages):
+#   /          3D-Simulation (3d-modell/)
+#   /webseite/ Demo der Weboberfläche (aus firmware/garage-web.js, mit Beispielwerten)
 # Einmalig nötig: Settings → Pages → Source „Deploy from a branch“, Branch gh-pages / (root).
-name: 3D-Modell auf GitHub Pages
+name: 3D-Modell und Webseiten-Demo auf GitHub Pages
 
 on:
   push:
     branches: [main]
-    paths: ["3d-modell/**", ".github/workflows/pages.yml"]
+    paths: ["3d-modell/**", "firmware/garage-web.js", "firmware/tools/webseite_demo.py", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:
@@ -20,10 +22,11 @@ jobs:
         run: |
           mkdir -p site
           cp 3d-modell/*.html site/
+          python3 firmware/tools/webseite_demo.py firmware/garage-web.js site/webseite/index.html
           touch site/.nojekyll
       - uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_dir: ./site
           publish_branch: gh-pages
-          commit_message: "3D-Modell aktualisiert"
+          commit_message: "Pages aktualisiert (3D-Modell, Webseiten-Demo)"

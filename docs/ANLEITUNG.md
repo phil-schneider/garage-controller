@@ -9,7 +9,7 @@ Steuerung für den Chamberlain ML1000EV mit Laser-Lichtschranke, Auto-Erkennung,
 ## Änderungen v1.0 → v1.1
 
 - **OLED raus, SPI-Touch-Display rein:** neuer Wannenstecker **J19 (2 × 7)** für ST7796S (SPI) + FT6336U (Touch, I²C), dimmbare Hintergrundbeleuchtung (Q5/Q6).
-- **I²C-Port-Expander PCA9555 (U8, Adresse 0x20):** Taster, Reedkontakte, Wassermelder, Radar-OUT, Status-LED und Touch-Reset laufen jetzt darüber. Dadurch sind die schnellen SPI-Pins frei geworden.
+- **I²C-Port-Expander PCA9555 (U8, Adresse 0x20):** Taster, Reedkontakte, Reserve-Eingang J14, Radar-OUT, Status-LED und Touch-Reset laufen jetzt darüber. Dadurch sind die schnellen SPI-Pins frei geworden.
 - **Beleuchtete Taster:** J15 hat jetzt 7 Pole (zusätzlich 5 V und LED-Daten) für 4 × SK6812 MINI-E am Anfang der Gehäuse-LED-Kette.
 - **Erweiterung J16 jetzt 2 × 8:** 5 freie ESP-GPIOs + 6 freie Expander-Pins.
 - Befestigungsloch H2 von (106,5 / 76,5) nach (99,5 / 76,5) verschoben (Platz für J15).
@@ -46,7 +46,7 @@ Steuerung für den Chamberlain ML1000EV mit Laser-Lichtschranke, Auto-Erkennung,
 | J9 | LD2410C Radar | 1 = 5 V, 2 = GND, 3 = ESP-TX, 4 = ESP-RX, 5 = OUT |
 | J10 / J11 / J12 | I²C: frei / VL53L1X / SHT40+BH1750 | 1 = 3,3 V, 2 = GND, 3 = SDA, 4 = SCL |
 | J13 | Reedkontakte | 1 = GND, 2 = Tor offen, 3 = Tor zu |
-| J14 | Wassermelder (Kontakt) | 1 = GND, 2 = Signal |
+| J14 | Reserve-Eingang (Aufdruck „WASSER“) | 1 = GND, 2 = Signal – Kontakt gegen GND, 10k Pull-up. **Kein Sensor vorgesehen**, in der Firmware als auskommentiertes Beispiel |
 | J15 | 4 Taster + RGB (JST-XH 7) | 1 = GND, 2–5 = Taste 1–4 (Tor auf / Tor zu / Stopp / Licht), 6 = +5 V, 7 = LED-DATA → DIN der 1. Taster-LED |
 | J19 | Display (Wannenstecker 2 × 7) | 1 = 5 V, 2 = 3,3 V, 3/4 = GND, 5 = CS, 6 = DC, 7 = MOSI, 8 = SCK, 9 = LCD-RST, 10 = Backlight (geschaltet, 3,3 V), 11 = SDA, 12 = SCL, 13 = Touch-INT, 14 = Touch-RST |
 | J16 | Erweiterung (Stiftleiste 2 × 8) | ungerade: 1 = 3,3 V, 3 = GPIO3, 5 = GPIO14, 7 = GPIO15, 9 = GPIO16, 11 = GPIO48, 13 = 5 V, 15 = GND · gerade: 2 = GND, 4–14 = Expander P1.2–P1.7, 16 = 3,3 V |
@@ -71,7 +71,7 @@ TF-Luna-Pinbelegung am Sensor: 1 = 5 V, 2 = RX, 3 = TX, 4 = GND (Pin 5 offen las
 | 21 | Summer | 38 / 47 | LED-Kette 1 (Taster + Gehäuse) / LED 2 Tor |
 | 3, 14, 15, 16, 48 | frei auf J16 | | |
 
-**PCA9555 (U8, 0x20):** P0.0–P0.3 = Taste 1–4, P0.4/P0.5 = Reed offen/zu, P0.6 = Wasser, P0.7 = Radar OUT, P1.0 = Status-LED (aktiv low), P1.1 = Touch-Reset, P1.2–P1.7 = frei auf J16.
+**PCA9555 (U8, 0x20):** P0.0–P0.3 = Taste 1–4, P0.4/P0.5 = Reed offen/zu, P0.6 = Reserve-Eingang J14, P0.7 = Radar OUT, P1.0 = Status-LED (aktiv low), P1.1 = Touch-Reset, P1.2–P1.7 = frei auf J16.
 
 ## Bestellung bei JLCPCB
 
@@ -88,10 +88,22 @@ TF-Luna-Pinbelegung am Sensor: 1 = 5 V, 2 = RX, 3 = TX, 4 = GND (Pin 5 offen las
 ## Firmware
 
 1. In Home Assistant → ESPHome → neues Gerät → YAML einfügen.
-2. In `secrets.yaml` ergänzen: `wifi_ssid`, `wifi_password`, `ap_password`, `api_key` (32 Byte Base64, ESPHome erzeugt einen).
+2. In `secrets.yaml` ergänzen: `wifi_ssid`, `wifi_password`, `ap_password`, `api_key` (32 Byte Base64, ESPHome erzeugt einen), `web_username`, `web_password` (Login der Webseite).
+   `garage-web.js` in denselben Ordner wie die YAML legen (in Home Assistant: `/config/esphome/`).
 3. Erstes Flashen per USB-C. Falls nötig, BOOT halten und RESET drücken. Danach Updates per WLAN.
 4. Anzahl LEDs oben bei `led1_count` / `led2_count` eintragen. **Achtung:** `led_chain_count` (= 4 + led1_count) und `led_band_last` (= 3 + led1_count) mit anpassen.
 5. Display: Falls Farben vertauscht oder invertiert sind, `color_order` (RGB/BGR) bzw. `invert_colors` ändern. Hochformat mit Kabel oben = `rotation: 0` (ST7796 ist nativ 320 × 480).
+
+**Webseite (`garage-web.js`):** `http://garage-controller.local` (oder die IP), Login aus `secrets.yaml`. Läuft komplett auf dem ESP, ohne Internet.
+- **Drei Menüpunkte:** Steuerung, Einstellungen, Info (auf dem Handy als Leiste unten).
+- **Steuerung** zeigt dasselbe wie das Display: Torstatus, Temperatur, Feuchte, Auto, Lichtschranke, Laser-Fehler und die Tasten **Tor** (zu → auf, fährt → Stopp, sonst → zu; gleiche Logik über das Skript `door_button`) und **Licht**.
+- **Einparken / Hindernis:** Die Seite schaltet wie das Display automatisch auf die grosse Abstandsanzeige (grün → gelb → rot, „STOP“) bzw. den roten Hindernis-Bildschirm. Gedacht fürs Handy in der Halterung.
+- **Sonne oben rechts:** Bildschirm anlassen. Ohne HTTPS geht das über ein stummes Mini-Video; während des Einparkens schaltet es sich selbst ein.
+- **Einstellungen:** alle Einstellungen (Tor, Licht & Präsenz, Einparkhilfe, alle LEDs mit Helligkeit/Farbe/Effekt), Live-Sensoren, Ereignisse, Neustart.
+- **Info-Seite:** Firmware-Version (`fw_version` oben in der YAML), Build-Zeit, ESPHome-Version, lokaler Name, IP, WLAN, Signal, MAC, Laufzeit, Neustart-Grund, Speicher, ESP-Temperatur, Live-Log.
+- Vorschau ohne Controller: Seite mit `?demo` öffnen.
+- Neue Entitäten dafür (auch in Home Assistant, meist als Diagnose): „Tor Taste“, „Einparken Restabstand“, „Hindernis-Anzeige“, Info-Sensoren. Die Webseite sucht Entitäten **nach Namen** – wer einen Namen in der YAML ändert, muss ihn oben in `garage-web.js` mitändern.
+- Firmware-Updates über die Webseite sind aus (`ota: false`), Updates weiter über ESPHome.
 
 **Display (LVGL):** Ruhe-Seite mit Torstatus, Temperatur, Feuchte, Auto, Lichtschranke und zwei Touch-Tasten (Tor, Licht). Beim Einparken schaltet es automatisch auf die Abstandsanzeige (grosse Zahl, Hintergrund grün → gelb → rot, „STOP“). Bei einem Hindernis 10 s roter Bildschirm. Beleuchtung geht bei Radar-Präsenz, Touch oder Tastendruck an, nach 2 min aus; Helligkeit nach BH1750.
 

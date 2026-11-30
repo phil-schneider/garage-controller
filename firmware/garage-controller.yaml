@@ -3,7 +3,7 @@
 #  Chamberlain ML1000EV  |  Laser-Lichtschranke (TF-Luna, UART)
 #  Auto-Erkennung (VL53L1X)  |  Radar (LD2410C)  |  SHT40  |  BH1750
 #  v1.1: Touch-Display 3,5"/4" (ST7796S, SPI + FT6336U, I2C) mit LVGL
-#  4 Taster, Reed, Wasser, Radar-OUT, Status-LED über PCA9555 (I2C 0x20)
+#  4 Taster, Reed, Radar-OUT, Status-LED über PCA9555 (I2C 0x20), J14 als Reserve-Eingang
 #  LED-Streifen (WS2812/WS2815)
 #
 #  WICHTIG: Die Laser-Lichtschranke ist eine Komfort-/Zusatzfunktion und
@@ -14,6 +14,7 @@
 substitutions:
   name: garage-controller
   friendly_name: Garage
+  fw_version: "1.1.1"      # eigene Firmware-Version (Webseite → Info, Home Assistant)
   led1_count: "30"         # LEDs am Gehäuse-Band
   # Kette am Datenausgang LED 1: zuerst 4 Taster-LEDs (SK6812 MINI-E), dann das Gehäuse-Band
   led_chain_count: "34"    # = 4 + led1_count
@@ -53,7 +54,7 @@ substitutions:
   exp_btn4: "3"
   exp_reed_open: "4"
   exp_reed_closed: "5"
-  exp_water: "6"
+  exp_j14: "6"             # J14 Reserve-Eingang (Aufdruck „WASSER“), Kontakt gegen GND, 10k Pull-up
   exp_ld_out: "7"
   exp_status_led: "8"
   exp_tp_rst: "9"
@@ -61,12 +62,29 @@ substitutions:
 esphome:
   name: ${name}
   friendly_name: ${friendly_name}
-  min_version: 2025.10.0
+  comment: "Garage-Controller v${fw_version} – Chamberlain ML1000EV"
+  min_version: 2026.11.0   # Webseite nutzt die Entitäts-URLs nach Namen (/sensor/Temperatur)
+  project:
+    name: phil-schneider.garage-controller
+    version: ${fw_version}
   on_boot:
     priority: -100
     then:
       - lambda: |-
           id(door_dir) = 0;
+      # Infos für die Webseite (ändern sich nur mit neuer Firmware)
+      - text_sensor.template.publish:
+          id: info_fw
+          state: "${fw_version}"
+      - text_sensor.template.publish:
+          id: info_host
+          state: "${name}.local"
+      - text_sensor.template.publish:
+          id: info_build
+          state: !lambda |-
+            char b[Application::BUILD_TIME_STR_SIZE];
+            App.get_build_time_string(b);
+            return std::string(b);
       - output.turn_on: status_led
       - light.turn_on:
           id: key_leds
@@ -105,6 +123,29 @@ wifi:
 
 captive_portal:
 
+# ---------------------------------------------------------------------
+#  Eigene Webseite (http://garage-controller.local)
+#  garage-web.js liegt neben dieser YAML und wird in die Firmware
+#  eingebettet (gzip, ca. 15 KB). Kein Internet nötig.
+#  Oben: dasselbe wie das Display (Tor / Licht, Einparken, Hindernis),
+#  darunter alle Einstellungen, eigene Info-Seite mit Live-Log.
+# ---------------------------------------------------------------------
+web_server:
+  port: 80
+  version: 3
+  js_url: ""               # Standard-Oberfläche von ESPHome nicht laden …
+  js_include: garage-web.js  # … sondern unsere eigene
+  log: true
+  ota: false               # Updates nur über Home Assistant / ESPHome (verschlüsselt)
+  auth:                    # Pflicht: ohne Passwort könnte jeder im WLAN das Tor öffnen
+    username: !secret web_username
+    password: !secret web_password
+    type: digest
+
+# Diagnose-Werte für die Info-Seite (freier Speicher, Neustart-Grund …)
+debug:
+  update_interval: 30s
+
 # Bluetooth-Proxy für Home Assistant (BLE-Geräte in der Garage)
 esp32_ble_tracker:
   scan_parameters:
@@ -121,7 +162,7 @@ i2c:
   frequency: 100kHz        # lange Sensorkabel + Flachbandkabel zum Display
   scan: true
 
-# 16-Bit-I/O-Expander: Taster, Reed, Wasser, Radar-OUT, Status-LED, Touch-Reset
+# 16-Bit-I/O-Expander: Taster, Reed, Reserve-Eingang J14, Radar-OUT, Status-LED, Touch-Reset
 pca9554:
   - id: exp
     device: PCA9555
@@ -581,6 +622,25 @@ script:
       - delay: 120s
       - light.turn_off: backlight
 
+  # Grosse "Tor"-Taste (Display und Webseite): zu -> auf, fährt -> Stopp, sonst -> zu
+  - id: door_button
+    mode: single
+    then:
+      - script.execute: display_wake
+      - if:
+          condition:
+            binary_sensor.is_on: reed_closed
+          then:
+            - cover.open: garage_door
+          else:
+            - if:
+                condition:
+                  lambda: 'return id(door_dir) != 0;'
+                then:
+                  - cover.stop: garage_door
+                else:
+                  - cover.close: garage_door
+
 # ---------------------------------------------------------------------
 #  Garagentor
 # ---------------------------------------------------------------------
@@ -625,6 +685,13 @@ cover:
             - lambda: 'id(door_dir) = 0;'
 
 button:
+  # Gleiche Logik wie die "Tor"-Taste auf dem Display (für die Webseite)
+  - platform: template
+    id: btn_door_web
+    name: "Tor Taste"
+    icon: mdi:garage-variant
+    on_press:
+      - script.execute: door_button
   - platform: template
     name: "Tor Impuls (wie Wandtaster)"
     entity_category: config
@@ -815,10 +882,17 @@ interval:
 # ---------------------------------------------------------------------
 sensor:
   # Restabstand Einparkhilfe in cm (NAN = nicht am Einparken)
+  # Öffentlich, damit die Webseite die Einparkansicht wie das Display zeigt.
   - platform: template
     id: park_rest
-    internal: true
+    name: "Einparken Restabstand"
+    icon: mdi:car-arrow-right
+    unit_of_measurement: cm
+    accuracy_decimals: 0
+    entity_category: diagnostic
     update_interval: 250ms
+    filters:
+      - delta: 0.9            # nur bei Änderung senden (NAN <-> Wert geht immer durch)
     lambda: |-
       bool l2 = id(luna2_dist_cm) > 0 && (millis() - id(luna2_last_ms)) < 1000;
       bool parking = !id(reed_closed).state && id(radar_presence).state &&
@@ -899,7 +973,27 @@ sensor:
 
   - platform: wifi_signal
     name: "WLAN Signal"
+    update_interval: 30s
+
+  # ---- Info-Seite der Webseite ----
+  - platform: uptime
+    name: "Laufzeit"
     update_interval: 60s
+    entity_category: diagnostic
+  - platform: internal_temperature
+    name: "ESP Temperatur"
+    update_interval: 60s
+    entity_category: diagnostic
+  - platform: debug
+    free:
+      name: "Freier Speicher"
+      entity_category: diagnostic
+    psram:
+      name: "Freies PSRAM"
+      entity_category: diagnostic
+    loop_time:
+      name: "Loop-Zeit"
+      entity_category: diagnostic
 
   - platform: template
     name: "Hindernisse gesamt"
@@ -999,6 +1093,14 @@ binary_sensor:
     filters:
       - delayed_on: 2s
 
+  # Display zeigt gerade die rote Hindernis-Seite (10 s) – Webseite zeigt sie dann auch
+  - platform: template
+    id: obstacle_shown
+    name: "Hindernis-Anzeige"
+    device_class: problem
+    entity_category: diagnostic
+    lambda: 'return id(cur_page) == 2;'
+
   # ---- Auto ----
   - platform: template
     id: car_present
@@ -1043,17 +1145,17 @@ binary_sensor:
     device_class: motion
     entity_category: diagnostic
 
-  # ---- Wassermelder (Kontakt schliesst gegen GND) ----
-  - platform: gpio
-    name: "Wasser am Boden"
-    device_class: moisture
-    pin:
-      pca9554: exp
-      number: ${exp_water}
-      mode: input
-      inverted: true   # externer 10k-Pull-up
-    filters:
-      - delayed_on_off: 2s
+  # ---- J14: freier Reserve-Eingang (kein Sensor vorgesehen) ----
+  # Für einen beliebigen Kontakt gegen GND (z. B. später ein Wassermelder):
+  # - platform: gpio
+  #   name: "Eingang J14"
+  #   pin:
+  #     pca9554: exp
+  #     number: ${exp_j14}
+  #     mode: input
+  #     inverted: true   # externer 10k-Pull-up
+  #   filters:
+  #     - delayed_on_off: 2s
 
   # ---- Taster ----
   - platform: gpio
@@ -1171,6 +1273,47 @@ text_sensor:
   - platform: wifi_info
     ip_address:
       name: "IP-Adresse"
+      entity_category: diagnostic
+    ssid:
+      name: "WLAN Name"
+      entity_category: diagnostic
+    bssid:
+      name: "WLAN Access Point"
+      entity_category: diagnostic
+    mac_address:
+      name: "MAC-Adresse"
+      entity_category: diagnostic
+
+  # ---- Info-Seite der Webseite (beim Start gesetzt, siehe on_boot) ----
+  - platform: template
+    id: info_fw
+    name: "Firmware Version"
+    icon: mdi:chip
+    entity_category: diagnostic
+    update_interval: never
+  - platform: template
+    id: info_build
+    name: "Build-Zeit"
+    icon: mdi:clock-check-outline
+    entity_category: diagnostic
+    update_interval: never
+  - platform: template
+    id: info_host
+    name: "Hostname"
+    icon: mdi:web
+    entity_category: diagnostic
+    update_interval: never
+  - platform: version
+    name: "ESPHome Version"
+    hide_timestamp: true
+    entity_category: diagnostic
+  - platform: debug
+    device:
+      name: "Geräteinfo"
+      entity_category: diagnostic
+    reset_reason:
+      name: "Neustart-Grund"
+      entity_category: diagnostic
 
 # ---------------------------------------------------------------------
 #  Display 3,5"/4" Hochformat 320x480 (ST7796S, SPI) + Touch FT6336U
@@ -1285,20 +1428,7 @@ lvgl:
                   text_font: f_title
                   text: "Tor"
             on_click:
-              - script.execute: display_wake
-              - if:
-                  condition:
-                    binary_sensor.is_on: reed_closed
-                  then:
-                    - cover.open: garage_door
-                  else:
-                    - if:
-                        condition:
-                          lambda: 'return id(door_dir) != 0;'
-                        then:
-                          - cover.stop: garage_door
-                        else:
-                          - cover.close: garage_door
+              - script.execute: door_button   # gleiche Logik wie "Tor Taste" auf der Webseite
         - button:
             id: btn_light
             align: BOTTOM_MID

@@ -25,7 +25,8 @@ Laser-Lichtschranke, Einparkhilfe, Radar-Präsenz, Klimasensor, 4"-Touch-Display
 | 📟 **4"-Touch-Display** | ST7796S + FT6336U mit LVGL: Ruhe-, Einpark- und Hindernis-Ansicht, Helligkeit nach Umgebungslicht |
 | 🎛️ **4 beleuchtete Taster** | Tor auf · Tor zu · Stopp · Licht – RGB (SK6812 MINI-E), die jeweils sinnvolle Taste leuchtet hervor |
 | 🌈 **2 LED-Streifen** | WS2815 (12 V) um das Gehäuse und am Tor, mit Warnblinken vor dem Schliessen |
-| 👤 **Präsenz & Klima** | LD2410C-Radar (Licht automatisch), SHT40, BH1750, VL53L1X, Wassermelder |
+| 👤 **Präsenz & Klima** | LD2410C-Radar (Licht automatisch), SHT40, BH1750, VL53L1X |
+| 🌐 **Eigene Webseite** | [Demo](https://phil-schneider.github.io/garage-controller/webseite/) · `http://garage-controller.local`: Menü Steuerung (wie das Display: Tor, Licht, Einpark- und Hindernisansicht fürs Handy im Auto), Einstellungen und Info mit Version, Build-Zeit, IP und Live-Log |
 | 📡 **Extras** | Bluetooth-Proxy für Home Assistant, potentialfreies AUX-Relais, Summer |
 
 ## 🧊 3D-Modell
@@ -20709,10 +20710,22 @@ endsolid bedienteil
 
 Quellen der Simulation: [`3d-modell/`](3d-modell/) – [beleuchtet](https://phil-schneider.github.io/garage-controller/bedienteil-beleuchtet.html) · [unbeleuchtet](https://phil-schneider.github.io/garage-controller/bedienteil-unbeleuchtet.html)
 
+## 🌐 Weboberfläche
+
+### [▶ Demo ausprobieren](https://phil-schneider.github.io/garage-controller/webseite/)
+
+Der Controller hat eine eigene Webseite (`http://garage-controller.local`), die komplett auf dem ESP läuft. Die Demo zeigt genau diese Seite mit Beispielwerten – unten die Knöpfe **Einparken**, **Hindernis** und **Laser-Fehler** spielen die Situationen durch.
+
+- **Steuerung:** wie das Display – Torstatus, Klima, Auto, Lichtschranke, Tasten **Tor** und **Licht**. Beim Einparken grosse Abstandsanzeige (grün → gelb → rot → STOP), bei einem Hindernis roter Vollbild-Hinweis.
+- **Einstellungen:** alles, was sonst in Home Assistant einstellbar ist, plus Lichter mit Farbe und Effekt.
+- **Info:** Firmware-Version, Build-Zeit, IP, lokaler Name, WLAN, Speicher, Live-Log.
+
+Quelle: [`firmware/garage-web.js`](firmware/garage-web.js) – wird per `js_include` in die Firmware eingebettet. Die Demo baut der Workflow bei jeder Änderung neu.
+
 ## 📁 Aufbau des Repos
 
 ```
-├── firmware/      ESPHome-Konfiguration (garage-controller.yaml)
+├── firmware/      ESPHome-Konfiguration (garage-controller.yaml) + Weboberfläche (garage-web.js)
 ├── pcb/           Hauptplatine 110 × 80 mm: KiCad, Gerber-ZIP, JLCPCB-BOM/CPL, Stückliste, Vorschau
 │   └── scripts/   Generator, Autorouting (Freerouting) und Fertigungsdaten
 ├── tasten/        Tasterplatine 62 × 36 mm: 4 × MX + 4 × SK6812 MINI-E
@@ -20735,25 +20748,132 @@ Quellen der Simulation: [`3d-modell/`](3d-modell/) – [beleuchtet](https://phil
 
 **3. Firmware flashen**
 - In Home Assistant → ESPHome → neues Gerät → Inhalt von `firmware/garage-controller.yaml` einfügen.
-- In `secrets.yaml`: `wifi_ssid`, `wifi_password`, `ap_password`, `api_key`.
+- `firmware/garage-web.js` daneben legen (eigene Webseite).
+- In `secrets.yaml`: `wifi_ssid`, `wifi_password`, `ap_password`, `api_key`, `web_username`, `web_password`.
 - Erstes Flashen per USB-C, danach OTA.
 
 **4. Anschliessen**
 - J1 = 12 V, J4 → Chamberlain Klemme 1 + 2, J6 ← Klemme 6 + 7 (Blinklicht).
 - Alle Anschlüsse, Pinbelegung und Einstellungen: **[docs/ANLEITUNG.md](docs/ANLEITUNG.md)**
 
-## 🔧 Hardware im Überblick
+## 🔧 Hardware – alle Teile einzeln
 
-| Bereich | Bauteile |
-|---|---|
-| Controller | ESP32-S3-WROOM-1-N16R8, PCA9555 I/O-Expander (0x20) |
-| Versorgung | 12 V → TPS54202 (5 V / 2 A) → AMS1117 (3,3 V), PTC-Sicherungen, Verpolschutz |
-| Ausgänge | 3 × Relais G5V-1 (Impuls, Stopp, AUX – max. 30 V DC / 1 A), 2 × LED-Daten über 74AHCT1G125 |
-| Eingänge | Optokoppler PC817 (Blinklicht 10–30 V), Reed, Wasser, 4 Taster |
-| Sensoren | 2 × TF-Luna, LD2410C, VL53L1X, SHT40, BH1750 |
-| Display | 4" SPI-TFT ST7796S 480 × 320 + kapazitiver Touch FT6336U (Wannenstecker 2 × 7) |
-| Bedienung | Tasterplatine mit 4 × MX-Schalter + 4 × SK6812 MINI-E (RGB), siehe unten |
-| Signal | passiver Summer 12 mm (GPIO21, PWM): Warnton vor dem Schliessen, Hindernis-Alarm |
+### Module, Sensoren und Zubehör (selbst kaufen)
+
+| Teil | Menge | Wofür | Anschluss |
+|---|---:|---|---|
+| **Benewake TF-Luna** (Laser-Abstand, UART) | 2 | ① quer im Tor als Lichtschranke · ② an der Rückwand: Abstand Auto ↔ Wand (Einparkhilfe) | J8, J17 |
+| **HLK-LD2410C** (24-GHz-Radar) | 1 | Präsenz: Licht automatisch, Display wecken, Einparken erkennen | J9 |
+| **VL53L1X**-Modul (ToF-Abstand) | 1 | an der Decke: Auto in der Garage, Ersatz-Einparkhilfe ohne TF-Luna ② | J11 (I²C) |
+| **SHT40**-Modul | 1 | Temperatur und Luftfeuchte (im Gehäuse unten bei der Lüftung) | J12 (I²C) |
+| **BH1750**-Modul | 1 | Umgebungslicht → Helligkeit von Display und Tastern | J12 (I²C, gleicher Bus) |
+| **Reedkontakt** (Schliesser) mit Magnet | 2 | Tor ganz offen / Tor geschlossen | J13 |
+| **4"-SPI-Display ST7796S** 480 × 320 mit **kapazitivem Touch FT6336U** | 1 | Bedienteil (resistiver Touch XPT2046 geht nicht) | J19, Flachbandkabel 2 × 7 |
+| **Cherry-MX-kompatible Schalter** (PCB-Mount, 5 Pins) | 4 | Tor auf · Tor zu · Stopp · Licht | Tasterplatine |
+| **LED-Streifen WS2815**, 12 V, 60 LED/m, 10 mm | ca. 0,5 m (30 LEDs) | Band um die Gehäusefront | J3 (Strom), Daten von der Tasterplatine |
+| **LED-Streifen WS2815**, 12 V, 60 LED/m | ca. 1,5 m (90 LEDs) | Torlaibung: Parkanzeige und Warnblinken | J18 |
+| **Netzteil 12 V**, mindestens 5 A | 1 | Versorgung von Controller und LED-Streifen | J1 |
+| Kabelverschraubung M12 | 4 | Kabeleinführung oben am Gehäuse | – |
+| Gewindeeinsätze M3 + Schrauben M3 / M2 | 8 Einsätze, 8 × M3, 4 × M2 | Platine (4), Frontteil (4, Senkkopf), Schalterplatte (M2) | – |
+| Flachbandkabel 14-polig + 2 IDC-Buchsen 2 × 7 | 1 | Display ↔ Hauptplatine | J19 |
+| Kabel JST-XH 7 ↔ JST-PH 7, ca. 15 cm (selbst crimpen) | 1 | Tasterplatine ↔ Hauptplatine | J15 ↔ J1 (Tasterplatine) |
+| Netzwerkkabel oder geschirmtes Kabel, 5–6 m | 1 | TF-Luna ② an der Rückwand | J17 |
+| Litze 2-adrig 0,75 mm² | nach Bedarf | 12 V, Chamberlain Klemme 1 + 2 und 6 + 7 | J1, J4, J6 |
+| 3D-Druckteile | 6 Teile | Gehäuse, siehe [`gehaeuse/`](gehaeuse/) | – |
+
+> [!NOTE]
+> **Kein Wassersensor vorgesehen.** J14 (Aufdruck „WASSER“) ist ein freier Reserve-Eingang für einen Kontakt gegen GND, J10 ein freier I²C-Anschluss. Beide Stecker können unbestückt bleiben. Ein Beispiel für J14 steht auskommentiert in der Firmware.
+
+### Hauptplatine (110 × 80 mm)
+
+<details>
+<summary><b>Von JLCPCB bestückt (SMD)</b> – 33 Positionen</summary>
+
+| Teil / Wert | Ref. | Menge | Hinweis |
+|---|---|---:|---|
+| PTC 3A hold | F1 | 1 | rückstellende Sicherung 2920, 3 A / 16 V+ |
+| SS54 | D1 | 1 | Verpolschutz Schottky 5A |
+| 10uF/25V | C1, C2 | 2 |  |
+| 100nF | C3, C4, C9, C11, C13, C14, C15, C16, C20, C21, C22, C23, C24, C25, C26 | 15 | LCSC C49678 |
+| TPS54202DDCR | U2 | 1 | Buck 12V->5V 2A |
+| 10uH 3A | L1 | 1 | geschirmt, Isat >= 2.5A |
+| 100k 1% | R1 | 1 | LCSC C17407 |
+| 13k 1% | R2 | 1 |  |
+| 22uF/10V | C5, C6 | 2 | LCSC C45783 |
+| USB-C | J2 | 1 | LCSC C165948 |
+| 5.1k | R3, R4 | 2 | LCSC C27834 |
+| SS34 | D2 | 1 | LCSC C8678 |
+| AMS1117-3.3 | U3 | 1 | LCSC C6186 |
+| 10uF | C7, C10 | 2 | LCSC C15850 |
+| 22uF | C8 | 1 | LCSC C45783 |
+| ESP32-S3-WROOM-1-N16R8 | U1 | 1 | LCSC C2913202 |
+| 10k | R5, R6, R8, R40, R41, R42, R43, R44, R45, R46, R62, R63 | 12 | LCSC C17414 |
+| 1uF | C12 | 1 | LCSC C28323 |
+| RESET | SW1 | 1 | LCSC C318884 |
+| BOOT | SW2 | 1 | LCSC C318884 |
+| LED grün | D5 | 1 |  |
+| 1k | R9, R12, R14, R16, R21, R60 | 6 | LCSC C17513 |
+| AO3400A | Q1, Q2, Q3, Q4, Q5 | 5 | LCSC C20917 |
+| 100k | R13, R15, R17, R22, R61 | 5 | LCSC C17407 |
+| AO3401A | Q6 | 1 | P-FET Backlight-Schalter · LCSC C15127 |
+| PCA9555PW | U8 | 1 | 16-Bit-I2C-Expander, Adr. 0x20 · LCSC C128392 |
+| 1N4148W | D3, D6, D7, D8, D9 | 5 | LCSC C81598 |
+| 4.7k 1206 | R7 | 1 |  |
+| PC817 (SMD) | U5 | 1 |  |
+| PTC 2A hold | F2, F3 | 2 | LED-Streifen max. 2 A über Platine |
+| 74AHCT1G125 | U6, U7 | 2 | Pegelwandler 3,3V->5V |
+| 330 | R20, R23, R30, R31, R32, R33, R34, R35, R36 | 9 | LCSC C17630 |
+| 4.7k | R50, R51 | 2 | LCSC C17673 |
+
+LCSC-Nummern vor der Bestellung prüfen. Positionen ohne Nummer im JLC-Teilekatalog auswählen.
+</details>
+
+**Selbst löten (THT):**
+
+| Teil / Wert | Ref. | Menge | Hinweis |
+|---|---|---:|---|
+| 12V IN | J1 | 1 | +12V (Pin1) / GND (Pin2) |
+| EXP 2x8 | J16 | 1 | Erweiterung, Stiftleiste 2x8 oder unbestückt |
+| DISPLAY 2x7 | J19 | 1 | Wannenstecker 2x7, 2,54 mm |
+| G5V-1-DC5 | K1, K2, K3 | 3 | Kontakte max. 30 V DC / 1 A |
+| TOR IMPULS | J4 | 1 | an Chamberlain Klemme 1+2 |
+| TOR STOPP | J5 | 1 | an Chamberlain Klemme 4+5 (Öffner) |
+| BLINK IN | J6 | 1 | an Chamberlain Klemme 6+7, 10-30 V |
+| AUX NO/COM/NC | J7 | 1 |  |
+| LED1 GEHÄUSE 12V/DATA/GND | J3 | 1 |  |
+| LED2 TOR 12V/DATA/GND | J18 | 1 |  |
+| Summer passiv 5V | BZ1 | 1 | passiver (magnetischer) Summer, 12 mm |
+| TF-LUNA | J8 | 1 |  |
+| LD2410C | J9 | 1 |  |
+| TASTER + RGB | J15 | 1 |  |
+| I2C OLED | J10 | 1 | freier I2C-Anschluss (Aufdruck noch von v1.0) – Stecker optional |
+| TF-LUNA 2 | J17 | 1 |  |
+| I2C VL53L1X | J11 | 1 |  |
+| I2C SHT40/BH1750 | J12 | 1 |  |
+| REED | J13 | 1 |  |
+| WASSER | J14 | 1 | Reserve-Eingang (Kontakt gegen GND), kein Sensor vorgesehen – Stecker optional |
+
+### Tasterplatine (62 × 36 mm)
+
+**Von JLCPCB bestückt (SMD, Unterseite):**
+
+| Teil / Wert | Ref. | Menge | Hinweis |
+|---|---|---:|---|
+| SK6812MINI-E | LED1, LED2, LED3, LED4 | 4 | Reverse-Mount auf der Unterseite, Linse nach vorne · LCSC C5149201 |
+| 100nF | C1, C2, C3, C4 | 4 | LCSC C49678 |
+
+**Selbst löten (THT):**
+
+| Teil / Wert | Ref. | Menge | Hinweis |
+|---|---|---:|---|
+| MX Tor auf | SW1 | 1 | Cherry-MX-kompatibel, PCB-Mount (5 Pins) |
+| MX Tor zu | SW2 | 1 | Cherry-MX-kompatibel, PCB-Mount (5 Pins) |
+| MX Stopp | SW3 | 1 | Cherry-MX-kompatibel, PCB-Mount (5 Pins) |
+| MX Licht | SW4 | 1 | Cherry-MX-kompatibel, PCB-Mount (5 Pins) |
+| zu J15 | J1 | 1 | JST-PH 7 stehend, Unterseite. Gleiche Reihenfolge wie J15 |
+| LED-Band | J2 | 1 | JST-PH 2 stehend, Unterseite: DATA + GND zum Band (Strom über J3) |
+
+Die CSV-Dateien dazu: [`pcb/Stueckliste_komplett.csv`](pcb/Stueckliste_komplett.csv), [`tasten/Stueckliste_komplett.csv`](tasten/Stueckliste_komplett.csv).
 
 ## 🎛️ Tasterplatine
 
