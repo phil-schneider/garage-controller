@@ -3,7 +3,7 @@
 #  Chamberlain ML1000EV  |  Laser-Lichtschranke (TF-Luna, UART)
 #  Auto-Erkennung (VL53L1X)  |  Radar (LD2410C)  |  SHT40  |  BH1750
 #  v1.1: Touch-Display 3,5"/4" (ST7796S, SPI + FT6336U, I2C) mit LVGL
-#  4 Taster, Reed, Wasser, Radar-OUT, Status-LED über PCA9555 (I2C 0x20)
+#  4 Taster, Reed, Radar-OUT, Status-LED über PCA9555 (I2C 0x20), J14 als Reserve-Eingang
 #  LED-Streifen (WS2812/WS2815)
 #
 #  WICHTIG: Die Laser-Lichtschranke ist eine Komfort-/Zusatzfunktion und
@@ -54,7 +54,7 @@ substitutions:
   exp_btn4: "3"
   exp_reed_open: "4"
   exp_reed_closed: "5"
-  exp_water: "6"
+  exp_j14: "6"             # J14 Reserve-Eingang (Aufdruck „WASSER“), Kontakt gegen GND, 10k Pull-up
   exp_ld_out: "7"
   exp_status_led: "8"
   exp_tp_rst: "9"
@@ -162,7 +162,7 @@ i2c:
   frequency: 100kHz        # lange Sensorkabel + Flachbandkabel zum Display
   scan: true
 
-# 16-Bit-I/O-Expander: Taster, Reed, Wasser, Radar-OUT, Status-LED, Touch-Reset
+# 16-Bit-I/O-Expander: Taster, Reed, Reserve-Eingang J14, Radar-OUT, Status-LED, Touch-Reset
 pca9554:
   - id: exp
     device: PCA9555
@@ -1145,17 +1145,17 @@ binary_sensor:
     device_class: motion
     entity_category: diagnostic
 
-  # ---- Wassermelder (Kontakt schliesst gegen GND) ----
-  - platform: gpio
-    name: "Wasser am Boden"
-    device_class: moisture
-    pin:
-      pca9554: exp
-      number: ${exp_water}
-      mode: input
-      inverted: true   # externer 10k-Pull-up
-    filters:
-      - delayed_on_off: 2s
+  # ---- J14: freier Reserve-Eingang (kein Sensor vorgesehen) ----
+  # Für einen beliebigen Kontakt gegen GND (z. B. später ein Wassermelder):
+  # - platform: gpio
+  #   name: "Eingang J14"
+  #   pin:
+  #     pca9554: exp
+  #     number: ${exp_j14}
+  #     mode: input
+  #     inverted: true   # externer 10k-Pull-up
+  #   filters:
+  #     - delayed_on_off: 2s
 
   # ---- Taster ----
   - platform: gpio

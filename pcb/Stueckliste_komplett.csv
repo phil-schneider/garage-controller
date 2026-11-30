@@ -46,9 +46,9 @@ selbst löten (THT);Summer passiv 5V;BZ1;1;Buzzer_12x9.5RM7.6;;passiver (magneti
 selbst löten (THT);TF-LUNA;J8;1;JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical;;
 selbst löten (THT);LD2410C;J9;1;JST_XH_B5B-XH-A_1x05_P2.50mm_Vertical;;
 selbst löten (THT);TASTER + RGB;J15;1;JST_XH_B7B-XH-A_1x07_P2.50mm_Vertical;;
-selbst löten (THT);I2C OLED;J10;1;JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical;;
+selbst löten (THT);I2C OLED;J10;1;JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical;;freier I2C-Anschluss (Aufdruck noch von v1.0) – Stecker optional
 selbst löten (THT);TF-LUNA 2;J17;1;JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical;;
 selbst löten (THT);I2C VL53L1X;J11;1;JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical;;
 selbst löten (THT);I2C SHT40/BH1750;J12;1;JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical;;
 selbst löten (THT);REED;J13;1;JST_XH_B3B-XH-A_1x03_P2.50mm_Vertical;;
-selbst löten (THT);WASSER;J14;1;JST_XH_B2B-XH-A_1x02_P2.50mm_Vertical;;
+selbst löten (THT);WASSER;J14;1;JST_XH_B2B-XH-A_1x02_P2.50mm_Vertical;;Reserve-Eingang (Kontakt gegen GND), kein Sensor vorgesehen – Stecker optional

@@ -19,7 +19,7 @@
 (() => {
   'use strict';
 
-  const UI_VERSION = '1.1.0';
+  const UI_VERSION = '1.1.1';
   const DEMO = !!window.GARAGE_DEMO || /[?&]demo\b/.test(location.search) || location.protocol === 'file:';
 
   // ---------------------------------------------------------------------
@@ -80,7 +80,7 @@
       { id: 'sensor/Abstand Decke' }, { id: 'sensor/Abstand Auto Rückwand' },
       { id: 'binary_sensor/Präsenz' }, { id: 'binary_sensor/Bewegung' },
       { id: 'binary_sensor/Stillstehende Person' }, { id: 'sensor/Radar Distanz' },
-      { id: 'sensor/Radar Distanz Bewegung' }, { id: 'binary_sensor/Wasser am Boden' },
+      { id: 'sensor/Radar Distanz Bewegung' },
     ] },
     { title: 'Ereignisse', icon: 'bell', items: [
       { id: E.evGarage, kind: 'events' }, { id: E.evKeys, kind: 'events' },
@@ -130,10 +130,10 @@
     'Tor geschlossen': ['ja', 'nein'], 'Tor ganz offen': ['ja', 'nein'],
     'Antrieb fährt': ['fährt', 'steht'], 'Lichtschranke unterbrochen': ['belegt', 'frei'],
     'Auto in Garage': ['da', 'weg'], 'Präsenz': ['erkannt', 'niemand'], 'Bewegung': ['ja', 'nein'],
-    'Stillstehende Person': ['ja', 'nein'], 'Wasser am Boden': ['NASS!', 'trocken'],
+    'Stillstehende Person': ['ja', 'nein'],
     'Laser Fehler': ['FEHLER', 'ok'], 'Radar OUT': ['an', 'aus'], 'Hindernis-Anzeige': ['aktiv', '–'],
   };
-  const BIN_BAD = new Set(['Wasser am Boden', 'Laser Fehler', 'Hindernis-Anzeige']);
+  const BIN_BAD = new Set(['Laser Fehler', 'Hindernis-Anzeige']);
 
   const EV_TXT = {
     hindernis: 'Hindernis beim Schliessen – Tor öffnet wieder',
@@ -713,7 +713,7 @@
     bin('Tor geschlossen', true); bin('Tor ganz offen', false); bin('Antrieb fährt', false);
     sens('Lichtschranke Distanz', 312, 'cm'); sens('Abstand Decke', 2.41, 'm', 2); sens('Abstand Auto Rückwand', NaN, 'cm');
     bin('Präsenz', false); bin('Bewegung', false); bin('Stillstehende Person', false);
-    sens('Radar Distanz', 0, 'cm'); sens('Radar Distanz Bewegung', 0, 'cm'); bin('Wasser am Boden', false);
+    sens('Radar Distanz', 0, 'cm'); sens('Radar Distanz Bewegung', 0, 'cm');
     bin('Radar OUT', false, 2);
     ent('event', 'Garage Ereignis', { event_types: ['hindernis', 'schliessen_blockiert', 'fehler'] });
     ent('event', 'Taster', { event_types: [] });
