@@ -88,10 +88,21 @@ TF-Luna-Pinbelegung am Sensor: 1 = 5 V, 2 = RX, 3 = TX, 4 = GND (Pin 5 offen las
 ## Firmware
 
 1. In Home Assistant → ESPHome → neues Gerät → YAML einfügen.
-2. In `secrets.yaml` ergänzen: `wifi_ssid`, `wifi_password`, `ap_password`, `api_key` (32 Byte Base64, ESPHome erzeugt einen).
+2. In `secrets.yaml` ergänzen: `wifi_ssid`, `wifi_password`, `ap_password`, `api_key` (32 Byte Base64, ESPHome erzeugt einen), `web_username`, `web_password` (Login der Webseite).
+   `garage-web.js` in denselben Ordner wie die YAML legen (in Home Assistant: `/config/esphome/`).
 3. Erstes Flashen per USB-C. Falls nötig, BOOT halten und RESET drücken. Danach Updates per WLAN.
 4. Anzahl LEDs oben bei `led1_count` / `led2_count` eintragen. **Achtung:** `led_chain_count` (= 4 + led1_count) und `led_band_last` (= 3 + led1_count) mit anpassen.
 5. Display: Falls Farben vertauscht oder invertiert sind, `color_order` (RGB/BGR) bzw. `invert_colors` ändern. Hochformat mit Kabel oben = `rotation: 0` (ST7796 ist nativ 320 × 480).
+
+**Webseite (`garage-web.js`):** `http://garage-controller.local` (oder die IP), Login aus `secrets.yaml`. Läuft komplett auf dem ESP, ohne Internet.
+- **Oben** dasselbe wie das Display: Torstatus, Temperatur, Feuchte, Auto, Lichtschranke, Laser-Fehler und die Tasten **Tor** (zu → auf, fährt → Stopp, sonst → zu; gleiche Logik über das Skript `door_button`) und **Licht**.
+- **Einparken / Hindernis:** Die Seite schaltet wie das Display automatisch auf die grosse Abstandsanzeige (grün → gelb → rot, „STOP“) bzw. den roten Hindernis-Bildschirm. Gedacht fürs Handy in der Halterung.
+- **Sonne oben rechts:** Bildschirm anlassen. Ohne HTTPS geht das über ein stummes Mini-Video; während des Einparkens schaltet es sich selbst ein.
+- **Darunter** alle Einstellungen (Tor, Licht & Präsenz, Einparkhilfe, alle LEDs mit Helligkeit/Farbe/Effekt), Live-Sensoren, Ereignisse, Neustart.
+- **Info-Seite:** Firmware-Version (`fw_version` oben in der YAML), Build-Zeit, ESPHome-Version, lokaler Name, IP, WLAN, Signal, MAC, Laufzeit, Neustart-Grund, Speicher, ESP-Temperatur, Live-Log.
+- Vorschau ohne Controller: Seite mit `?demo` öffnen.
+- Neue Entitäten dafür (auch in Home Assistant, meist als Diagnose): „Tor Taste“, „Einparken Restabstand“, „Hindernis-Anzeige“, Info-Sensoren. Die Webseite sucht Entitäten **nach Namen** – wer einen Namen in der YAML ändert, muss ihn oben in `garage-web.js` mitändern.
+- Firmware-Updates über die Webseite sind aus (`ota: false`), Updates weiter über ESPHome.
 
 **Display (LVGL):** Ruhe-Seite mit Torstatus, Temperatur, Feuchte, Auto, Lichtschranke und zwei Touch-Tasten (Tor, Licht). Beim Einparken schaltet es automatisch auf die Abstandsanzeige (grosse Zahl, Hintergrund grün → gelb → rot, „STOP“). Bei einem Hindernis 10 s roter Bildschirm. Beleuchtung geht bei Radar-Präsenz, Touch oder Tastendruck an, nach 2 min aus; Helligkeit nach BH1750.
 

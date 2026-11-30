@@ -26,6 +26,7 @@ Laser-Lichtschranke, Einparkhilfe, Radar-Präsenz, Klimasensor, 4"-Touch-Display
 | 🎛️ **4 beleuchtete Taster** | Tor auf · Tor zu · Stopp · Licht – RGB (SK6812 MINI-E), die jeweils sinnvolle Taste leuchtet hervor |
 | 🌈 **2 LED-Streifen** | WS2815 (12 V) um das Gehäuse und am Tor, mit Warnblinken vor dem Schliessen |
 | 👤 **Präsenz & Klima** | LD2410C-Radar (Licht automatisch), SHT40, BH1750, VL53L1X, Wassermelder |
+| 🌐 **Eigene Webseite** | `http://garage-controller.local`: oben wie das Display (Tor, Licht, Einpark- und Hindernisansicht fürs Handy im Auto), darunter alle Einstellungen, Info-Seite mit Version, Build-Zeit, IP und Live-Log |
 | 📡 **Extras** | Bluetooth-Proxy für Home Assistant, potentialfreies AUX-Relais, Summer |
 
 ## 🧊 3D-Modell
@@ -20735,7 +20736,8 @@ Quellen der Simulation: [`3d-modell/`](3d-modell/) – [beleuchtet](https://phil
 
 **3. Firmware flashen**
 - In Home Assistant → ESPHome → neues Gerät → Inhalt von `firmware/garage-controller.yaml` einfügen.
-- In `secrets.yaml`: `wifi_ssid`, `wifi_password`, `ap_password`, `api_key`.
+- `firmware/garage-web.js` daneben legen (eigene Webseite).
+- In `secrets.yaml`: `wifi_ssid`, `wifi_password`, `ap_password`, `api_key`, `web_username`, `web_password`.
 - Erstes Flashen per USB-C, danach OTA.
 
 **4. Anschliessen**
