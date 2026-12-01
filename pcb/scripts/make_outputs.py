@@ -33,11 +33,15 @@ with open(f"{OUT}/JLCPCB_BOM.csv", "w", newline="") as f:
     w.writerow(["Comment", "Designator", "Footprint", "LCSC Part #"])
     for (val, fp, lc), ps in groups.items():
         w.writerow([val, ",".join(sorted(p["ref"] for p in ps)), fp, lc])
+# Drehkorrektur KiCad -> JLCPCB (Oberseite), in der JLC-Bestückungsvorschau geprüft am 01.12.2026
+JLC_ROT = {"SOT-23": 180, "SOT-23-5": 180, "SOT-23-6": 270, "SOT-223-3_TabPin2": 180,
+           "TSSOP-24_4.4x7.8mm_P0.65mm": 270}
 with open(f"{OUT}/JLCPCB_CPL.csv", "w", newline="") as f:
     w = csv.writer(f)
     w.writerow(["Designator", "Mid X", "Mid Y", "Layer", "Rotation"])
     for p in smd:
-        w.writerow([p["ref"], f"{p['x']:.3f}mm", f"{-p['y']:.3f}mm", "Bottom" if p.get("bottom") else "Top", p["rot"] % 360])
+        corr = 0 if p.get("bottom") else JLC_ROT.get(fpname(p), 0)
+        w.writerow([p["ref"], f"{p['x']:.3f}mm", f"{-p['y']:.3f}mm", "Bottom" if p.get("bottom") else "Top", (p["rot"] + corr) % 360])
 tg = collections.OrderedDict()
 for p in tht:
     tg.setdefault((p["value"], fpname(p), p["lcsc"], p["note"]), []).append(p)

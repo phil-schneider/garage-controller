@@ -20741,7 +20741,7 @@ Quelle: [`firmware/garage-web.js`](firmware/garage-web.js) – wird per `js_incl
 **1. Platinen bestellen (JLCPCB)**
 - Hauptplatine: `pcb/garage-controller-v1.1-gerber.zip` – 2 Lagen, 1,6 mm, Bestückung **Top / Standard** mit `pcb/JLCPCB_BOM.csv` + `pcb/JLCPCB_CPL.csv`
 - Tasterplatine: `tasten/garage-tasten-v1.1-gerber.zip` – Bestückung **Bottom** mit `tasten/JLCPCB_BOM.csv` + `tasten/JLCPCB_CPL.csv`
-- ⚠️ LCSC-Nummern und Bauteil-Drehung in der JLC-Vorschau prüfen. THT-Teile (Relais, Klemmen, JST, MX-Schalter) selbst löten – siehe `Stueckliste_komplett.csv`.
+- Beide Platinen brauchen PCBA **Standard** (ESP32-Modul und SK6812MINI-E sind bei JLC „Standard Only“). LCSC-Nummern und Drehungen sind geprüft (01.12.2026). THT-Teile (Relais, Klemmen, JST, MX-Schalter) selbst löten – siehe `Stueckliste_komplett.csv`.
 
 **2. Gehäuse drucken**
 - STL-Dateien aus `gehaeuse/` (PETG/ASA; Diffusor und Tastenkappen transluzent).
@@ -20795,14 +20795,14 @@ Quelle: [`firmware/garage-web.js`](firmware/garage-web.js) – wird per `js_incl
 
 | Teil / Wert | Ref. | Menge | Hinweis |
 |---|---|---:|---|
-| PTC 3A hold | F1 | 1 | rückstellende Sicherung 2920, 3 A / 16 V+ |
-| SS54 | D1 | 1 | Verpolschutz Schottky 5A |
-| 10uF/25V | C1, C2 | 2 |  |
+| PTC 3A hold | F1 | 1 | rückstellende Sicherung 2920, 3 A / 33 V · LCSC C2943634 |
+| SS54 | D1 | 1 | Verpolschutz Schottky 5A · LCSC C22452 |
+| 10uF/25V | C1, C2 | 2 | 1206, 50 V · LCSC C13585 |
 | 100nF | C3, C4, C9, C11, C13, C14, C15, C16, C20, C21, C22, C23, C24, C25, C26 | 15 | LCSC C49678 |
-| TPS54202DDCR | U2 | 1 | Buck 12V->5V 2A |
-| 10uH 3A | L1 | 1 | geschirmt, Isat >= 2.5A |
-| 100k 1% | R1 | 1 | LCSC C17407 |
-| 13k 1% | R2 | 1 |  |
+| TPS54202DDCR | U2 | 1 | Buck 12V->5V 2A · LCSC C191884 |
+| 10uH 3A | L1 | 1 | Sunlord SWPA6045S100MT · LCSC C79272 |
+| 100k 1% | R1 | 1 | LCSC C149504 |
+| 13k 1% | R2 | 1 | LCSC C17455 |
 | 22uF/10V | C5, C6 | 2 | LCSC C45783 |
 | USB-C | J2 | 1 | LCSC C165948 |
 | 5.1k | R3, R4 | 2 | LCSC C27834 |
@@ -20815,21 +20815,21 @@ Quelle: [`firmware/garage-web.js`](firmware/garage-web.js) – wird per `js_incl
 | 1uF | C12 | 1 | LCSC C28323 |
 | RESET | SW1 | 1 | LCSC C318884 |
 | BOOT | SW2 | 1 | LCSC C318884 |
-| LED grün | D5 | 1 |  |
+| LED grün | D5 | 1 | LCSC C2297 |
 | 1k | R9, R12, R14, R16, R21, R60 | 6 | LCSC C17513 |
 | AO3400A | Q1, Q2, Q3, Q4, Q5 | 5 | LCSC C20917 |
-| 100k | R13, R15, R17, R22, R61 | 5 | LCSC C17407 |
+| 100k | R13, R15, R17, R22, R61 | 5 | LCSC C149504 |
 | AO3401A | Q6 | 1 | P-FET Backlight-Schalter · LCSC C15127 |
 | PCA9555PW | U8 | 1 | 16-Bit-I2C-Expander, Adr. 0x20 · LCSC C128392 |
 | 1N4148W | D3, D6, D7, D8, D9 | 5 | LCSC C81598 |
-| 4.7k 1206 | R7 | 1 |  |
-| PC817 (SMD) | U5 | 1 |  |
-| PTC 2A hold | F2, F3 | 2 | LED-Streifen max. 2 A über Platine |
-| 74AHCT1G125 | U6, U7 | 2 | Pegelwandler 3,3V->5V |
+| 4.7k 1206 | R7 | 1 | LCSC C17936 |
+| PC817 (SMD) | U5 | 1 | PC817B · LCSC C3025163 |
+| PTC 2A hold | F2, F3 | 2 | LED-Streifen max. 2 A über Platine · LCSC C139284 |
+| 74AHCT1G125 | U6, U7 | 2 | Pegelwandler 3,3V->5V · SN74AHCT1G125DBVR, LCSC C7484 |
 | 330 | R20, R23, R30, R31, R32, R33, R34, R35, R36 | 9 | LCSC C17630 |
 | 4.7k | R50, R51 | 2 | LCSC C17673 |
 
-LCSC-Nummern vor der Bestellung prüfen. Positionen ohne Nummer im JLC-Teilekatalog auswählen.
+Alle LCSC-Nummern am 01.12.2026 bei JLCPCB live geprüft (lieferbar). Die Drehungen in `JLCPCB_CPL.csv` sind für JLC korrigiert und in der Bestückungsvorschau kontrolliert.
 </details>
 
 **Selbst löten (THT):**
@@ -20914,7 +20914,7 @@ Kleine Zusatzplatine (62 × 36 mm, 2 Lagen) direkt hinter der Schalterplatte im 
 **Bestellen:** `tasten/garage-tasten-v1.1-gerber.zip`, Bestückung **Bottom Side** mit `tasten/JLCPCB_BOM.csv` + `tasten/JLCPCB_CPL.csv` (SK6812 MINI-E = C5149201, 100 nF = C49678). MX-Schalter und JST-Stecker selbst löten.
 
 > [!IMPORTANT]
-> Der LED-Footprint ist nicht aus der KiCad-Bibliothek, sondern nach dem Adafruit-NeoKey-Layout gebaut (Pads 1,2 × 0,9 mm, Ausschnitt 3,6 × 3,2 mm). **Vor der Bestellung die LED-Ausrichtung in der JLC-Vorschau prüfen** – Pin 1 = VDD ist im Bestückungsdruck markiert. Die Pads liegen bewusst 0,25 mm am Ausschnitt; die DRC-Hinweise dazu sind beabsichtigt.
+> Der LED-Footprint ist nicht aus der KiCad-Bibliothek (Pads 1,2 × 0,9 mm, Ausschnitt 3,6 × 3,2 mm). Pinlage nach OPSCO-Datenblatt, von oben auf die Linse gesehen: VDD oben links, DOUT unten links, DIN oben rechts, GND unten rechts – deckungsgleich mit dem JLC-Footprint von C5149201. **Korrigiert am 01.12.2026:** Der erste Stand hatte die Pinlage gespiegelt. Pin 1 = VDD ist im Bestückungsdruck markiert. Die Pads liegen bewusst 0,25 mm am Ausschnitt; die DRC-Hinweise dazu sind beabsichtigt.
 
 ## 🛠️ Selbst neu bauen
 

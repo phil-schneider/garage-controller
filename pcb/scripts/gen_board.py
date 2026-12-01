@@ -56,25 +56,25 @@ def NMOS(ref, x, y, g, d, rot=0):
           {"1": g, "2": "GND", "3": d}, "C20917")
 
 LC = dict(R10k="C17414", R1k="C17513", R4k7="C17673", R5k1="C27834", R330="C17630",
-          R100k="C17407", C100n="C49678", C1u="C28323", C10u="C15850", C22u="C45783")
+          R100k="C149504", C100n="C49678", C1u="C28323", C10u="C15850", C22u="C45783")
 
 # ------------------------------------------------------------------ Strom
 place("J1", "TerminalBlock_Phoenix", "TerminalBlock_Phoenix_PT-1,5-2-3.5-H_1x02_P3.50mm_Horizontal",
       "12V IN", 5, 73, 0, {"1": "VIN_RAW", "2": "GND"}, note="+12V (Pin1) / GND (Pin2)")
 place("F1", "Fuse", "Fuse_2920_7451Metric", "PTC 3A hold", 7, 63, 90,
-      {"1": "VIN_RAW", "2": "VIN_F"}, note="rückstellende Sicherung 2920, 3 A / 16 V+")
+      {"1": "VIN_RAW", "2": "VIN_F"}, "C2943634", note="rückstellende Sicherung 2920, 3 A / 16 V+")
 place("D1", "Diode_SMD", "D_SMA", "SS54", 7, 54, 90,
-      {"1": "+12V", "2": "VIN_F"}, note="Verpolschutz Schottky 5A")
-C("C1", "10uF/25V", 12, 44, "+12V", "GND", 90, "1206")
-C("C2", "10uF/25V", 15, 44, "+12V", "GND", 90, "1206")
+      {"1": "+12V", "2": "VIN_F"}, "C22452", note="Verpolschutz Schottky 5A")
+C("C1", "10uF/25V", 12, 44, "+12V", "GND", 90, "1206", lcsc="C13585")
+C("C2", "10uF/25V", 15, 44, "+12V", "GND", 90, "1206", lcsc="C13585")
 C("C3", "100nF", 18, 44, "+12V", "GND", 90, lcsc=LC["C100n"])
 place("U2", "Package_TO_SOT_SMD", "SOT-23-6", "TPS54202DDCR", 15, 50, 0,
-      {"1": "GND", "2": "SW", "3": "+12V", "4": "FB", "6": "BST"}, note="Buck 12V->5V 2A")
+      {"1": "GND", "2": "SW", "3": "+12V", "4": "FB", "6": "BST"}, "C191884", note="Buck 12V->5V 2A")
 C("C4", "100nF", 15, 54.5, "BST", "SW", 0, lcsc=LC["C100n"])
 place("L1", "Inductor_SMD", "L_Sunlord_SWPA6045S", "10uH 3A", 22.5, 57, 0,
-      {"1": "SW", "2": "+5V"}, note="geschirmt, Isat >= 2.5A")
+      {"1": "SW", "2": "+5V"}, "C79272", note="geschirmt, Isat >= 2.5A")
 R("R1", "100k 1%", 21, 49.5, "+5V", "FB", 90, lcsc=LC["R100k"])
-R("R2", "13k 1%", 18.5, 49.5, "FB", "GND", 90)
+R("R2", "13k 1%", 18.5, 49.5, "FB", "GND", 90, lcsc="C17455")
 C("C5", "22uF/10V", 28, 49, "+5V", "GND", 90, lcsc=LC["C22u"])
 C("C6", "22uF/10V", 31, 49, "+5V", "GND", 90, lcsc=LC["C22u"])
 
@@ -131,7 +131,7 @@ place("SW1", "Button_Switch_SMD", "SW_Push_1P1T_XKB_TS-1187A", "RESET", 41, 27, 
 place("SW2", "Button_Switch_SMD", "SW_Push_1P1T_XKB_TS-1187A", "BOOT", 50, 27, 0,
       {"1": "IO0", "2": "GND"}, "C318884")
 # Status-LED jetzt am Expander (P1.0, aktiv low): 3V3 -> R9 -> LED -> LED_STAT
-place("D5", "LED_SMD", "LED_0805_2012Metric", "LED grün", 56, 26, 0, {"1": "LED_STAT", "2": "LED_A"})
+place("D5", "LED_SMD", "LED_0805_2012Metric", "LED grün", 56, 26, 0, {"1": "LED_STAT", "2": "LED_A"}, "C2297")
 R("R9", "1k", 60, 26, "+3V3", "LED_A", 0, lcsc=LC["R1k"])
 # Erweiterung 2x8: ungerade Reihe = schnelle ESP-GPIOs, gerade Reihe = Expander P1.2..P1.7
 place("J16", "Connector_PinHeader_2.54mm", "PinHeader_2x08_P2.54mm_Vertical", "EXP 2x8", J16X, J16Y, 90,
@@ -192,27 +192,27 @@ place("J7", "TerminalBlock_Phoenix", "TerminalBlock_Phoenix_PT-1,5-3-3.5-H_1x03_
       "AUX NO/COM/NC", 85, 73, 0, {"1": "AUX_NO", "2": "AUX_COM", "3": "AUX_NC"})
 
 # Blinklicht-Eingang (Optokoppler)
-R("R7", "4.7k 1206", 76, 55, "BLK_P", "OPTO_A", 90, "1206", lcsc="")
+R("R7", "4.7k 1206", 76, 55, "BLK_P", "OPTO_A", 90, "1206", lcsc="C17936")
 Dsod("D3", 79.5, 55, "OPTO_A", "BLK_N", 90)
 place("U5", "Package_DIP", "SMDIP-4_W7.62mm", "PC817 (SMD)", 78, 64.5, 0,
-      {"1": "OPTO_A", "2": "BLK_N", "3": "GND", "4": "BLINK"})
+      {"1": "OPTO_A", "2": "BLK_N", "3": "GND", "4": "BLINK"}, "C3025163")
 R("R8", "10k", 82, 59, "+3V3", "BLINK", 0, lcsc=LC["R10k"])
 C("C13", "100nF", 84.2, 66, "BLINK", "GND", 90, lcsc=LC["C100n"])
 
 # ------------------------------------------------------------------ LED-Streifen
 place("F2", "Fuse", "Fuse_2920_7451Metric", "PTC 2A hold", 15, 62, 90,
-      {"1": "+12V", "2": "+12V_LED"}, note="LED-Streifen max. 2 A über Platine")
+      {"1": "+12V", "2": "+12V_LED"}, "C139284", note="LED-Streifen max. 2 A über Platine")
 place("U6", "Package_TO_SOT_SMD", "SOT-23-5", "74AHCT1G125", 26, 64, 0,
-      {"1": "GND", "2": "LED_DATA3V", "3": "GND", "4": "LED_DATA5", "5": "+5V"},
+      {"1": "GND", "2": "LED_DATA3V", "3": "GND", "4": "LED_DATA5", "5": "+5V"}, "C7484",
       note="Pegelwandler 3,3V->5V")
 C("C14", "100nF", 22.5, 64, "+5V", "GND", 90, lcsc=LC["C100n"])
 R("R20", "330", 30, 64, "LED_DATA5", "LED_DOUT", 90, lcsc=LC["R330"])
 place("J3", "TerminalBlock_Phoenix", "TerminalBlock_Phoenix_PT-1,5-3-3.5-H_1x03_P3.50mm_Horizontal",
       "LED1 GEHÄUSE 12V/DATA/GND", 20, 73, 0, {"1": "+12V_LED", "2": "LED_DOUT", "3": "GND"})
 place("F3", "Fuse", "Fuse_2920_7451Metric", "PTC 2A hold", 36, 58, 0,
-      {"1": "+12V", "2": "+12V_LED2"}, note="LED-Streifen 2 max. 2 A über Platine")
+      {"1": "+12V", "2": "+12V_LED2"}, "C139284", note="LED-Streifen 2 max. 2 A über Platine")
 place("U7", "Package_TO_SOT_SMD", "SOT-23-5", "74AHCT1G125", 34, 65.5, 0,
-      {"1": "GND", "2": "LED2_DATA3V", "3": "GND", "4": "LED2_DATA5", "5": "+5V"},
+      {"1": "GND", "2": "LED2_DATA3V", "3": "GND", "4": "LED2_DATA5", "5": "+5V"}, "C7484",
       note="Pegelwandler 3,3V->5V")
 C("C15", "100nF", 34, 62.3, "+5V", "GND", 0, lcsc=LC["C100n"])
 R("R23", "330", 38, 65.5, "LED2_DATA5", "LED2_DOUT", 90, lcsc=LC["R330"])

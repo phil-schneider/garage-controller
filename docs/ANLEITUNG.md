@@ -100,11 +100,11 @@ Seit dem 30.11.2026 sitzt auf der Platine das **ESP32-S3-WROOM-1U-N16R8** (LCSC 
 ## Bestellung bei JLCPCB
 
 1. `garage-controller-v1.1-gerber.zip` hochladen: 2 Lagen, 1,6 mm, bleifrei HASL, Farbe nach Wunsch.
-2. „PCB Assembly“ → Top Side → **Standard** (wegen ESP32-Modul).
+2. „PCB Assembly“ → Top Side → **Standard** (das ESP32-Modul ist bei JLC „Standard Only“).
 3. `JLCPCB_BOM.csv` und `JLCPCB_CPL.csv` hochladen.
-4. Teile ohne LCSC-Nummer im Teilekatalog auswählen: TPS54202DDCR, 10 µH/3 A (6×6 geschirmt), 13 k 1 %, SS54, 10 µF/25 V 1206, PTC 2920 (3 A und 2 × 2 A), PC817 SMD, 2 × 74AHCT1G125 (SOT-23-5), LED 0805, 4,7 k 1206. Neu in v1.1: PCA9555PW (C128392, NXP – live geprüft), AO3401A (P-FET, C15127 prüfen).
-5. **Alle LCSC-Nummern prüfen.** Ich habe sie aus dem Gedächtnis eingetragen und konnte sie nicht live nachschlagen.
-6. **In der Bestückungsvorschau die Drehung prüfen**, besonders bei SOT-23, SOT-223, Dioden, PC817, USB-C und ESP32. KiCad und JLC zählen die Drehung teilweise unterschiedlich.
+4. Alle 33 Positionen haben eine LCSC-Nummer, am 01.12.2026 bei JLCPCB live geprüft und lieferbar. Ersetzt: 100 k C17407 (nicht mehr lieferbar) → C149504. Neu: F1 C2943634, F2/F3 C139284, D1 C22452, C1/C2 C13585, U2 C191884, L1 C79272, R2 C17455, R7 C17936, D5 C2297, U5 C3025163, U6/U7 C7484.
+5. Gleiche Teile in mehreren BOM-Zeilen (100 k, 22 µF, RESET/BOOT) markiert JLC mit einem Hinweis – einfach bestätigen.
+6. **Drehungen:** `make_outputs.py` korrigiert sie für JLC (SOT-23, SOT-23-5, SOT-223 +180°; SOT-23-6, TSSOP-24 +270°). In der JLC-Vorschau am 01.12.2026 kontrolliert: Pin 1 überall an der Markierung, Dioden-Kathoden richtig.
 7. Das ESP-Modul ist das **WROOM-1U-N16R8 (C3013946)** mit U.FL-Buchse. Es liegt ganz auf der Platine; die Antenne kommt extern ans Gehäuse (siehe „WLAN-Antenne“).
 
 **Selbst löten (THT):** 3 × Relais Omron G5V-1-DC5, Schraubklemmen Phoenix PT 1,5 (3,5 mm, 4 × 2-polig, 3 × 3-polig), JST-XH stehend (5 × 4-polig, 1 × 5-polig, 1 × 7-polig, 1 × 3-polig, 1 × 2-polig), Wannenstecker 2 × 7 (2,54 mm) für das Display-Flachbandkabel, passiver Summer 12 mm, Stiftleiste 2 × 8 (optional).
@@ -228,7 +228,8 @@ Quelle: `gehaeuse/garage-gehaeuse.scad` (OpenSCAD, alle Masse oben als Parameter
 - Kette: Tor auf (oben links) → Tor zu (oben rechts) → Stopp (unten links) → Licht (unten rechts), passend zur Firmware (LED 0–3).
 - Mitte: 5-mm-Loch als Lichtweg für den BH1750. Das Modul hinten mit dem Sensor zum Loch aufkleben.
 - **JLCPCB:** Gerber `tasten/garage-tasten-v1.1-gerber.zip`, Bestückung **Bottom Side** mit `JLCPCB_BOM.csv`/`JLCPCB_CPL.csv` (SK6812MINI-E = C5149201, 100 nF = C49678). Schalter und JST-Stecker selbst löten.
-- **Vor der Bestellung prüfen:** Lage der LED-Pads in der JLC-Vorschau (Pin 1 = VDD, Markierung „VDD“ im Bestückungsdruck). Der Footprint ist nach dem Adafruit-NeoKey-Layout gebaut (Pads 1,2 × 0,9 mm, Ausschnitt 3,6 × 3,2 mm). Die Pads liegen bewusst 0,25 mm am Ausschnitt.
+- **LED-Pinlage (korrigiert 01.12.2026):** nach OPSCO-Datenblatt, von oben auf die Linse gesehen VDD oben links, DOUT unten links, DIN oben rechts, GND unten rechts. Das stimmt mit dem JLC-Footprint von C5149201 überein (in der JLC-Vorschau geprüft). Der erste Stand war gespiegelt. Pads 1,2 × 0,9 mm, Ausschnitt 3,6 × 3,2 mm; die Pads liegen bewusst 0,25 mm am Ausschnitt.
+- PCBA **Standard** nötig (SK6812MINI-E ist bei JLC „Standard Only“).
 - KiCad-DRC: 0 unverbundene Pads, 0 Abstandsfehler. Übrig sind nur Hinweise zur Beschriftung und zu Footprint-Bibliotheken.
 
 ### Verkabelung vom Bedienteil

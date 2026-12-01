@@ -40,14 +40,17 @@ def place(ref, lib, fpname, value, x, y, rot, padnets, lcsc="", note="", bottom=
     return fp
 
 def sk6812mini_e():
-    """Reverse-Mount-Footprint nach Adafruit NeoKey (Lage von oben gesehen, Linse zeigt nach oben):
-    Ausschnitt 3,6 × 3,2 mm, Pads 1,2 × 0,9 mm auf der Unterseite."""
+    """Reverse-Mount-Footprint (Abmessungen nach Adafruit NeoKey), Lage von oben gesehen, Linse zeigt nach oben:
+    Ausschnitt 3,6 × 3,2 mm, Pads 1,2 × 0,9 mm auf der Unterseite.
+    Pinlage wie OPSCO-Datenblatt, Draufsicht auf die Linse: VDD oben links, DOUT unten links,
+    DIN oben rechts, GND unten rechts. Bis v1.1 (Stand 30.11.2026) war die Pinlage gespiegelt;
+    der JLC-Footprint von C5149201 (auf der Unterseite) entspricht jetzt dieser Lage."""
     fp = pcbnew.FOOTPRINT(board)
     fp.SetFPID(pcbnew.LIB_ID("Garage", "SK6812MINI-E_Reverse"))
     fp.SetAttributes(pcbnew.FP_SMD)
     fp.SetLayer(pcbnew.B_Cu)          # direkt als Unterseiten-Bauteil aufgebaut (Koordinaten = Sicht von oben)
     lay = pcbnew.LSET(); lay.AddLayer(pcbnew.B_Cu); lay.AddLayer(pcbnew.B_Mask); lay.AddLayer(pcbnew.B_Paste)
-    for num, x, y in (("1", 2.65, -0.75), ("2", 2.65, 0.75), ("3", -2.65, 0.75), ("4", -2.65, -0.75)):
+    for num, x, y in (("1", -2.65, -0.75), ("2", -2.65, 0.75), ("3", 2.65, 0.75), ("4", 2.65, -0.75)):
         p = pcbnew.PAD(fp)
         p.SetNumber(num); p.SetShape(pcbnew.PAD_SHAPE_RECT); p.SetAttribute(pcbnew.PAD_ATTRIB_SMD)
         p.SetLayerSet(lay)
@@ -62,14 +65,14 @@ def sk6812mini_e():
         s.SetEnd0(pcbnew.VECTOR2I(pcbnew.FromMM(x2), pcbnew.FromMM(y2)))
         s.SetWidth(pcbnew.FromMM(0.1)); fp.Add(s)
     # Bestückungsdruck: Pin-1-Markierung (VDD) und Pinnamen
-    for txt, x, y in (("VDD", 4.9, -0.75), ("DO", 4.6, 0.75), ("GND", -4.9, 0.75), ("DI", -4.6, -0.75)):
+    for txt, x, y in (("VDD", -4.9, -0.75), ("DO", -4.6, 0.75), ("GND", 4.9, 0.75), ("DI", 4.6, -0.75)):
         t = pcbnew.FP_TEXT(fp); t.SetText(txt); t.SetLayer(pcbnew.B_SilkS); t.SetMirrored(True)
         t.SetPos0(pcbnew.VECTOR2I(pcbnew.FromMM(x), pcbnew.FromMM(y)))
         t.SetTextSize(pcbnew.VECTOR2I(pcbnew.FromMM(0.8), pcbnew.FromMM(0.8)))
         t.SetTextThickness(pcbnew.FromMM(0.12)); fp.Add(t)
     c = pcbnew.FP_SHAPE(fp); c.SetShape(pcbnew.SHAPE_T_CIRCLE); c.SetLayer(pcbnew.B_SilkS)
-    c.SetCenter0(pcbnew.VECTOR2I(pcbnew.FromMM(3.6), pcbnew.FromMM(-1.6)))
-    c.SetEnd0(pcbnew.VECTOR2I(pcbnew.FromMM(3.85), pcbnew.FromMM(-1.6))); c.SetWidth(pcbnew.FromMM(0.15)); fp.Add(c)
+    c.SetCenter0(pcbnew.VECTOR2I(pcbnew.FromMM(-3.6), pcbnew.FromMM(-1.6)))
+    c.SetEnd0(pcbnew.VECTOR2I(pcbnew.FromMM(-3.35), pcbnew.FromMM(-1.6))); c.SetWidth(pcbnew.FromMM(0.15)); fp.Add(c)
     cy = pcbnew.FP_SHAPE(fp); cy.SetShape(pcbnew.SHAPE_T_RECT); cy.SetLayer(pcbnew.B_CrtYd)
     cy.SetStart0(pcbnew.VECTOR2I(pcbnew.FromMM(-3.5), pcbnew.FromMM(-1.9)))
     cy.SetEnd0(pcbnew.VECTOR2I(pcbnew.FromMM(3.5), pcbnew.FromMM(1.9))); cy.SetWidth(pcbnew.FromMM(0.05)); fp.Add(cy)
