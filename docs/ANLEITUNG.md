@@ -236,9 +236,10 @@ Quelle: `gehaeuse/garage-gehaeuse.scad` (OpenSCAD, alle Masse oben als Parameter
 
 - 12 V: 2-adrig (0,75 mm²) von der Dose mit Netzteil beim Motor an der Decke.
 - Motor Klemme 1 + 2: möglichst Kabelweg des bestehenden Tasters nutzen.
-- TF-Luna 2: am Regalpfosten an der Rückwand auf Stossstangenhöhe (ca. 50 cm), misst auf die Heckstossstange; Kabel ca. 5–6 m, verdrillt oder abgeschirmt (z. B. Netzwerkkabel).
+- TF-Luna 2: am Regalpfosten an der Rückwand auf Stossstangenhöhe (ca. 50 cm), misst auf die Heckstossstange; Kabel ca. 5–6 m, Cat-Patchkabel.
 - TF-Luna 1 (Lichtschranke): in der Torlaibung, kurzer Kabelweg.
 - Radar, Temperatur/Feuchte, Licht: im Gehäuse.
+- **Alle externen Komponenten mit Steckern, Kabeltyp und Cat-Adernbelegung:** README, Abschnitt [Kabelanschlüsse](../README.md#-kabelanschlüsse).
 
 ### Auswirkungen auf Platine und Firmware
 
@@ -260,5 +261,6 @@ Quelle: `gehaeuse/garage-gehaeuse.scad` (OpenSCAD, alle Masse oben als Parameter
 - Kein separater Schaltplan: Die Netzliste steht im Generator-Skript (`pcb/scripts/gen_board.py`) und in den Tabellen oben.
 - I²C läuft jetzt mit 100 kHz (lange Sensorkabel + Display-Flachbandkabel).
 - Bestückungsdruck: einige Beschriftungen überlappen (nur Optik, die Funktion ist nicht betroffen).
-- LED-Datenleitung zum Tor: verdrilltes Kabel (DATA + GND) verwenden. Bei mehr als ca. 5 m einen Datenverstärker einsetzen. Für den Strom am Tor: Spiralkabel, oder den Streifen besser am Torrahmen montieren.
+- LED-Datenleitung zum Tor: bei mehr als ca. 5 m einen Datenverstärker einsetzen. Der Streifen sitzt fest in der Torlaibung (kein Spiralkabel nötig), Kabel siehe README „Kabelanschlüsse“.
+- Kabeldurchführungen: Das Gehäuse hat 4 × M12, gebraucht werden 6–7 Kabel (siehe README „Kabelanschlüsse“).
 - Gehäuse: Entwurf siehe Abschnitt „Gehäuse und Bedienteil“.

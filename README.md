@@ -20756,7 +20756,50 @@ Quelle: [`firmware/garage-web.js`](firmware/garage-web.js) – wird per `js_incl
 **4. Anschliessen**
 - J1 = 12 V, J4 → Chamberlain Klemme 1 + 2, J6 ← Klemme 6 + 7 (Blinklicht).
 - WLAN-Antenne: Pigtail auf den U.FL-Stecker von U1, RP-SMA-Buchse in die Bohrung links oben am Gehäuse, Antenne aufschrauben. Sendeleistung `wifi_power` in der Firmware passt für 2–3 dBi.
+- Externe Komponenten und Kabeltypen: **[Kabelanschlüsse](#-kabelanschlüsse)**
 - Alle Anschlüsse, Pinbelegung und Einstellungen: **[docs/ANLEITUNG.md](docs/ANLEITUNG.md)**
+
+## 🔌 Kabelanschlüsse
+
+Alle Komponenten, die **ausserhalb des Gehäuses** sitzen und per Kabel angeschlossen werden. Im Gehäuse verbaut sind Display, Taster, Gehäuse-LED-Band, Radar LD2410C, SHT40 und BH1750. Die WLAN-Antenne wird direkt aufs Gehäuse geschraubt (RP-SMA) und braucht kein Kabel.
+
+| Komponente | Montageort | Anschluss an der Komponente | Anschluss Platine | Kabel (Empfehlung) | Länge ca. |
+|---|---|---|---|---|---|
+| **Netzteil 12 V**, ≥ 5 A | Steckdose beim Motor (Decke) | je nach Netzteil: Hohlstecker (mit Adapter auf Schraubklemmen) oder Schraubklemmen | **J1** Schraubklemme: 1 = +12 V, 2 = GND | **2 × 0,75 mm²** Litze (z. B. LiYY 2 × 0,75); ab ca. 4 m 2 × 1,5 mm² | 2–3 m |
+| **Chamberlain ML1000EV** – Impuls | Motorkopf, Klemme 1 + 2 | Schraubklemmen am Antrieb | **J4** Schraubklemme (Relais-Schliesser, Polung egal) | **Cat-Kabel „Motor“**, Paar orange | 2–3 m |
+| **Chamberlain** – Blinklicht-Ausgang (24 V DC) | Motorkopf, Klemme 6 + 7 | Schraubklemmen am Antrieb | **J6** Schraubklemme: 1 = +, 2 = − (Polung vorher messen) | gleiches Cat-Kabel, Paar grün | – |
+| **Chamberlain** – Stopp (nicht benötigt) | Motorkopf, Klemme 4 + 5 | Schraubklemmen am Antrieb | J5 (bleibt frei) | Reserve im gleichen Cat-Kabel, Paar blau | – |
+| **TF-Luna ①** Lichtschranke | Torlaibung, quer über die Einfahrt | Stecker 1,25 mm, 6-polig (Kabel liegt meist bei), Pin 5 + 6 frei | **J8** JST-XH 4 | **Cat-Kabel**, 2 Paare | 1–3 m |
+| **TF-Luna ②** Einparkhilfe | Regalpfosten Rückwand, ca. 50 cm hoch | wie ① | **J17** JST-XH 4 | **Cat-Kabel**, 2 Paare | 5–6 m |
+| **VL53L1X** Auto-Erkennung | Decke über dem Auto | Modul mit Stiftleiste 2,54 mm (VIN, GND, SDA, SCL) | **J11** JST-XH 4 (I²C, 3,3 V) | **Cat-Kabel**, 2 Paare – **höchstens ca. 3 m** | 2–3 m |
+| **2 Reedkontakte** (Tor offen / Tor zu) | Laufschiene bzw. Torrahmen, Magnete am Torblatt | Kabelschwanz 2-adrig (Schliesser) | **J13** JST-XH 3: 1 = GND, 2 = offen, 3 = zu | **Cat-Kabel** (oder freie Paare im Motor-Kabel, siehe unten) | je nach Lage |
+| **LED-Streifen ② Tor** (WS2815, 90 LEDs) | Torlaibung Beifahrerseite | Einspeisekabel 4-adrig, meist JST-SM: +12 V, GND, DI, BI | **J18** Schraubklemme: 1 = +12 V, 2 = DATA, 3 = GND | **3 × 0,75 mm²** Litze (z. B. LiYY 3 × 0,75); BI am Streifen mit GND verbinden | 3–5 m (über 5 m Datenverstärker) |
+| AUX-Relais (optional) | frei | je nach Verbraucher | J7 Schraubklemme: NO / COM / NC, max. 30 V DC / 1 A | 2 × 0,5 mm² | – |
+
+**Welches Cat-Kabel:** Cat-5e/6-**Patchkabel** U/UTP mit Litzenadern (AWG 26/27), Stecker abschneiden.
+- Litze lässt sich in JST-XH crimpen (AWG 22–28). Verlegekabel mit Massivleitern bricht im Crimpkontakt.
+- Ø bis ca. 6 mm passt in die M12-Kabelverschraubung (Klemmbereich meist 3–6,5 mm). Cat-7-Verlegekabel (7–8 mm) ist zu dick.
+- Ein Schirm ist nicht nötig. 12 V und LED-Strom nicht übers Cat-Kabel führen, die Adern sind für mehrere Ampere zu dünn.
+- In den Schraubklemmen J4 und J6 Aderendhülsen 0,25 mm² verwenden.
+
+**Adernbelegung Cat-Kabel** (Farben nach T568B). Jedes Signal ist mit GND oder der Versorgung verdrillt, bei I²C nie SDA mit SCL im selben Paar:
+
+| Paar | TF-Luna ① / ② → J8 / J17 | VL53L1X → J11 | Motor → J4 / J6 | Reedkontakte → J13 |
+|---|---|---|---|---|
+| orange | orange: Luna-TX (Sensor Pin 3) → Pin 4 · weiss-orange: GND (Sensor Pin 4) → Pin 2 | orange: SDA → Pin 3 · weiss-orange: GND → Pin 2 | orange / weiss-orange: Klemme 1 / 2 → J4 | orange: Tor offen → Pin 2 · weiss-orange: GND → Pin 1 (an beide Kontakte) |
+| grün | grün: Luna-RX (Sensor Pin 2) ← Pin 3 · weiss-grün: 5 V (Sensor Pin 1) ← Pin 1 | grün: SCL → Pin 4 · weiss-grün: 3,3 V → Pin 1 | grün: + (Klemme 6 oder 7, messen) → J6 Pin 1 · weiss-grün: − → J6 Pin 2 | grün: Tor zu → Pin 3 · weiss-grün: frei |
+| blau | frei | frei | Reserve (Klemme 4 + 5 → J5) | frei |
+| braun | frei | frei | Reserve | frei |
+
+**Hinweise**
+- **Reedkontakte:** Ein Kabel bis zur Laufschiene, dort in einer kleinen Abzweigdose (z. B. WAGO 221) auf beide Kontakte verteilen. Sitzen die Kontakte in Motornähe, können sie stattdessen die freien Paare blau und braun im Motor-Kabel nutzen. Das spart ein Kabel.
+- **VL53L1X:** Er hängt am gemeinsamen I²C-Bus mit Port-Expander (Taster, Reed), Touch, SHT40 und BH1750. Ein zu langes Kabel kann den ganzen Bus stören. Bei 100 kHz sind bis ca. 3 m unkritisch. Für mehr braucht es einen I²C-Extender (z. B. PCA9615, differenziell über Cat-Kabel). Ohne VL53L1X fehlt „Auto in Garage“, die Einparkhilfe läuft über TF-Luna ②.
+- **TF-Luna ②:** UART mit 115200 Baud über 6 m ist unkritisch. Der Spannungsabfall bei max. ca. 150 mA liegt bei rund 0,25 V; der TF-Luna arbeitet ab 3,7 V.
+- **LED-Streifen Tor:** DATA bis ca. 5 m ohne Verstärker. Strom max. 2 A (PTC F3). Fest in der Torlaibung montiert, nicht am beweglichen Torblatt, darum ist kein Spiralkabel nötig.
+- **12 V:** Bei 4,5 A und 3 m mit 0,75 mm² fallen ca. 0,6 V ab, das ist noch in Ordnung.
+
+> [!IMPORTANT]
+> **Kabeldurchführungen:** Das Gehäuse hat oben 4 × M12. Nach dieser Liste kommen 6–7 Kabel heraus (12 V, Motor, TF-Luna ①, TF-Luna ②, LED Tor, VL53L1X, Reed). Ein Kabel lässt sich sparen, wenn die Reedkontakte über das Motor-Kabel laufen. Für den Rest braucht das Gehäuse mehr oder grössere Durchführungen (z. B. mit Mehrfach-Dichteinsatz). **Noch offen.**
 
 ## 🔧 Hardware – alle Teile einzeln
 
@@ -20781,8 +20824,10 @@ Quelle: [`firmware/garage-web.js`](firmware/garage-web.js) – wird per `js_incl
 | Gewindeeinsätze M3 + Schrauben M3 / M2 | 8 Einsätze, 8 × M3, 4 × M2 | Platine (4), Frontteil (4, Senkkopf), Schalterplatte (M2) | – |
 | Flachbandkabel 14-polig + 2 IDC-Buchsen 2 × 7 | 1 | Display ↔ Hauptplatine | J19 |
 | Kabel JST-XH 7 ↔ JST-PH 7, ca. 15 cm (selbst crimpen) | 1 | Tasterplatine ↔ Hauptplatine | J15 ↔ J1 (Tasterplatine) |
-| Netzwerkkabel oder geschirmtes Kabel, 5–6 m | 1 | TF-Luna ② an der Rückwand | J17 |
-| Litze 2-adrig 0,75 mm² | nach Bedarf | 12 V, Chamberlain Klemme 1 + 2 und 6 + 7 | J1, J4, J6 |
+| **Cat-5e/6-Patchkabel U/UTP** mit Litzenadern (AWG 26/27), Ø ≤ 6 mm, Stecker abschneiden | ca. 20 m gesamt (z. B. 2 × 10 m) | TF-Luna ① + ②, VL53L1X, Motor (Klemme 1 + 2, 6 + 7), Reedkontakte – siehe [Kabelanschlüsse](#-kabelanschlüsse) | J8, J17, J11, J4, J6, J13 |
+| Litze 2-adrig 0,75 mm² (z. B. LiYY 2 × 0,75) | 2–3 m | 12 V vom Netzteil | J1 |
+| Litze 3-adrig 0,75 mm² (z. B. LiYY 3 × 0,75) | 3–5 m | LED-Streifen am Tor | J18 |
+| Aderendhülsen 0,25 mm² und 0,75 mm² | nach Bedarf | Cat-Adern bzw. Litze in den Schraubklemmen | J1, J4, J6, J18 |
 | 3D-Druckteile | 6 Teile | Gehäuse, siehe [`gehaeuse/`](gehaeuse/) | – |
 
 > [!NOTE]
