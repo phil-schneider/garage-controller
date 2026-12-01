@@ -1,12 +1,12 @@
 // =====================================================================
 //  Garage-Controller v1.1 – Gehäuse (parametrisch, OpenSCAD)
 //  Hochformat, Front mit 4"-Display, 4 beleuchteten MX-Tastern,
-//  LED-Rahmen in einer Nut, Kabel oben (4 × M12-Kabelverschraubung),
+//  LED-Rahmen in einer Nut, Kabel oben (4 × M12) und unten (1 × M12, Lichtschranke),
 //  externe WLAN-Antenne (RP-SMA-Einbaubuchse) auf der linken Seitenwand oben.
 //
 //  Teile (PART unten wählen oder per Kommandozeile -D 'PART="front"'):
 //    front      Frontteil (Display, Taster-Führungen, LED-Nut)  – mit der Front nach unten drucken
-//    tray       Unterteil / Wandteil (Platine, Kabel oben, Lüftung + USB unten, Antennenbuchse links)
+//    tray       Unterteil / Wandteil (Platine, Kabel oben, Lüftung + USB + Lichtschranke unten, Antennenbuchse links)
 //    diffusor   LED-Abdeckung für die Nut – transparent/milchig drucken (PETG natur)
 //    platte     Schalterplatte für 4 × MX-Schalter (1,5 mm)
 //    kappen     4 Tastenkappen 26 × 14 mm mit Symbolen – transluzent drucken
@@ -78,6 +78,15 @@ USB_Y    = 16;    // USB-C (J2) bei y = 16 auf der Platine
 GLAND_D  = 12.5;                 // M12 × 1,5 Kabelverschraubung
 GLAND_X  = [-33, -11, 11, 33];
 GLAND_Z  = 12;                   // Höhe ab Rückseite
+// Verschraubung unten (TF-Luna 1 / Lichtschranke). Die Platine sitzt direkt an der Unterkante,
+// darum keine Gegenmutter innen: die M12-Verschraubung wird von aussen in einen Sockel
+// eingedreht (Kernloch, Gewinde mit M12×1,5-Gewindebohrer nachschneiden oder direkt eindrehen).
+// Lage: rechts neben dem Befestigungsloch H3, innen darunter nur flache SMD-Teile (D1, F1).
+GLAND_B_X    = 9.5;    // Mitte ab Gehäusemitte (u)
+GLAND_B_Z    = 15;     // Höhe ab Rückseite: Kabel läuft innen knapp über den flachen Bauteilen
+GLAND_B_CORE = 10.5;   // Kernloch M12 × 1,5
+GLAND_B_BOSS = 6;      // Sockel aussen: 2,5 mm Wand + 6 mm = 8,5 mm Gewinde, nichts ragt nach innen
+GLAND_B_D    = 18;     // Sockel-Durchmesser
 INSERT_D = 4.0;  INSERT_L = 5.7; // M3-Gewindeeinsatz
 SIDE_SCREW_Y = [40, 130];
 
@@ -192,10 +201,17 @@ module tray() {
             linear_extrude(FLOOR) rrH(W, H, R);
             linear_extrude(DB) ring(W, H, R, W - 2*WALL, H - 2*WALL, R - WALL);
             for (p = PCB_HOLES) translate(concat(pcb_uv(p), [0])) cylinder(d = 7, h = FLOOR + STANDOFF);
+            // Sockel für die Verschraubung unten (bis zur Rückseite verlängert: druckt ohne Stützen)
+            hull() {
+                translate([GLAND_B_X, 0.01, GLAND_B_Z]) rotate([90, 0, 0]) cylinder(d = GLAND_B_D, h = GLAND_B_BOSS);
+                translate([GLAND_B_X - GLAND_B_D/2, -GLAND_B_BOSS, 0]) cube([GLAND_B_D, GLAND_B_BOSS + 0.01, 1]);
+            }
         }
         for (p = PCB_HOLES) translate(concat(pcb_uv(p), [FLOOR + STANDOFF - INSERT_L])) cylinder(d = INSERT_D, h = INSERT_L + 1);
         // Kabelverschraubungen oben
         for (x = GLAND_X) translate([x, H - WALL - 1, GLAND_Z]) rotate([-90, 0, 0]) cylinder(d = GLAND_D, h = WALL + 2);
+        // Verschraubung unten: Kernloch durch Sockel und Wand
+        translate([GLAND_B_X, -GLAND_B_BOSS - 1, GLAND_B_Z]) rotate([-90, 0, 0]) cylinder(d = GLAND_B_CORE, h = GLAND_B_BOSS + WALL + 2);
         // USB-C unten (Service)
         usb_z = FLOOR + STANDOFF + PCB_T + 1.6;
         translate([PCB_U0 + USB_Y, -1, usb_z]) rotate([-90, 0, 0]) linear_extrude(WALL + 2)
@@ -206,8 +222,8 @@ module tray() {
             if (ANT_FLAT > 0) translate([-ANT_HOLE/2, -ANT_FLAT/2]) square([ANT_HOLE, ANT_FLAT]);
         }
         translate([-W/2 - 0.01, ANT_Y, ANT_Z]) rotate([0, 90, 0]) cylinder(d = ANT_PAD, h = 0.4);
-        // Lüftungsschlitze unten (links beim SHT40, rechts allgemein)
-        for (x = [for (a = [-43 : 4 : -31]) a, for (b = [2 : 4 : 40]) b]) translate([x - 1, -1, 6]) cube([2, WALL + 2, 13]);
+        // Lüftungsschlitze unten (links beim SHT40, Mitte und rechts allgemein; Platz für USB-C und Verschraubung)
+        for (x = [for (a = [-43 : 4 : -31]) a, for (m = [-13 : 4 : -5]) m, for (b = [22 : 4 : 40]) b]) translate([x - 1, -1, 6]) cube([2, WALL + 2, 13]);
         // Schlüssellöcher für die Wandmontage
         for (y = [30, 150]) translate([0, y, 0]) keyhole();
         // Seitenschrauben M3 (Senkkopf) in die Gewindeeinsätze des Frontteils
@@ -282,6 +298,11 @@ module assembly() {
     // Frontteil: Front nach vorne (−z), Unterteil dahinter
     color("#3a3d42") translate([0, 0, D]) mirror([0, 0, 1]) front();
     color("#2f3236") tray();
+    // Kabelverschraubungen (Vorschau): 4 oben, 1 unten
+    color("#1c1d1f") {
+        for (x = GLAND_X) translate([x, H, GLAND_Z]) rotate([-90, 0, 0]) { cylinder(d = 15, h = 5, $fn = 6); cylinder(d1 = 13, d2 = 10, h = 14); }
+        translate([GLAND_B_X, -GLAND_B_BOSS, GLAND_B_Z]) rotate([90, 0, 0]) { cylinder(d = 15, h = 5, $fn = 6); cylinder(d1 = 13, d2 = 10, h = 14); }
+    }
     color("#f2f2f2", 0.85) translate([0, 0, D - DIFF_T]) diffusor();
     // Display
     color("#0b0d10") translate([mod_c[0] - MOD_W/2, mod_c[1] - MOD_H/2, D - FRONT_T - MOD_T]) cube([MOD_W, MOD_H, MOD_T]);

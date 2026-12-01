@@ -16,6 +16,7 @@ Steuerung für den Chamberlain ML1000EV mit Laser-Lichtschranke, Auto-Erkennung,
 - Firmware: LVGL-Oberfläche (Ruhe / Einparkhilfe / Hindernis), Tasterbelegung Tor auf / Tor zu / Stopp / Licht mit Statusfarben.
 - **3D-Gehäuse** als druckbare Teile (OpenSCAD-Quelle + STL), siehe „Gehäuse – druckbare Teile“.
 - **Externe WLAN-Antenne:** ESP32-S3-WROOM-1U (U.FL) statt WROOM-1, Pigtail auf RP-SMA-Buchse in der linken Gehäusewand, siehe „WLAN-Antenne“. Firmware 1.1.2 mit angepasster Sendeleistung.
+- **Firmware 1.1.3 / Gehäuse (01.12.2026):** VL53L1X entfällt, „Auto in Garage“ kommt vom TF-Luna 2 an der Rückwand. TF-Luna-Anschlüsse getauscht (J17 = Lichtschranke, J8 = Rückwand). Gehäuse mit fünfter Kabelverschraubung unten für die Lichtschranke. Siehe README „Kabelanschlüsse“.
 
 ## Ordner
 
@@ -42,10 +43,10 @@ Steuerung für den Chamberlain ML1000EV mit Laser-Lichtschranke, Auto-Erkennung,
 | J5 | Tor Stopp | Relais-Öffner → Chamberlain Klemme **4 + 5** (nur wenn Test erfolgreich, sonst frei lassen) |
 | J6 | Blinklicht-Eingang | Chamberlain Klemme **6 + 7**, 10–30 V, über Optokoppler (Spannung vorher messen) |
 | J7 | AUX-Relais | 1 = NO, 2 = COM, 3 = NC – **max. 30 V DC / 1 A, kein 230 V!** |
-| J8 | TF-Luna 1 (Lichtschranke quer) | 1 = 5 V, 2 = GND, 3 = ESP-TX → Luna-RX, 4 = ESP-RX ← Luna-TX |
-| J17 | TF-Luna 2 (Rückwand, Parkposition) | wie J8 |
+| J8 | TF-Luna 2 (Rückwand, Parkposition + Auto-Erkennung) – ab FW 1.1.3, Aufdruck „TF-LUNA“ | 1 = 5 V, 2 = GND, 3 = ESP-TX → Luna-RX, 4 = ESP-RX ← Luna-TX |
+| J17 | TF-Luna 1 (Lichtschranke quer) – ab FW 1.1.3, Aufdruck „TF-LUNA 2“, Kabel von unten | wie J8 |
 | J9 | LD2410C Radar | 1 = 5 V, 2 = GND, 3 = ESP-TX, 4 = ESP-RX, 5 = OUT |
-| J10 / J11 / J12 | I²C: frei / VL53L1X / SHT40+BH1750 | 1 = 3,3 V, 2 = GND, 3 = SDA, 4 = SCL |
+| J10 / J11 / J12 | I²C: frei / frei (VL53L1X entfällt) / SHT40+BH1750 | 1 = 3,3 V, 2 = GND, 3 = SDA, 4 = SCL |
 | J13 | Reedkontakte | 1 = GND, 2 = Tor offen, 3 = Tor zu |
 | J14 | Reserve-Eingang (Aufdruck „WASSER“) | 1 = GND, 2 = Signal – Kontakt gegen GND, 10k Pull-up. **Kein Sensor vorgesehen**, in der Firmware als auskommentiertes Beispiel |
 | J15 | 4 Taster + RGB (JST-XH 7) | 1 = GND, 2–5 = Taste 1–4 (Tor auf / Tor zu / Stopp / Licht), 6 = +5 V, 7 = LED-DATA → DIN der 1. Taster-LED |
@@ -63,7 +64,7 @@ TF-Luna-Pinbelegung am Sensor: 1 = 5 V, 2 = RX, 3 = TX, 4 = GND (Pin 5 offen las
 
 | GPIO | Funktion | GPIO | Funktion |
 |---|---|---|---|
-| 1 / 2 | TF-Luna 1 RX / TX | 17 / 18 | TF-Luna 2 TX / RX |
+| 1 / 2 | TF-Luna 2 RX / TX (J8, Rückwand) | 17 / 18 | TF-Luna 1 TX / RX (J17, Lichtschranke) |
 | 43 / 44 | LD2410 TX / RX | 7 | Display RESET |
 | 8 / 9 | I²C SDA / SCL | 4 / 5 / 6 | Relais Impuls / Stopp / AUX |
 | 10 / 11 / 12 | Display CS / MOSI / SCK | 40 | Display DC |
@@ -168,7 +169,7 @@ Beide Modelle zeigen das Gehäuse im Hochformat mit 4"-Display, 4 rechteckigen T
 
 - Hochformat, ca. **96 × 172 × 42 mm** (v1.1, siehe unten; der erste Entwurf mit 158 mm reicht für das 4"-Modul mit 108 mm Leiterplatte plus zwei Tastenreihen nicht), Druck über Druckservice.
 - **Antenne links oben:** RP-SMA-Einbaubuchse für die externe WLAN-Antenne (Knickgelenk nach oben).
-- **Kabel oben** über 4 Kabelverschraubungen (12 V + Motor, TF-Luna, Lichtschranke, LED Torposition), jeweils mit Tropfschlaufe.
+- **Kabel oben** über 4 Kabelverschraubungen M12 (von links: TF-Luna 2, 12 V, Motor + Reed, LED Tor), jeweils mit Tropfschlaufe. **Unten** eine fünfte M12 für die Lichtschranke (TF-Luna 1), in einen Sockel eingedreht, weil die Platine innen direkt an der Unterkante sitzt.
 - **Unten:** Lüftungsschlitze (Temperatur/Feuchte-Sensor dort platzieren, weg von ESP und Spannungswandler) und USB-C für Service.
 - **Front:** umlaufendes LED-Band unter milchiger Abdeckung in einer 10-mm-Nut (ca. 30 LEDs bei 60 LED/m), Display oben, 4 rechteckige Taster darunter (2 × 2), Lichtsensor-Fenster mittig zwischen den Tasten (neben dem Display ist kein Platz).
 
@@ -203,7 +204,7 @@ Quelle: `gehaeuse/garage-gehaeuse.scad` (OpenSCAD, alle Masse oben als Parameter
 | Teil | Datei | Material / Druck |
 |---|---|---|
 | Frontteil (Display-Fenster, Tastenführungen, LED-Nut, Steckrand) | `gehaeuse-front.stl` | PETG/ASA dunkel, Front nach unten |
-| Unterteil (Wandteil mit Platine, 4 × M12 oben, Lüftung + USB-C unten, RP-SMA-Bohrung links oben, 2 Schlüssellöcher) | `gehaeuse-tray.stl` | PETG/ASA, Rückseite nach unten |
+| Unterteil (Wandteil mit Platine, 4 × M12 oben, 1 × M12 unten im Sockel, Lüftung + USB-C unten, RP-SMA-Bohrung links oben, 2 Schlüssellöcher) | `gehaeuse-tray.stl` | PETG/ASA, Rückseite nach unten |
 | LED-Abdeckung für die Nut | `gehaeuse-diffusor.stl` | PETG natur/milchig, 2 mm |
 | Schalterplatte für 4 × MX (1,5 mm) | `gehaeuse-platte.stl` | PETG |
 | 4 Tastenkappen 26 × 14 mm mit Symbolen | `gehaeuse-kappen.stl` | transluzent (PETG natur oder Resin), Oberseite nach unten |
@@ -217,7 +218,7 @@ Quelle: `gehaeuse/garage-gehaeuse.scad` (OpenSCAD, alle Masse oben als Parameter
 - WLAN-Antenne: RP-SMA-Buchse des Pigtails in die Bohrung links oben, Pigtail auf U1 stecken (siehe „WLAN-Antenne“).
 - Lichtfenster (3 mm) mittig zwischen den Tasten. Das BH1750-Modul sitzt direkt dahinter zwischen den Schaltern. SHT40 unten links bei den Lüftungsschlitzen, Radar LD2410C im freien Raum über der Platine mit Blick nach vorne (Kunststoff stört das Radar nicht).
 
-**Vor dem Druck nachmessen** und in der `.scad` anpassen: Display-Modul (`MOD_W`, `MOD_H`, `ACT_*`, `ACT_TOP`), MX-Schalter (`STEM_TOP`, Plattenausschnitt 14,0 mm), Kabelverschraubung (`GLAND_D`), Antennenbuchse (`ANT_HOLE`, bei Buchsen mit Abflachung zusätzlich `ANT_FLAT`). Am besten zuerst nur Schalterplatte und eine Kappe als Test drucken.
+**Vor dem Druck nachmessen** und in der `.scad` anpassen: Display-Modul (`MOD_W`, `MOD_H`, `ACT_*`, `ACT_TOP`), MX-Schalter (`STEM_TOP`, Plattenausschnitt 14,0 mm), Kabelverschraubung (`GLAND_D`, unten `GLAND_B_CORE` = Kernloch für M12 × 1,5), Antennenbuchse (`ANT_HOLE`, bei Buchsen mit Abflachung zusätzlich `ANT_FLAT`). Am besten zuerst nur Schalterplatte und eine Kappe als Test drucken.
 
 ### Tasterplatine (v1.1)
 
@@ -234,12 +235,11 @@ Quelle: `gehaeuse/garage-gehaeuse.scad` (OpenSCAD, alle Masse oben als Parameter
 
 ### Verkabelung vom Bedienteil
 
-- 12 V: 2-adrig (0,75 mm²) von der Dose mit Netzteil beim Motor an der Decke.
-- Motor Klemme 1 + 2: möglichst Kabelweg des bestehenden Tasters nutzen.
-- TF-Luna 2: am Regalpfosten an der Rückwand auf Stossstangenhöhe (ca. 50 cm), misst auf die Heckstossstange; Kabel ca. 5–6 m, Cat-Patchkabel.
-- TF-Luna 1 (Lichtschranke): in der Torlaibung, kurzer Kabelweg.
-- Radar, Temperatur/Feuchte, Licht: im Gehäuse.
-- **Alle externen Komponenten mit Steckern, Kabeltyp und Cat-Adernbelegung:** README, Abschnitt [Kabelanschlüsse](../README.md#-kabelanschlüsse).
+- 5 Kabel: oben 12 V (LiYY 2 × 0,75), Motor + Reed (ein Cat-Kabel), TF-Luna 2 (LiYY 4 × 0,25), LED Tor (LiYY 3 × 0,75), alle im selben Kabelkanal zur Decke; unten TF-Luna 1 (LiYY 4 × 0,25).
+- TF-Luna 2: am Regalpfosten an der Rückwand auf Stossstangenhöhe (ca. 50 cm), misst auf die Heckstossstange und erkennt damit auch, ob das Auto in der Garage steht; Kabel ca. 5–6 m.
+- TF-Luna 1 (Lichtschranke): unten in der Torlaibung, kurzer Kabelweg.
+- Radar, Temperatur/Feuchte, Licht: im Gehäuse. Kein I²C-Kabel ausserhalb des Gehäuses.
+- **Alle externen Komponenten mit Steckern, Kabeltyp und Adernbelegung:** README, Abschnitt [Kabelanschlüsse](../README.md#-kabelanschlüsse).
 
 ### Auswirkungen auf Platine und Firmware
 
@@ -248,19 +248,18 @@ Quelle: `gehaeuse/garage-gehaeuse.scad` (OpenSCAD, alle Masse oben als Parameter
 - ✅ v1.1: LVGL-Seiten Ruhe / Einparkhilfe / Hindernis, Tasterbeleuchtung je nach Zustand.
 - Offen: Ansicht „Tor fährt“ mit Prozentanzeige (braucht eine Zeitmessung der Torfahrt, der Antrieb liefert keine Position).
 - ✅ v1.1: Platine (110 × 80 mm) hochkant im Unterteil, Display und Taster im Frontteil. Passung am ersten Druck prüfen.
-- Blinklicht-Eingang J6 braucht ein zusätzliches Kabel vom Motor (Klemme 6 + 7) zum Bedienteil.
+- Blinklicht-Eingang J6 (Klemme 6 + 7) läuft im Cat-Kabel zum Motor mit.
 
 ## Stand der Prüfung (v1.1, 30.11.2026)
 
 - **Platine:** komplett geroutet (Freerouting). KiCad-DRC: 0 unverbundene Pads, 0 Abstands- oder Kurzschlussfehler. Übrig sind nur Hinweise zur Beschriftung (Bestückungsdruck über Kupfer oder Rand) und zu Footprint-Bibliotheken. Die Pinbelegung von ESP, PCA9555, J15, J16 und J19 wurde in der fertigen Platine gegen die Tabellen oben geprüft. Beim Wechsel auf das WROOM-1U wurde nur das Modul getauscht: alle 62 Pads liegen deckungsgleich wie beim WROOM-1, die Leiterbahnen sind unverändert, DRC danach wieder sauber.
-- **Firmware:** `esphome config` mit ESPHome 2026.11.1 ist fehlerfrei (zuletzt geprüft mit Version 1.1.2, `output_power` 17 dB). **Ein Kompilieren war in meiner Umgebung nicht möglich** (kein Zugriff auf die Espressif-Downloads). Bitte beim ersten Kompilieren in Home Assistant auf Fehler achten, besonders bei den LVGL-Lambdas.
+- **Firmware:** `esphome config` mit ESPHome 2026.11.1 ist fehlerfrei (zuletzt geprüft mit Version 1.1.3 am 01.12.2026). **Ein Kompilieren war in meiner Umgebung nicht möglich** (kein Zugriff auf die Espressif-Downloads). Bitte beim ersten Kompilieren in Home Assistant auf Fehler achten, besonders bei den LVGL-Lambdas.
 - **Gehäuse:** Die STL-Dateien wurden aus der `.scad` erzeugt. Die Masse von Display-Modul und MX-Schalter sind Annahmen, siehe „Vor dem Druck nachmessen“.
 
 ## Offene Punkte / bekannte Einschränkungen
 
 - Kein separater Schaltplan: Die Netzliste steht im Generator-Skript (`pcb/scripts/gen_board.py`) und in den Tabellen oben.
-- I²C läuft jetzt mit 100 kHz (lange Sensorkabel + Display-Flachbandkabel).
+- I²C läuft mit 100 kHz (Display-Flachbandkabel). Seit 1.1.3 verlässt kein I²C-Kabel mehr das Gehäuse.
 - Bestückungsdruck: einige Beschriftungen überlappen (nur Optik, die Funktion ist nicht betroffen).
 - LED-Datenleitung zum Tor: bei mehr als ca. 5 m einen Datenverstärker einsetzen. Der Streifen sitzt fest in der Torlaibung (kein Spiralkabel nötig), Kabel siehe README „Kabelanschlüsse“.
-- Kabeldurchführungen: Das Gehäuse hat 4 × M12, gebraucht werden 6–7 Kabel (siehe README „Kabelanschlüsse“).
 - Gehäuse: Entwurf siehe Abschnitt „Gehäuse und Bedienteil“.

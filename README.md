@@ -21,11 +21,11 @@ Laser-Lichtschranke, Einparkhilfe, Radar-Präsenz, Klimasensor, 4"-Touch-Display
 |---|---|
 | 🚪 **Torsteuerung** | Impuls-Relais an Klemme 1+2, Reedkontakte offen/zu, Fahrtrichtung über den Blinklicht-Ausgang – als `cover` in Home Assistant |
 | 🔴 **Laser-Lichtschranke** | TF-Luna (UART) quer im Tor, Auswertung alle 5 ms direkt auf dem ESP. Hindernis beim Schliessen → Tor fährt wieder auf |
-| 🅿️ **Einparkhilfe** | Zweiter TF-Luna an der Rückwand: grosse Abstandsanzeige auf dem Display und Farbbalken am LED-Streifen (grün → gelb → rot → STOPP) |
+| 🅿️ **Einparkhilfe** | Zweiter TF-Luna an der Rückwand: grosse Abstandsanzeige auf dem Display und Farbbalken am LED-Streifen (grün → gelb → rot → STOPP), erkennt auch, ob das Auto in der Garage steht |
 | 📟 **4"-Touch-Display** | ST7796S + FT6336U mit LVGL: Ruhe-, Einpark- und Hindernis-Ansicht, Helligkeit nach Umgebungslicht |
 | 🎛️ **4 beleuchtete Taster** | Tor auf · Tor zu · Stopp · Licht – RGB (SK6812 MINI-E), die jeweils sinnvolle Taste leuchtet hervor |
 | 🌈 **2 LED-Streifen** | WS2815 (12 V) um das Gehäuse und am Tor, mit Warnblinken vor dem Schliessen |
-| 👤 **Präsenz & Klima** | LD2410C-Radar (Licht automatisch), SHT40, BH1750, VL53L1X |
+| 👤 **Präsenz & Klima** | LD2410C-Radar (Licht automatisch), SHT40, BH1750 |
 | 🌐 **Eigene Webseite** | [Demo](https://phil-schneider.github.io/garage-controller/webseite/) · `http://garage-controller.local`: Menü Steuerung (wie das Display: Tor, Licht, Einpark- und Hindernisansicht fürs Handy im Auto), Einstellungen und Info mit Version, Build-Zeit, IP und Live-Log |
 | 📶 **Externe WLAN-Antenne** | ESP32-S3-WROOM-1U mit U.FL, Pigtail auf RP-SMA-Buchse in der Gehäusewand – guter Empfang auch neben Blechtor und Torschiene |
 | 📡 **Extras** | Bluetooth-Proxy für Home Assistant, potentialfreies AUX-Relais, Summer |
@@ -20761,45 +20761,39 @@ Quelle: [`firmware/garage-web.js`](firmware/garage-web.js) – wird per `js_incl
 
 ## 🔌 Kabelanschlüsse
 
-Alle Komponenten, die **ausserhalb des Gehäuses** sitzen und per Kabel angeschlossen werden. Im Gehäuse verbaut sind Display, Taster, Gehäuse-LED-Band, Radar LD2410C, SHT40 und BH1750. Die WLAN-Antenne wird direkt aufs Gehäuse geschraubt (RP-SMA) und braucht kein Kabel.
+Alle Komponenten, die **ausserhalb des Gehäuses** sitzen. Im Gehäuse verbaut sind Display, Taster, Gehäuse-LED-Band, Radar LD2410C, SHT40 und BH1750. Die WLAN-Antenne wird direkt aufs Gehäuse geschraubt (RP-SMA).
 
-| Komponente | Montageort | Anschluss an der Komponente | Anschluss Platine | Kabel (Empfehlung) | Länge ca. |
-|---|---|---|---|---|---|
-| **Netzteil 12 V**, ≥ 5 A | Steckdose beim Motor (Decke) | je nach Netzteil: Hohlstecker (mit Adapter auf Schraubklemmen) oder Schraubklemmen | **J1** Schraubklemme: 1 = +12 V, 2 = GND | **2 × 0,75 mm²** Litze (z. B. LiYY 2 × 0,75); ab ca. 4 m 2 × 1,5 mm² | 2–3 m |
-| **Chamberlain ML1000EV** – Impuls | Motorkopf, Klemme 1 + 2 | Schraubklemmen am Antrieb | **J4** Schraubklemme (Relais-Schliesser, Polung egal) | **Cat-Kabel „Motor“**, Paar orange | 2–3 m |
-| **Chamberlain** – Blinklicht-Ausgang (24 V DC) | Motorkopf, Klemme 6 + 7 | Schraubklemmen am Antrieb | **J6** Schraubklemme: 1 = +, 2 = − (Polung vorher messen) | gleiches Cat-Kabel, Paar grün | – |
-| **Chamberlain** – Stopp (nicht benötigt) | Motorkopf, Klemme 4 + 5 | Schraubklemmen am Antrieb | J5 (bleibt frei) | Reserve im gleichen Cat-Kabel, Paar blau | – |
-| **TF-Luna ①** Lichtschranke | Torlaibung, quer über die Einfahrt | Stecker 1,25 mm, 6-polig (Kabel liegt meist bei), Pin 5 + 6 frei | **J8** JST-XH 4 | **Cat-Kabel**, 2 Paare | 1–3 m |
-| **TF-Luna ②** Einparkhilfe | Regalpfosten Rückwand, ca. 50 cm hoch | wie ① | **J17** JST-XH 4 | **Cat-Kabel**, 2 Paare | 5–6 m |
-| **VL53L1X** Auto-Erkennung | Decke über dem Auto | Modul mit Stiftleiste 2,54 mm (VIN, GND, SDA, SCL) | **J11** JST-XH 4 (I²C, 3,3 V) | **Cat-Kabel**, 2 Paare – **höchstens ca. 3 m** | 2–3 m |
-| **2 Reedkontakte** (Tor offen / Tor zu) | Laufschiene bzw. Torrahmen, Magnete am Torblatt | Kabelschwanz 2-adrig (Schliesser) | **J13** JST-XH 3: 1 = GND, 2 = offen, 3 = zu | **Cat-Kabel** (oder freie Paare im Motor-Kabel, siehe unten) | je nach Lage |
-| **LED-Streifen ② Tor** (WS2815, 90 LEDs) | Torlaibung Beifahrerseite | Einspeisekabel 4-adrig, meist JST-SM: +12 V, GND, DI, BI | **J18** Schraubklemme: 1 = +12 V, 2 = DATA, 3 = GND | **3 × 0,75 mm²** Litze (z. B. LiYY 3 × 0,75); BI am Streifen mit GND verbinden | 3–5 m (über 5 m Datenverstärker) |
-| AUX-Relais (optional) | frei | je nach Verbraucher | J7 Schraubklemme: NO / COM / NC, max. 30 V DC / 1 A | 2 × 0,5 mm² | – |
+Es kommen genau **5 Kabel** aus dem Gehäuse: 4 oben, die alle im selben Kabelkanal zur Decke laufen, und 1 unten zur Lichtschranke. Jedes Kabel hat eine eigene M12-Kabelverschraubung. Kein I²C-Kabel verlässt das Gehäuse, ein I²C-Verstärker ist darum nicht nötig.
 
-**Welches Cat-Kabel:** Cat-5e/6-**Patchkabel** U/UTP mit Litzenadern (AWG 26/27), Stecker abschneiden.
-- Litze lässt sich in JST-XH crimpen (AWG 22–28). Verlegekabel mit Massivleitern bricht im Crimpkontakt.
-- Ø bis ca. 6 mm passt in die M12-Kabelverschraubung (Klemmbereich meist 3–6,5 mm). Cat-7-Verlegekabel (7–8 mm) ist zu dick.
-- Ein Schirm ist nicht nötig. 12 V und LED-Strom nicht übers Cat-Kabel führen, die Adern sind für mehrere Ampere zu dünn.
-- In den Schraubklemmen J4 und J6 Aderendhülsen 0,25 mm² verwenden.
+| Komponente | Montageort | Anschluss an der Komponente | Anschluss Platine | Kabel (Empfehlung) | Durchführung | Länge ca. |
+|---|---|---|---|---|---|---|
+| **TF-Luna ②** Einparkhilfe + Auto-Erkennung | Regalpfosten Rückwand, ca. 50 cm hoch | Stecker 1,25 mm, 6-polig (Kabel liegt meist bei), Pin 5 + 6 frei | **J8** JST-XH 4 (Aufdruck „TF-LUNA“) | **LiYY 4 × 0,25 mm²** | oben, 1. von links | 5–6 m |
+| **Netzteil 12 V**, ≥ 5 A | Steckdose beim Motor (Decke) | je nach Netzteil: Hohlstecker (mit Adapter auf Schraubklemmen) oder Schraubklemmen | **J1** Schraubklemme: 1 = +12 V, 2 = GND | **LiYY 2 × 0,75 mm²**; ab ca. 4 m 2 × 1,5 mm² | oben, 2. von links | 2–3 m |
+| **Chamberlain ML1000EV** – Impuls + Blinklicht, dazu **2 Reedkontakte** | Motorkopf (Klemme 1 + 2, 6 + 7), Reedkontakte an der Laufschiene | Schraubklemmen am Antrieb; Reedkontakte mit 2-adrigem Kabelschwanz | **J4**, **J6** (Schraubklemmen), **J13** JST-XH 3 | **ein Cat-Kabel** (Patchkabel, 7 von 8 Adern belegt) | oben, 3. von links | 2–3 m bis zum Motor |
+| **LED-Streifen ② Tor** (WS2815, 90 LEDs) | Torlaibung Beifahrerseite | Einspeisekabel 4-adrig, meist JST-SM: +12 V, GND, DI, BI | **J18** Schraubklemme: 1 = +12 V, 2 = DATA, 3 = GND | **LiYY 3 × 0,75 mm²**; BI am Streifen mit GND verbinden | oben, 4. von links | 3–5 m (über 5 m Datenverstärker) |
+| **TF-Luna ①** Lichtschranke | Torlaibung unten, quer über die Einfahrt | wie TF-Luna ② | **J17** JST-XH 4 (Aufdruck „TF-LUNA 2“) | **LiYY 4 × 0,25 mm²** | **unten** | 1–2 m |
+| AUX-Relais (optional, frei) | – | je nach Verbraucher | J7 Schraubklemme: NO / COM / NC, max. 30 V DC / 1 A | – | – | – |
 
-**Adernbelegung Cat-Kabel** (Farben nach T568B). Jedes Signal ist mit GND oder der Versorgung verdrillt, bei I²C nie SDA mit SCL im selben Paar:
+> [!NOTE]
+> **TF-Luna-Anschlüsse ab Firmware 1.1.3 getauscht:** Die Lichtschranke hängt an **J17**, das sitzt an der Unterkante direkt neben der Verschraubung unten. Der Laser an der Rückwand hängt an **J8**. Der Aufdruck auf der Platine ist noch der alte. So bleiben beide Kabel im Gehäuse kurz.
 
-| Paar | TF-Luna ① / ② → J8 / J17 | VL53L1X → J11 | Motor → J4 / J6 | Reedkontakte → J13 |
-|---|---|---|---|---|
-| orange | orange: Luna-TX (Sensor Pin 3) → Pin 4 · weiss-orange: GND (Sensor Pin 4) → Pin 2 | orange: SDA → Pin 3 · weiss-orange: GND → Pin 2 | orange / weiss-orange: Klemme 1 / 2 → J4 | orange: Tor offen → Pin 2 · weiss-orange: GND → Pin 1 (an beide Kontakte) |
-| grün | grün: Luna-RX (Sensor Pin 2) ← Pin 3 · weiss-grün: 5 V (Sensor Pin 1) ← Pin 1 | grün: SCL → Pin 4 · weiss-grün: 3,3 V → Pin 1 | grün: + (Klemme 6 oder 7, messen) → J6 Pin 1 · weiss-grün: − → J6 Pin 2 | grün: Tor zu → Pin 3 · weiss-grün: frei |
-| blau | frei | frei | Reserve (Klemme 4 + 5 → J5) | frei |
-| braun | frei | frei | Reserve | frei |
+**Adernbelegung**
+
+| Kabel | Ader → Anschluss |
+|---|---|
+| TF-Luna ① / ② (LiYY 4 × 0,25, Farben nach DIN 47100) | braun: 5 V (Sensor Pin 1) ← Pin 1 · weiss: GND (Sensor Pin 4) → Pin 2 · gelb: Luna-RX (Sensor Pin 2) ← Pin 3 · grün: Luna-TX (Sensor Pin 3) → Pin 4 |
+| 12 V (LiYY 2 × 0,75) | braun: +12 V → J1 Pin 1 · weiss: GND → J1 Pin 2 |
+| LED-Streifen Tor (LiYY 3 × 0,75) | braun: +12 V → J18 Pin 1 · grün: DATA → J18 Pin 2 · weiss: GND → J18 Pin 3 |
+| Motor + Reed (Cat, Farben nach T568B) | orange / weiss-orange: Klemme 1 / 2 → J4 · grün: + (Klemme 6 oder 7, vorher messen) → J6 Pin 1 · weiss-grün: − → J6 Pin 2 · blau: Tor offen → J13 Pin 2 · braun: Tor zu → J13 Pin 3 · weiss-blau: GND → J13 Pin 1 (an beide Kontakte) · weiss-braun: frei |
 
 **Hinweise**
-- **Reedkontakte:** Ein Kabel bis zur Laufschiene, dort in einer kleinen Abzweigdose (z. B. WAGO 221) auf beide Kontakte verteilen. Sitzen die Kontakte in Motornähe, können sie stattdessen die freien Paare blau und braun im Motor-Kabel nutzen. Das spart ein Kabel.
-- **VL53L1X:** Er hängt am gemeinsamen I²C-Bus mit Port-Expander (Taster, Reed), Touch, SHT40 und BH1750. Ein zu langes Kabel kann den ganzen Bus stören. Bei 100 kHz sind bis ca. 3 m unkritisch. Für mehr braucht es einen I²C-Extender (z. B. PCA9615, differenziell über Cat-Kabel). Ohne VL53L1X fehlt „Auto in Garage“, die Einparkhilfe läuft über TF-Luna ②.
-- **TF-Luna ②:** UART mit 115200 Baud über 6 m ist unkritisch. Der Spannungsabfall bei max. ca. 150 mA liegt bei rund 0,25 V; der TF-Luna arbeitet ab 3,7 V.
-- **LED-Streifen Tor:** DATA bis ca. 5 m ohne Verstärker. Strom max. 2 A (PTC F3). Fest in der Torlaibung montiert, nicht am beweglichen Torblatt, darum ist kein Spiralkabel nötig.
+- **Cat-Kabel:** Patchkabel U/UTP mit Litzenadern (AWG 26/27) nehmen und die Stecker abschneiden. Litze lässt sich in JST-XH crimpen, steifes Verlegekabel bricht dort. Ø bis ca. 6 mm passt in die M12-Verschraubung (Klemmbereich meist 3–6,5 mm). In den Schraubklemmen J4 und J6 Aderendhülsen 0,25 mm² verwenden.
+- **Reedkontakte:** Beim Motor das Cat-Kabel in einer kleinen Abzweigdose (z. B. WAGO 221) auf die Motorklemmen und die beiden Reedkontakte aufteilen. Die GND-Ader (weiss-blau) geht an beide Kontakte.
+- **TF-Luna ②:** UART mit 115200 Baud über 6 m ist unkritisch. Der Spannungsabfall bei max. ca. 150 mA liegt unter 0,2 V; der TF-Luna arbeitet ab 3,7 V. Der Sensor misst auch, ob ein Auto in der Garage steht (Einstellung „Auto erkannt unter“, Standard 300 cm).
+- **LED-Streifen Tor:** DATA bis ca. 5 m ohne Verstärker. Strom max. 2 A (PTC F3). Fest in der Torlaibung montiert, darum ist kein Spiralkabel nötig.
 - **12 V:** Bei 4,5 A und 3 m mit 0,75 mm² fallen ca. 0,6 V ab, das ist noch in Ordnung.
-
-> [!IMPORTANT]
-> **Kabeldurchführungen:** Das Gehäuse hat oben 4 × M12. Nach dieser Liste kommen 6–7 Kabel heraus (12 V, Motor, TF-Luna ①, TF-Luna ②, LED Tor, VL53L1X, Reed). Ein Kabel lässt sich sparen, wenn die Reedkontakte über das Motor-Kabel laufen. Für den Rest braucht das Gehäuse mehr oder grössere Durchführungen (z. B. mit Mehrfach-Dichteinsatz). **Noch offen.**
+- **Verschraubung unten:** Die Platine sitzt direkt an der Unterkante, darum hat sie innen keine Gegenmutter. Sie wird von aussen in einen Sockel am Unterteil eingedreht (Kernloch 10,5 mm, Gewinde mit einem M12 × 1,5-Gewindebohrer nachschneiden oder die Verschraubung vorsichtig direkt eindrehen). Die oberen vier werden wie gewohnt mit Gegenmutter montiert.
+- **Reihenfolge oben** (von vorne gesehen, links nach rechts): TF-Luna ②, 12 V, Motor + Reed, LED Tor. Sie folgt der Lage der Stecker auf der Platine (J8 links, Schraubklemmen rechts).
 
 ## 🔧 Hardware – alle Teile einzeln
 
@@ -20807,9 +20801,8 @@ Alle Komponenten, die **ausserhalb des Gehäuses** sitzen und per Kabel angeschl
 
 | Teil | Menge | Wofür | Anschluss |
 |---|---:|---|---|
-| **Benewake TF-Luna** (Laser-Abstand, UART) | 2 | ① quer im Tor als Lichtschranke · ② an der Rückwand: Abstand Auto ↔ Wand (Einparkhilfe) | J8, J17 |
+| **Benewake TF-Luna** (Laser-Abstand, UART) | 2 | ① quer im Tor als Lichtschranke · ② an der Rückwand: Abstand Auto ↔ Wand (Einparkhilfe) und Auto-Erkennung | ① J17, ② J8 |
 | **HLK-LD2410C** (24-GHz-Radar) | 1 | Präsenz: Licht automatisch, Display wecken, Einparken erkennen | J9 |
-| **VL53L1X**-Modul (ToF-Abstand) | 1 | an der Decke: Auto in der Garage, Ersatz-Einparkhilfe ohne TF-Luna ② | J11 (I²C) |
 | **SHT40**-Modul | 1 | Temperatur und Luftfeuchte (im Gehäuse unten bei der Lüftung) | J12 (I²C) |
 | **BH1750**-Modul | 1 | Umgebungslicht → Helligkeit von Display und Tastern | J12 (I²C, gleicher Bus) |
 | **Reedkontakt** (Schliesser) mit Magnet | 2 | Tor ganz offen / Tor geschlossen | J13 |
@@ -20820,18 +20813,20 @@ Alle Komponenten, die **ausserhalb des Gehäuses** sitzen und per Kabel angeschl
 | **Netzteil 12 V**, mindestens 5 A | 1 | Versorgung von Controller und LED-Streifen | J1 |
 | **Pigtail U.FL (IPEX MHF I) → RP-SMA-Einbaubuchse**, ca. 15 cm, Kabel 1,13 mm | 1 | vom ESP-Modul zur Antennenbuchse in der linken Gehäusewand (Bohrung 6,5 mm) | U1 (U.FL) |
 | **WLAN-Antenne 2,4 GHz, RP-SMA-Stecker**, 2–3 dBi, mit Knickgelenk | 1 | externe Antenne, muss wie der Pigtail RP-SMA sein | Pigtail |
-| Kabelverschraubung M12 | 4 | Kabeleinführung oben am Gehäuse | – |
+| Kabelverschraubung M12 × 1,5 (Klemmbereich ca. 3–6,5 mm) | 5 | 4 oben (mit Gegenmutter), 1 unten (in den Sockel eingedreht) | – |
 | Gewindeeinsätze M3 + Schrauben M3 / M2 | 8 Einsätze, 8 × M3, 4 × M2 | Platine (4), Frontteil (4, Senkkopf), Schalterplatte (M2) | – |
 | Flachbandkabel 14-polig + 2 IDC-Buchsen 2 × 7 | 1 | Display ↔ Hauptplatine | J19 |
 | Kabel JST-XH 7 ↔ JST-PH 7, ca. 15 cm (selbst crimpen) | 1 | Tasterplatine ↔ Hauptplatine | J15 ↔ J1 (Tasterplatine) |
-| **Cat-5e/6-Patchkabel U/UTP** mit Litzenadern (AWG 26/27), Ø ≤ 6 mm, Stecker abschneiden | ca. 20 m gesamt (z. B. 2 × 10 m) | TF-Luna ① + ②, VL53L1X, Motor (Klemme 1 + 2, 6 + 7), Reedkontakte – siehe [Kabelanschlüsse](#-kabelanschlüsse) | J8, J17, J11, J4, J6, J13 |
+| **Cat-5e/6-Patchkabel U/UTP** mit Litzenadern (AWG 26/27), Ø ≤ 6 mm, Stecker abschneiden | 1 (Länge bis zum Motor + Reserve) | Motor (Klemme 1 + 2, 6 + 7) und Reedkontakte – siehe [Kabelanschlüsse](#-kabelanschlüsse) | J4, J6, J13 |
+| Steuerleitung **LiYY 4 × 0,25 mm²** | ca. 8–9 m | TF-Luna ② (5–6 m) und TF-Luna ① (1–2 m) | J8, J17 |
+| Abzweigdose + WAGO 221 | 1 | beim Motor: Cat-Kabel auf Motorklemmen und Reedkontakte aufteilen | – |
 | Litze 2-adrig 0,75 mm² (z. B. LiYY 2 × 0,75) | 2–3 m | 12 V vom Netzteil | J1 |
 | Litze 3-adrig 0,75 mm² (z. B. LiYY 3 × 0,75) | 3–5 m | LED-Streifen am Tor | J18 |
 | Aderendhülsen 0,25 mm² und 0,75 mm² | nach Bedarf | Cat-Adern bzw. Litze in den Schraubklemmen | J1, J4, J6, J18 |
 | 3D-Druckteile | 6 Teile | Gehäuse, siehe [`gehaeuse/`](gehaeuse/) | – |
 
 > [!NOTE]
-> **Kein Wassersensor vorgesehen.** J14 (Aufdruck „WASSER“) ist ein freier Reserve-Eingang für einen Kontakt gegen GND, J10 ein freier I²C-Anschluss. Beide Stecker können unbestückt bleiben. Ein Beispiel für J14 steht auskommentiert in der Firmware.
+> **Kein Wassersensor und kein VL53L1X vorgesehen.** J14 (Aufdruck „WASSER“) ist ein freier Reserve-Eingang für einen Kontakt gegen GND, J10 und J11 (Aufdruck „I2C OLED“ / „I2C VL53L1X“) sind freie I²C-Anschlüsse. Diese Stecker können unbestückt bleiben. Ein Beispiel für J14 steht auskommentiert in der Firmware.
 
 ### Hauptplatine (110 × 80 mm)
 
@@ -20892,12 +20887,12 @@ Alle LCSC-Nummern am 01.12.2026 bei JLCPCB live geprüft (lieferbar). Die Drehun
 | LED1 GEHÄUSE 12V/DATA/GND | J3 | 1 |  |
 | LED2 TOR 12V/DATA/GND | J18 | 1 |  |
 | Summer passiv 5V | BZ1 | 1 | passiver (magnetischer) Summer, 12 mm |
-| TF-LUNA | J8 | 1 |  |
+| TF-LUNA | J8 | 1 | ab FW 1.1.3: TF-Luna ② Rückwand (Einparkhilfe) |
 | LD2410C | J9 | 1 |  |
 | TASTER + RGB | J15 | 1 |  |
 | I2C OLED | J10 | 1 | freier I2C-Anschluss (Aufdruck noch von v1.0) – Stecker optional |
-| TF-LUNA 2 | J17 | 1 |  |
-| I2C VL53L1X | J11 | 1 |  |
+| TF-LUNA 2 | J17 | 1 | ab FW 1.1.3: TF-Luna ① Lichtschranke (Kabel von unten) |
+| I2C VL53L1X | J11 | 1 | freier I2C-Anschluss (VL53L1X entfällt) – Stecker optional |
 | I2C SHT40/BH1750 | J12 | 1 |  |
 | REED | J13 | 1 |  |
 | WASSER | J14 | 1 | Reserve-Eingang (Kontakt gegen GND), kein Sensor vorgesehen – Stecker optional |
