@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Erzeugt alle Druckdateien aus garage-gehaeuse.scad:
+#   gehaeuse-*.stl                 einzelne Teile in Druckorientierung
+#   garage-gehaeuse-P2S.3mf        Bambu-Studio-Projekt (5 Platten, Filamente zugeordnet)
+#   vorschau/platte-*.png          Plattenbilder (auch als Vorschau im 3MF)
+#
+# Voraussetzungen: OpenSCAD (2021.01 oder neuer), Python 3 mit numpy, trimesh, matplotlib
+#   pip install numpy trimesh matplotlib
+set -euo pipefail
+cd "$(dirname "$0")"
+
+PARTS="front tray diffusor platte kappen symbole klemme test testkappe testsymbol"
+for p in $PARTS; do
+  echo "STL: $p"
+  openscad -q -o "gehaeuse-$p.stl" -D "PART=\"$p\"" garage-gehaeuse.scad &
+done
+wait
+
+echo "Druckbarkeit prüfen"
+python3 tools/check_print.py $(for p in $PARTS; do echo "gehaeuse-$p.stl"; done)
+
+echo "Plattenbilder"
+mkdir -p vorschau
+python3 tools/plate_previews.py . vorschau
+
+echo "Bambu-Studio-Projekt"
+python3 tools/make_3mf.py . garage-gehaeuse-P2S.3mf vorschau

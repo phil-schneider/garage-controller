@@ -20730,7 +20730,7 @@ Quelle: [`firmware/garage-web.js`](firmware/garage-web.js) – wird per `js_incl
 ├── pcb/           Hauptplatine 110 × 80 mm: KiCad, Gerber-ZIP, JLCPCB-BOM/CPL, Stückliste, Vorschau
 │   └── scripts/   Generator, Autorouting (Freerouting) und Fertigungsdaten
 ├── tasten/        Tasterplatine 62 × 36 mm: 4 × MX + 4 × SK6812 MINI-E
-├── gehaeuse/      OpenSCAD-Quelle + 6 druckfertige STL-Dateien + Vorschaubilder
+├── gehaeuse/      OpenSCAD-Quelle, druckfertige STL-Dateien, Bambu-Studio-Projekt (P2S), Druckanleitung
 ├── 3d-modell/     Interaktive Simulation (HTML / three.js) + STL-Vorschau
 ├── docs/          Ausführliche Anleitung und Planungsnotizen
 └── archiv/v1.0/   Vorgängerversion (OLED statt Touch-Display)
@@ -20743,9 +20743,10 @@ Quelle: [`firmware/garage-web.js`](firmware/garage-web.js) – wird per `js_incl
 - Tasterplatine: `tasten/garage-tasten-v1.1-gerber.zip` – Bestückung **Bottom** mit `tasten/JLCPCB_BOM.csv` + `tasten/JLCPCB_CPL.csv`
 - Beide Platinen brauchen PCBA **Standard** (ESP32-Modul und SK6812MINI-E sind bei JLC „Standard Only“). LCSC-Nummern und Drehungen sind geprüft (01.12.2026). THT-Teile (Relais, Klemmen, JST, MX-Schalter) selbst löten – siehe `Stueckliste_komplett.csv`.
 
-**2. Gehäuse drucken**
-- STL-Dateien aus `gehaeuse/` (PETG/ASA; Diffusor und Tastenkappen transluzent).
-- Vorher Display-Modul, MX-Schalter und Kabelverschraubungen nachmessen und in der `.scad` anpassen – am besten zuerst Schalterplatte + eine Kappe testen.
+**2. Gehäuse drucken** – Anleitung: **[gehaeuse/DRUCKEN.md](gehaeuse/DRUCKEN.md)**
+- Bambu Lab (P2S, mit AMS): [`gehaeuse/garage-gehaeuse-P2S.3mf`](gehaeuse/garage-gehaeuse-P2S.3mf) in Bambu Studio öffnen – 5 Platten, Filamente zugeordnet, Tastenkappen mit eingelegten Symbolen.
+- Andere Drucker: STL-Dateien aus [`gehaeuse/`](gehaeuse/). PETG (Gehäuse) und PETG transluzent (Diffusor, Kappen), keine Stützen.
+- Zuerst das Testteil drucken (Platte 1): prüft MX-Schalter, Tastenführung, Gewindeeinsätze, Kabelverschraubung und Antennenbuchse. Display-Modul nachmessen.
 
 **3. Firmware flashen**
 - In Home Assistant → ESPHome → neues Gerät → Inhalt von `firmware/garage-controller.yaml` einfügen.
@@ -20823,7 +20824,7 @@ Es kommen genau **5 Kabel** aus dem Gehäuse: 4 oben, die alle im selben Kabelka
 | Litze 2-adrig 0,75 mm² (z. B. LiYY 2 × 0,75) | 2–3 m | 12 V vom Netzteil | J1 |
 | Litze 3-adrig 0,75 mm² (z. B. LiYY 3 × 0,75) | 3–5 m | LED-Streifen am Tor | J18 |
 | Aderendhülsen 0,25 mm² und 0,75 mm² | nach Bedarf | Cat-Adern bzw. Litze in den Schraubklemmen | J1, J4, J6, J18 |
-| 3D-Druckteile | 6 Teile | Gehäuse, siehe [`gehaeuse/`](gehaeuse/) | – |
+| 3D-Druckteile | 7 Teile (Klemmbügel 2 ×) + Testteil | Gehäuse, siehe [`gehaeuse/DRUCKEN.md`](gehaeuse/DRUCKEN.md) | – |
 
 > [!NOTE]
 > **Kein Wassersensor und kein VL53L1X vorgesehen.** J14 (Aufdruck „WASSER“) ist ein freier Reserve-Eingang für einen Kontakt gegen GND, J10 und J11 (Aufdruck „I2C OLED“ / „I2C VL53L1X“) sind freie I²C-Anschlüsse. Diese Stecker können unbestückt bleiben. Ein Beispiel für J14 steht auskommentiert in der Firmware.
@@ -20970,7 +20971,7 @@ bash pcb/scripts/build.sh                     # Hauptplatine generieren + routen
 bash tasten/build.sh                          # Tasterplatine
 (cd tasten && python3 ../pcb/scripts/make_outputs.py tasten_routed.kicad_pcb garage-tasten-v1.1-gerber.zip)
 
-openscad -o gehaeuse/gehaeuse-front.stl -D 'PART="front"' gehaeuse/garage-gehaeuse.scad   # analog: tray, diffusor, platte, kappen, klemme
+bash gehaeuse/build.sh                        # alle STL, Druckprüfung, Plattenbilder, Bambu-Studio-3MF
 ```
 
 Das Autorouting ist nicht deterministisch – bleibt eine Verbindung offen („Unverbunden: 1“), einfach erneut ausführen.
@@ -20980,7 +20981,7 @@ Das Autorouting ist nicht deterministisch – bleibt eine Verbindung offen („U
 - ✅ Hauptplatine: geroutet, KiCad-DRC 0 unverbundene Pads, 0 Abstandsfehler (nur Hinweise zu Beschriftung/Footprint-Bibliotheken)
 - ✅ Tasterplatine: geroutet, 0 unverbundene Pads (Hinweise nur zu den LED-Pads am Ausschnitt, beabsichtigt)
 - ✅ Firmware: `esphome config` (2026.11.1) fehlerfrei – **noch nicht kompiliert**, beim ersten Build auf LVGL-Fehler achten
-- ✅ Gehäuse: STL aus der `.scad` erzeugt, Masse von Display und MX-Schalter sind Annahmen
+- ✅ Gehäuse: STL und Bambu-Studio-Projekt (P2S) aus der `.scad` erzeugt, automatisch auf schwebende Teile und Überhänge geprüft. Masse von Display und MX-Schalter sind Annahmen – Testteil zuerst drucken
 - ⏳ Offen: Ansicht „Tor fährt“ mit Prozentanzeige, Prototyp bauen und testen
 
 Details und bekannte Einschränkungen: [docs/ANLEITUNG.md](docs/ANLEITUNG.md#offene-punkte--bekannte-einschränkungen)

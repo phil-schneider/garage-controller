@@ -10,8 +10,14 @@
 //    diffusor   LED-Abdeckung für die Nut – transparent/milchig drucken (PETG natur)
 //    platte     Schalterplatte für 4 × MX-Schalter (1,5 mm)
 //    kappen     4 Tastenkappen 26 × 14 mm mit Symbolen – transluzent drucken
+//    symbole    Symbol-Einlagen der Kappen (Mehrfarbdruck mit AMS, sonst weglassen)
 //    klemme     Display-Klemmbügel (2 Stück drucken)
+//    test       Testteil für Passungen (MX, Kappenführung, Einsätze, Verschraubung, Antenne)
+//    testkappe  eine Kappe zum Testteil (testsymbol = ihre Einlage)
 //    assembly   Gesamtansicht mit Platine und Display (nur Vorschau)
+//
+//  Alle Teile liegen bereits in Druckorientierung (z = 0 ist das Druckbett).
+//  STL/3MF neu erzeugen: ./build.sh   – Druckanleitung: DRUCKEN.md
 //
 //  ALLE MASSE VOR DEM DRUCK AN DEN ECHTEN TEILEN PRÜFEN (Display-Modul,
 //  MX-Schalter, Kabelverschraubungen). Werte in mm.
@@ -64,6 +70,7 @@ MX_HOLE  = 14.0;                // MX-Ausschnitt
 STEM_TOP = 11.6;                // MX: Stössel-Oberkante über Platte (NACHMESSEN)
 CAP_TOP_T = 2.5;                // Kappendicke
 LIGHT_D  = 3;                   // Lichtfenster für BH1750 (Mitte zwischen den Tasten)
+SYM_T    = 0.8;                 // Symboltiefe in der Kappe (= Höhe der Symbol-Einlage für den Mehrfarbdruck)
 
 // ---------------- Platine im Unterteil ----------------
 FLOOR    = 3;     // Rückwand
@@ -131,6 +138,9 @@ module front() {
             translate([0, 0, DF - 0.01])                                             // Steckrand
                 linear_extrude(LIP_H) ring(W - 2*WALL - 2*CLR, H - 2*WALL - 2*CLR, R - WALL,
                                           W - 2*WALL - 2*CLR - 2*LIP_T, H - 2*WALL - 2*CLR - 2*LIP_T, R - WALL - LIP_T);
+            // Fase unter dem Steckrand: verbindet ihn mit der Seitenwand (der Rand sitzt CLR weiter innen
+            // und würde sonst frei in der Luft beginnen). Schräge < 45°, druckt ohne Stützen.
+            lip_chamfer();
             // Nut: Innenwand + Boden
             linear_extrude(GR_D + GR_FLOOR)
                 ring(W - 2*gr_inner, H - 2*gr_inner, max(1, R - gr_inner),
@@ -154,9 +164,11 @@ module front() {
             }
             for (cy = clamp_y) for (sx = [-1, 1])
                 translate([sx * clamp_x, cy, GR_D + GR_FLOOR - 0.01]) cylinder(d = 6.5, h = 4);
-            // Dome für Seitenschrauben im Steckrand
-            for (sx = [-1, 1]) for (sy = SIDE_SCREW_Y)
+            // Dome für Seitenschrauben im Steckrand, nach unten mit 45°-Keil an die Seitenwand abgestützt
+            for (sx = [-1, 1]) for (sy = SIDE_SCREW_Y) hull() {
                 translate([sx * (W/2 - WALL - CLR - LIP_T - 3 + 0.01), sy, DF + LIP_H/2]) cube([6, 10, LIP_H], center = true);
+                translate([sx * (W/2 - WALL - 0.5 + 0.05), sy, DF - 7.5 + 0.5]) cube([1.1, 10, 1], center = true);
+            }
         }
         // LED-Nut
         translate([0, 0, -1]) linear_extrude(GR_D + 1)
@@ -177,9 +189,23 @@ module front() {
         // Löcher Schalterplatte (M2 selbstschneidend) und Klemmbügel (M2,5)
         for (b = plate_bosses) translate([b[0], b[1], PLATE_Z - 6]) cylinder(d = 1.8, h = 7);
         for (cy = clamp_y) for (sx = [-1, 1]) translate([sx * clamp_x, cy, GR_D + GR_FLOOR]) cylinder(d = 2.2, h = 6);
-        // Gewindeeinsätze M3 für Seitenschrauben
+        // Gewindeeinsätze M3 für Seitenschrauben (von aussen in den Steckrand einschmelzen)
         for (sx = [-1, 1]) for (sy = SIDE_SCREW_Y)
-            translate([sx * (W/2 - WALL - CLR - 0.01), sy, DF + LIP_H/2]) rotate([0, sx * -90, 0]) cylinder(d = INSERT_D, h = INSERT_L + 0.5);
+            translate([sx * (W/2 - WALL - CLR + 0.5), sy, DF + LIP_H/2]) rotate([0, sx * -90, 0]) cylinder(d = INSERT_D, h = INSERT_L + 1);
+    }
+}
+
+// Schräger Ring von der Innenseite der Seitenwand (unten) zur Innenkante des Steckrands (oben)
+module lip_chamfer() {
+    ch = 3;                                         // Höhe der Fase
+    in_w = W - 2*WALL; in_h = H - 2*WALL;           // Innenmass Seitenwand
+    lip_w = in_w - 2*CLR - 2*LIP_T; lip_h = in_h - 2*CLR - 2*LIP_T;
+    translate([0, 0, DF - ch]) difference() {
+        linear_extrude(ch) rrH(in_w + 0.2, in_h + 0.2, R - WALL);
+        hull() {
+            translate([0, 0, -0.01]) linear_extrude(0.01) rrH(in_w - 0.02, in_h - 0.02, R - WALL);
+            translate([0, 0, ch]) linear_extrude(0.02) rrH(lip_w, lip_h, R - WALL - LIP_T);
+        }
     }
 }
 
@@ -259,7 +285,8 @@ module icon(k) {
     if (k == 3) { translate([0, 1]) difference() { circle(d = 6.4); circle(d = 4); }   // Licht
                   translate([-1.6, -4.2]) square([3.2, 1.2]); translate([-1.2, -5.6]) square([2.4, 0.9]); }
 }
-// Kappe, Oberseite unten (so drucken); Symbol 0,8 mm vertieft
+// Kappe, Oberseite unten (so drucken); Symbol SYM_T tief vertieft (einfarbig) oder mit
+// Einlage "symbole" in einer zweiten Farbe gefüllt (AMS)
 module kappe(k) {
     sk_long = (PLATE_Z - STEM_TOP + CAP_TOP_T) * -1;   // nur informativ
     difference() {
@@ -273,10 +300,13 @@ module kappe(k) {
             translate([0, 0, CAP_TOP_T - 0.01]) cylinder(d = 5.6, h = 3.8);
         }
         translate([0, 0, CAP_TOP_T + 0.01]) linear_extrude(4) { square([4.2, 1.35], center = true); square([1.35, 4.2], center = true); }
-        translate([0, 0, -0.01]) linear_extrude(0.8) mirror([1, 0]) icon(k);
+        translate([0, 0, -0.01]) linear_extrude(SYM_T + 0.01) mirror([1, 0]) icon(k);
     }
 }
-module kappen() { for (k = [0 : 3]) translate([(k % 2) * 32, floor(k / 2) * 20, 0]) kappe(k); }
+function kappe_pos(k) = [(k % 2) * 32, floor(k / 2) * 20, 0];
+module kappen()  { for (k = [0 : 3]) translate(kappe_pos(k)) kappe(k); }
+// Symbol-Einlagen, passgenau zu kappen() – im Slicer als Teil desselben Objekts in Schwarz/Grau
+module symbole() { for (k = [0 : 3]) translate(kappe_pos(k)) linear_extrude(SYM_T) mirror([1, 0]) icon(k); }
 
 module klemme() {
     L = 2 * clamp_x + 8;
@@ -288,6 +318,34 @@ module klemme() {
             for (sx = [-1, 1]) translate([sx * 18 - 4, -4, 3 - 0.01]) cube([8, 8, max(0.5, pad) - 0.8]);
         }
         for (sx = [-1, 1]) translate([sx * clamp_x, 0, -1]) cylinder(d = 2.8, h = 10);
+    }
+}
+
+// =====================================================================
+//  TESTTEIL – Passungen prüfen, bevor die grossen Teile gedruckt werden (ca. 20 min)
+//  links:  MX-Ausschnitt in 1,5 mm (Schalter muss einrasten)
+//  Mitte:  Tastenöffnung + Führungshülse (Kappe "testkappe" muss leicht gleiten)
+//  rechts: Dom für M3-Gewindeeinsatz, Dom für M2-Schraube, Wand mit Loch für die
+//          M12-Kabelverschraubung und die RP-SMA-Antennenbuchse
+// =====================================================================
+module testteil() {
+    TW = 110; TH = 40;
+    difference() {
+        union() {
+            linear_extrude(PLATE_T) rr(TW, TH, 3);
+            translate([-8, 0, PLATE_T - 0.01]) linear_extrude(PLATE_Z - FRONT_T) difference() {
+                rr(SL_W, SL_H, 1.5); rr(CAP_W + 2*CAP_CLR, CAP_H + 2*CAP_CLR, 1);
+            }
+            translate([17, 9, 0])  cylinder(d = 7, h = FLOOR + STANDOFF);
+            translate([17, -9, 0]) cylinder(d = 6, h = PLATE_Z - FRONT_T);
+            translate([24, -TH/2, 0]) cube([28, WALL, 22]);
+        }
+        translate([-38, 0, -1]) linear_extrude(PLATE_T + 2) square([MX_HOLE, MX_HOLE], center = true);
+        translate([-8, 0, -1]) linear_extrude(PLATE_T + 2) rr(CAP_W + 2*CAP_CLR, CAP_H + 2*CAP_CLR, 1);
+        translate([17, 9, FLOOR + STANDOFF - INSERT_L]) cylinder(d = INSERT_D, h = INSERT_L + 1);
+        translate([17, -9, PLATE_Z - FRONT_T - 6]) cylinder(d = 1.8, h = 7);
+        translate([32, -TH/2 - 1, 12]) rotate([-90, 0, 0]) cylinder(d = GLAND_D, h = WALL + 2);
+        translate([45, -TH/2 - 1, 12]) rotate([-90, 0, 0]) cylinder(d = ANT_HOLE, h = WALL + 2);
     }
 }
 
@@ -329,4 +387,8 @@ if (PART == "diffusor") diffusor();
 if (PART == "platte")   platte();
 if (PART == "kappen")   kappen();
 if (PART == "klemme")   klemme();
+if (PART == "symbole")  symbole();
+if (PART == "test")     testteil();
+if (PART == "testkappe") kappe(0);
+if (PART == "testsymbol") linear_extrude(SYM_T) mirror([1, 0]) icon(0);
 if (PART == "assembly") assembly();

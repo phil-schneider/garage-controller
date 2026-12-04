@@ -28,7 +28,7 @@ Steuerung für den Chamberlain ML1000EV mit Laser-Lichtschranke, Auto-Erkennung,
 | `pcb/JLCPCB_BOM.csv`, `pcb/JLCPCB_CPL.csv` | Stückliste + Bestückungsdatei (nur SMD) |
 | `pcb/Stueckliste_komplett.csv` | Alle Teile inkl. selbst zu lötender THT-Teile |
 | `pcb/top.png`, `pcb/bottom.png` | Vorschau |
-| `gehaeuse/garage-gehaeuse.scad` + `gehaeuse/*.stl` | Gehäuse (parametrisch), 6 druckbare Teile + Vorschaubilder |
+| `gehaeuse/garage-gehaeuse.scad` + `gehaeuse/*.stl` + `gehaeuse/garage-gehaeuse-P2S.3mf` | Gehäuse (parametrisch), druckbare Teile, Bambu-Studio-Projekt, Druckanleitung `gehaeuse/DRUCKEN.md` |
 | `tasten/` | Tasterplatine 62 × 36 mm: KiCad-Datei, Gerber-ZIP, BOM/CPL (Bestückung Unterseite), Generator |
 | `pcb/scripts/` | Generator (`gen_board.py`), Routing (`build.sh`, Freerouting), Fertigungsdaten (`make_outputs.py`) |
 
@@ -199,15 +199,16 @@ Beide Modelle zeigen das Gehäuse im Hochformat mit 4"-Display, 4 rechteckigen T
 
 ### Gehäuse – druckbare Teile (v1.1)
 
-Quelle: `gehaeuse/garage-gehaeuse.scad` (OpenSCAD, alle Masse oben als Parameter). STL-Dateien:
+Quelle: `gehaeuse/garage-gehaeuse.scad` (OpenSCAD, alle Masse oben als Parameter). Erzeugt mit `gehaeuse/build.sh`. Druckeinstellungen, Bambu-Studio-Projekt und Testteil: [`gehaeuse/DRUCKEN.md`](../gehaeuse/DRUCKEN.md). STL-Dateien:
 
 | Teil | Datei | Material / Druck |
 |---|---|---|
-| Frontteil (Display-Fenster, Tastenführungen, LED-Nut, Steckrand) | `gehaeuse-front.stl` | PETG/ASA dunkel, Front nach unten |
+| Frontteil (Display-Fenster, Tastenführungen, LED-Nut, Steckrand mit Fase) | `gehaeuse-front.stl` | PETG/ASA dunkel, Front nach unten |
 | Unterteil (Wandteil mit Platine, 4 × M12 oben, 1 × M12 unten im Sockel, Lüftung + USB-C unten, RP-SMA-Bohrung links oben, 2 Schlüssellöcher) | `gehaeuse-tray.stl` | PETG/ASA, Rückseite nach unten |
 | LED-Abdeckung für die Nut | `gehaeuse-diffusor.stl` | PETG natur/milchig, 2 mm |
 | Schalterplatte für 4 × MX (1,5 mm) | `gehaeuse-platte.stl` | PETG |
-| 4 Tastenkappen 26 × 14 mm mit Symbolen | `gehaeuse-kappen.stl` | transluzent (PETG natur oder Resin), Oberseite nach unten |
+| 4 Tastenkappen 26 × 14 mm mit Symbolen | `gehaeuse-kappen.stl` (+ `gehaeuse-symbole.stl` für eingelegte Symbole) | transluzent (PETG natur oder Resin), Oberseite nach unten, 100 % Füllung |
+| Testteil für Passungen | `gehaeuse-test.stl`, `gehaeuse-testkappe.stl` | zuerst drucken |
 | Display-Klemmbügel | `gehaeuse-klemme.stl` | 2 Stück |
 
 **Aufbau:**
@@ -218,7 +219,7 @@ Quelle: `gehaeuse/garage-gehaeuse.scad` (OpenSCAD, alle Masse oben als Parameter
 - WLAN-Antenne: RP-SMA-Buchse des Pigtails in die Bohrung links oben, Pigtail auf U1 stecken (siehe „WLAN-Antenne“).
 - Lichtfenster (3 mm) mittig zwischen den Tasten. Das BH1750-Modul sitzt direkt dahinter zwischen den Schaltern. SHT40 unten links bei den Lüftungsschlitzen, Radar LD2410C im freien Raum über der Platine mit Blick nach vorne (Kunststoff stört das Radar nicht).
 
-**Vor dem Druck nachmessen** und in der `.scad` anpassen: Display-Modul (`MOD_W`, `MOD_H`, `ACT_*`, `ACT_TOP`), MX-Schalter (`STEM_TOP`, Plattenausschnitt 14,0 mm), Kabelverschraubung (`GLAND_D`, unten `GLAND_B_CORE` = Kernloch für M12 × 1,5), Antennenbuchse (`ANT_HOLE`, bei Buchsen mit Abflachung zusätzlich `ANT_FLAT`). Am besten zuerst nur Schalterplatte und eine Kappe als Test drucken.
+**Vor dem Druck nachmessen** und in der `.scad` anpassen: Display-Modul (`MOD_W`, `MOD_H`, `ACT_*`, `ACT_TOP`), MX-Schalter (`STEM_TOP`, Plattenausschnitt 14,0 mm), Kabelverschraubung (`GLAND_D`, unten `GLAND_B_CORE` = Kernloch für M12 × 1,5), Antennenbuchse (`ANT_HOLE`, bei Buchsen mit Abflachung zusätzlich `ANT_FLAT`). Dafür zuerst das Testteil drucken (Platte 1 im 3MF).
 
 ### Tasterplatine (v1.1)
 
