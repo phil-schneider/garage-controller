@@ -21,11 +21,11 @@ Laser-Lichtschranke, Einparkhilfe, Radar-Präsenz, Klimasensor, 4"-Touch-Display
 |---|---|
 | 🚪 **Torsteuerung** | Impuls-Relais an Klemme 1+2, Reedkontakte offen/zu, Fahrtrichtung über den Blinklicht-Ausgang – als `cover` in Home Assistant |
 | 🔴 **Laser-Lichtschranke** | TF-Luna (UART) quer im Tor, Auswertung alle 5 ms direkt auf dem ESP. Hindernis beim Schliessen → Tor fährt wieder auf |
-| 🅿️ **Einparkhilfe** | Zweiter TF-Luna an der Rückwand: grosse Abstandsanzeige auf dem Display und Farbbalken am LED-Streifen (grün → gelb → rot → STOPP) |
+| 🅿️ **Einparkhilfe** | Zweiter TF-Luna an der Rückwand: grosse Abstandsanzeige auf dem Display und Farbbalken am LED-Streifen (grün → gelb → rot → STOPP), erkennt auch, ob das Auto in der Garage steht |
 | 📟 **4"-Touch-Display** | ST7796S + FT6336U mit LVGL: Ruhe-, Einpark- und Hindernis-Ansicht, Helligkeit nach Umgebungslicht |
 | 🎛️ **4 beleuchtete Taster** | Tor auf · Tor zu · Stopp · Licht – RGB (SK6812 MINI-E), die jeweils sinnvolle Taste leuchtet hervor |
 | 🌈 **2 LED-Streifen** | WS2815 (12 V) um das Gehäuse und am Tor, mit Warnblinken vor dem Schliessen |
-| 👤 **Präsenz & Klima** | LD2410C-Radar (Licht automatisch), SHT40, BH1750, VL53L1X |
+| 👤 **Präsenz & Klima** | LD2410C-Radar (Licht automatisch), SHT40, BH1750 |
 | 🌐 **Eigene Webseite** | [Demo](https://phil-schneider.github.io/garage-controller/webseite/) · `http://garage-controller.local`: Menü Steuerung (wie das Display: Tor, Licht, Einpark- und Hindernisansicht fürs Handy im Auto), Einstellungen und Info mit Version, Build-Zeit, IP und Live-Log |
 | 📶 **Externe WLAN-Antenne** | ESP32-S3-WROOM-1U mit U.FL, Pigtail auf RP-SMA-Buchse in der Gehäusewand – guter Empfang auch neben Blechtor und Torschiene |
 | 📡 **Extras** | Bluetooth-Proxy für Home Assistant, potentialfreies AUX-Relais, Summer |
@@ -20730,7 +20730,7 @@ Quelle: [`firmware/garage-web.js`](firmware/garage-web.js) – wird per `js_incl
 ├── pcb/           Hauptplatine 110 × 80 mm: KiCad, Gerber-ZIP, JLCPCB-BOM/CPL, Stückliste, Vorschau
 │   └── scripts/   Generator, Autorouting (Freerouting) und Fertigungsdaten
 ├── tasten/        Tasterplatine 62 × 36 mm: 4 × MX + 4 × SK6812 MINI-E
-├── gehaeuse/      OpenSCAD-Quelle + 6 druckfertige STL-Dateien + Vorschaubilder
+├── gehaeuse/      OpenSCAD-Quelle, druckfertige STL-Dateien, Bambu-Studio-Projekt (P2S), Druckanleitung
 ├── 3d-modell/     Interaktive Simulation (HTML / three.js) + STL-Vorschau
 ├── docs/          Ausführliche Anleitung und Planungsnotizen
 └── archiv/v1.0/   Vorgängerversion (OLED statt Touch-Display)
@@ -20743,9 +20743,10 @@ Quelle: [`firmware/garage-web.js`](firmware/garage-web.js) – wird per `js_incl
 - Tasterplatine: `tasten/garage-tasten-v1.1-gerber.zip` – Bestückung **Bottom** mit `tasten/JLCPCB_BOM.csv` + `tasten/JLCPCB_CPL.csv`
 - Beide Platinen brauchen PCBA **Standard** (ESP32-Modul und SK6812MINI-E sind bei JLC „Standard Only“). LCSC-Nummern und Drehungen sind geprüft (01.12.2026). THT-Teile (Relais, Klemmen, JST, MX-Schalter) selbst löten – siehe `Stueckliste_komplett.csv`.
 
-**2. Gehäuse drucken**
-- STL-Dateien aus `gehaeuse/` (PETG/ASA; Diffusor und Tastenkappen transluzent).
-- Vorher Display-Modul, MX-Schalter und Kabelverschraubungen nachmessen und in der `.scad` anpassen – am besten zuerst Schalterplatte + eine Kappe testen.
+**2. Gehäuse drucken** – Anleitung: **[gehaeuse/DRUCKEN.md](gehaeuse/DRUCKEN.md)**
+- Bambu Lab (P2S, mit AMS): [`gehaeuse/garage-gehaeuse-P2S.3mf`](gehaeuse/garage-gehaeuse-P2S.3mf) in Bambu Studio öffnen – 5 Platten, Filamente zugeordnet, Tastenkappen mit eingelegten Symbolen.
+- Andere Drucker: STL-Dateien aus [`gehaeuse/`](gehaeuse/). PETG (Gehäuse) und PETG transluzent (Diffusor, Kappen), keine Stützen.
+- Zuerst das Testteil drucken (Platte 1): prüft MX-Schalter, Tastenführung, Gewindeeinsätze, Kabelverschraubung und Antennenbuchse. Display-Modul nachmessen.
 
 **3. Firmware flashen**
 - In Home Assistant → ESPHome → neues Gerät → Inhalt von `firmware/garage-controller.yaml` einfügen.
@@ -20756,7 +20757,44 @@ Quelle: [`firmware/garage-web.js`](firmware/garage-web.js) – wird per `js_incl
 **4. Anschliessen**
 - J1 = 12 V, J4 → Chamberlain Klemme 1 + 2, J6 ← Klemme 6 + 7 (Blinklicht).
 - WLAN-Antenne: Pigtail auf den U.FL-Stecker von U1, RP-SMA-Buchse in die Bohrung links oben am Gehäuse, Antenne aufschrauben. Sendeleistung `wifi_power` in der Firmware passt für 2–3 dBi.
+- Externe Komponenten und Kabeltypen: **[Kabelanschlüsse](#-kabelanschlüsse)**
 - Alle Anschlüsse, Pinbelegung und Einstellungen: **[docs/ANLEITUNG.md](docs/ANLEITUNG.md)**
+
+## 🔌 Kabelanschlüsse
+
+Alle Komponenten, die **ausserhalb des Gehäuses** sitzen. Im Gehäuse verbaut sind Display, Taster, Gehäuse-LED-Band, Radar LD2410C, SHT40 und BH1750. Die WLAN-Antenne wird direkt aufs Gehäuse geschraubt (RP-SMA).
+
+Es kommen genau **5 Kabel** aus dem Gehäuse: 4 oben, die alle im selben Kabelkanal zur Decke laufen, und 1 unten zur Lichtschranke. Jedes Kabel hat eine eigene M12-Kabelverschraubung. Kein I²C-Kabel verlässt das Gehäuse, ein I²C-Verstärker ist darum nicht nötig.
+
+| Komponente | Montageort | Anschluss an der Komponente | Anschluss Platine | Kabel (Empfehlung) | Durchführung | Länge ca. |
+|---|---|---|---|---|---|---|
+| **TF-Luna ②** Einparkhilfe + Auto-Erkennung | Regalpfosten Rückwand, ca. 50 cm hoch | Stecker 1,25 mm, 6-polig (Kabel liegt meist bei), Pin 5 + 6 frei | **J8** JST-XH 4 (Aufdruck „TF-LUNA“) | **LiYY 4 × 0,25 mm²** | oben, 1. von links | 5–6 m |
+| **Netzteil 12 V**, ≥ 5 A | Steckdose beim Motor (Decke) | je nach Netzteil: Hohlstecker (mit Adapter auf Schraubklemmen) oder Schraubklemmen | **J1** Schraubklemme: 1 = +12 V, 2 = GND | **LiYY 2 × 0,75 mm²**; ab ca. 4 m 2 × 1,5 mm² | oben, 2. von links | 2–3 m |
+| **Chamberlain ML1000EV** – Impuls + Blinklicht, dazu **2 Reedkontakte** | Motorkopf (Klemme 1 + 2, 6 + 7), Reedkontakte an der Laufschiene | Schraubklemmen am Antrieb; Reedkontakte mit 2-adrigem Kabelschwanz | **J4**, **J6** (Schraubklemmen), **J13** JST-XH 3 | **ein Cat-Kabel** (Patchkabel, 7 von 8 Adern belegt) | oben, 3. von links | 2–3 m bis zum Motor |
+| **LED-Streifen ② Tor** (WS2815, 90 LEDs) | Torlaibung Beifahrerseite | Einspeisekabel 4-adrig, meist JST-SM: +12 V, GND, DI, BI | **J18** Schraubklemme: 1 = +12 V, 2 = DATA, 3 = GND | **LiYY 3 × 0,75 mm²**; BI am Streifen mit GND verbinden | oben, 4. von links | 3–5 m (über 5 m Datenverstärker) |
+| **TF-Luna ①** Lichtschranke | Torlaibung unten, quer über die Einfahrt | wie TF-Luna ② | **J17** JST-XH 4 (Aufdruck „TF-LUNA 2“) | **LiYY 4 × 0,25 mm²** | **unten** | 1–2 m |
+| AUX-Relais (optional, frei) | – | je nach Verbraucher | J7 Schraubklemme: NO / COM / NC, max. 30 V DC / 1 A | – | – | – |
+
+> [!NOTE]
+> **TF-Luna-Anschlüsse ab Firmware 1.1.3 getauscht:** Die Lichtschranke hängt an **J17**, das sitzt an der Unterkante direkt neben der Verschraubung unten. Der Laser an der Rückwand hängt an **J8**. Der Aufdruck auf der Platine ist noch der alte. So bleiben beide Kabel im Gehäuse kurz.
+
+**Adernbelegung**
+
+| Kabel | Ader → Anschluss |
+|---|---|
+| TF-Luna ① / ② (LiYY 4 × 0,25, Farben nach DIN 47100) | braun: 5 V (Sensor Pin 1) ← Pin 1 · weiss: GND (Sensor Pin 4) → Pin 2 · gelb: Luna-RX (Sensor Pin 2) ← Pin 3 · grün: Luna-TX (Sensor Pin 3) → Pin 4 |
+| 12 V (LiYY 2 × 0,75) | braun: +12 V → J1 Pin 1 · weiss: GND → J1 Pin 2 |
+| LED-Streifen Tor (LiYY 3 × 0,75) | braun: +12 V → J18 Pin 1 · grün: DATA → J18 Pin 2 · weiss: GND → J18 Pin 3 |
+| Motor + Reed (Cat, Farben nach T568B) | orange / weiss-orange: Klemme 1 / 2 → J4 · grün: + (Klemme 6 oder 7, vorher messen) → J6 Pin 1 · weiss-grün: − → J6 Pin 2 · blau: Tor offen → J13 Pin 2 · braun: Tor zu → J13 Pin 3 · weiss-blau: GND → J13 Pin 1 (an beide Kontakte) · weiss-braun: frei |
+
+**Hinweise**
+- **Cat-Kabel:** Patchkabel U/UTP mit Litzenadern (AWG 26/27) nehmen und die Stecker abschneiden. Litze lässt sich in JST-XH crimpen, steifes Verlegekabel bricht dort. Ø bis ca. 6 mm passt in die M12-Verschraubung (Klemmbereich meist 3–6,5 mm). In den Schraubklemmen J4 und J6 Aderendhülsen 0,25 mm² verwenden.
+- **Reedkontakte:** Beim Motor das Cat-Kabel in einer kleinen Abzweigdose (z. B. WAGO 221) auf die Motorklemmen und die beiden Reedkontakte aufteilen. Die GND-Ader (weiss-blau) geht an beide Kontakte.
+- **TF-Luna ②:** UART mit 115200 Baud über 6 m ist unkritisch. Der Spannungsabfall bei max. ca. 150 mA liegt unter 0,2 V; der TF-Luna arbeitet ab 3,7 V. Der Sensor misst auch, ob ein Auto in der Garage steht (Einstellung „Auto erkannt unter“, Standard 300 cm).
+- **LED-Streifen Tor:** DATA bis ca. 5 m ohne Verstärker. Strom max. 2 A (PTC F3). Fest in der Torlaibung montiert, darum ist kein Spiralkabel nötig.
+- **12 V:** Bei 4,5 A und 3 m mit 0,75 mm² fallen ca. 0,6 V ab, das ist noch in Ordnung.
+- **Verschraubung unten:** Die Platine sitzt direkt an der Unterkante, darum hat sie innen keine Gegenmutter. Sie wird von aussen in einen Sockel am Unterteil eingedreht (Kernloch 10,5 mm, Gewinde mit einem M12 × 1,5-Gewindebohrer nachschneiden oder die Verschraubung vorsichtig direkt eindrehen). Die oberen vier werden wie gewohnt mit Gegenmutter montiert.
+- **Reihenfolge oben** (von vorne gesehen, links nach rechts): TF-Luna ②, 12 V, Motor + Reed, LED Tor. Sie folgt der Lage der Stecker auf der Platine (J8 links, Schraubklemmen rechts).
 
 ## 🔧 Hardware – alle Teile einzeln
 
@@ -20764,9 +20802,8 @@ Quelle: [`firmware/garage-web.js`](firmware/garage-web.js) – wird per `js_incl
 
 | Teil | Menge | Wofür | Anschluss |
 |---|---:|---|---|
-| **Benewake TF-Luna** (Laser-Abstand, UART) | 2 | ① quer im Tor als Lichtschranke · ② an der Rückwand: Abstand Auto ↔ Wand (Einparkhilfe) | J8, J17 |
+| **Benewake TF-Luna** (Laser-Abstand, UART) | 2 | ① quer im Tor als Lichtschranke · ② an der Rückwand: Abstand Auto ↔ Wand (Einparkhilfe) und Auto-Erkennung | ① J17, ② J8 |
 | **HLK-LD2410C** (24-GHz-Radar) | 1 | Präsenz: Licht automatisch, Display wecken, Einparken erkennen | J9 |
-| **VL53L1X**-Modul (ToF-Abstand) | 1 | an der Decke: Auto in der Garage, Ersatz-Einparkhilfe ohne TF-Luna ② | J11 (I²C) |
 | **SHT40**-Modul | 1 | Temperatur und Luftfeuchte (im Gehäuse unten bei der Lüftung) | J12 (I²C) |
 | **BH1750**-Modul | 1 | Umgebungslicht → Helligkeit von Display und Tastern | J12 (I²C, gleicher Bus) |
 | **Reedkontakt** (Schliesser) mit Magnet | 2 | Tor ganz offen / Tor geschlossen | J13 |
@@ -20777,16 +20814,20 @@ Quelle: [`firmware/garage-web.js`](firmware/garage-web.js) – wird per `js_incl
 | **Netzteil 12 V**, mindestens 5 A | 1 | Versorgung von Controller und LED-Streifen | J1 |
 | **Pigtail U.FL (IPEX MHF I) → RP-SMA-Einbaubuchse**, ca. 15 cm, Kabel 1,13 mm | 1 | vom ESP-Modul zur Antennenbuchse in der linken Gehäusewand (Bohrung 6,5 mm) | U1 (U.FL) |
 | **WLAN-Antenne 2,4 GHz, RP-SMA-Stecker**, 2–3 dBi, mit Knickgelenk | 1 | externe Antenne, muss wie der Pigtail RP-SMA sein | Pigtail |
-| Kabelverschraubung M12 | 4 | Kabeleinführung oben am Gehäuse | – |
+| Kabelverschraubung M12 × 1,5 (Klemmbereich ca. 3–6,5 mm) | 5 | 4 oben (mit Gegenmutter), 1 unten (in den Sockel eingedreht) | – |
 | Gewindeeinsätze M3 + Schrauben M3 / M2 | 8 Einsätze, 8 × M3, 4 × M2 | Platine (4), Frontteil (4, Senkkopf), Schalterplatte (M2) | – |
 | Flachbandkabel 14-polig + 2 IDC-Buchsen 2 × 7 | 1 | Display ↔ Hauptplatine | J19 |
 | Kabel JST-XH 7 ↔ JST-PH 7, ca. 15 cm (selbst crimpen) | 1 | Tasterplatine ↔ Hauptplatine | J15 ↔ J1 (Tasterplatine) |
-| Netzwerkkabel oder geschirmtes Kabel, 5–6 m | 1 | TF-Luna ② an der Rückwand | J17 |
-| Litze 2-adrig 0,75 mm² | nach Bedarf | 12 V, Chamberlain Klemme 1 + 2 und 6 + 7 | J1, J4, J6 |
-| 3D-Druckteile | 6 Teile | Gehäuse, siehe [`gehaeuse/`](gehaeuse/) | – |
+| **Cat-5e/6-Patchkabel U/UTP** mit Litzenadern (AWG 26/27), Ø ≤ 6 mm, Stecker abschneiden | 1 (Länge bis zum Motor + Reserve) | Motor (Klemme 1 + 2, 6 + 7) und Reedkontakte – siehe [Kabelanschlüsse](#-kabelanschlüsse) | J4, J6, J13 |
+| Steuerleitung **LiYY 4 × 0,25 mm²** | ca. 8–9 m | TF-Luna ② (5–6 m) und TF-Luna ① (1–2 m) | J8, J17 |
+| Abzweigdose + WAGO 221 | 1 | beim Motor: Cat-Kabel auf Motorklemmen und Reedkontakte aufteilen | – |
+| Litze 2-adrig 0,75 mm² (z. B. LiYY 2 × 0,75) | 2–3 m | 12 V vom Netzteil | J1 |
+| Litze 3-adrig 0,75 mm² (z. B. LiYY 3 × 0,75) | 3–5 m | LED-Streifen am Tor | J18 |
+| Aderendhülsen 0,25 mm² und 0,75 mm² | nach Bedarf | Cat-Adern bzw. Litze in den Schraubklemmen | J1, J4, J6, J18 |
+| 3D-Druckteile | 7 Teile (Klemmbügel 2 ×) + Testteil | Gehäuse, siehe [`gehaeuse/DRUCKEN.md`](gehaeuse/DRUCKEN.md) | – |
 
 > [!NOTE]
-> **Kein Wassersensor vorgesehen.** J14 (Aufdruck „WASSER“) ist ein freier Reserve-Eingang für einen Kontakt gegen GND, J10 ein freier I²C-Anschluss. Beide Stecker können unbestückt bleiben. Ein Beispiel für J14 steht auskommentiert in der Firmware.
+> **Kein Wassersensor und kein VL53L1X vorgesehen.** J14 (Aufdruck „WASSER“) ist ein freier Reserve-Eingang für einen Kontakt gegen GND, J10 und J11 (Aufdruck „I2C OLED“ / „I2C VL53L1X“) sind freie I²C-Anschlüsse. Diese Stecker können unbestückt bleiben. Ein Beispiel für J14 steht auskommentiert in der Firmware.
 
 ### Hauptplatine (110 × 80 mm)
 
@@ -20847,12 +20888,12 @@ Alle LCSC-Nummern am 01.12.2026 bei JLCPCB live geprüft (lieferbar). Die Drehun
 | LED1 GEHÄUSE 12V/DATA/GND | J3 | 1 |  |
 | LED2 TOR 12V/DATA/GND | J18 | 1 |  |
 | Summer passiv 5V | BZ1 | 1 | passiver (magnetischer) Summer, 12 mm |
-| TF-LUNA | J8 | 1 |  |
+| TF-LUNA | J8 | 1 | ab FW 1.1.3: TF-Luna ② Rückwand (Einparkhilfe) |
 | LD2410C | J9 | 1 |  |
 | TASTER + RGB | J15 | 1 |  |
 | I2C OLED | J10 | 1 | freier I2C-Anschluss (Aufdruck noch von v1.0) – Stecker optional |
-| TF-LUNA 2 | J17 | 1 |  |
-| I2C VL53L1X | J11 | 1 |  |
+| TF-LUNA 2 | J17 | 1 | ab FW 1.1.3: TF-Luna ① Lichtschranke (Kabel von unten) |
+| I2C VL53L1X | J11 | 1 | freier I2C-Anschluss (VL53L1X entfällt) – Stecker optional |
 | I2C SHT40/BH1750 | J12 | 1 |  |
 | REED | J13 | 1 |  |
 | WASSER | J14 | 1 | Reserve-Eingang (Kontakt gegen GND), kein Sensor vorgesehen – Stecker optional |
@@ -20930,7 +20971,7 @@ bash pcb/scripts/build.sh                     # Hauptplatine generieren + routen
 bash tasten/build.sh                          # Tasterplatine
 (cd tasten && python3 ../pcb/scripts/make_outputs.py tasten_routed.kicad_pcb garage-tasten-v1.1-gerber.zip)
 
-openscad -o gehaeuse/gehaeuse-front.stl -D 'PART="front"' gehaeuse/garage-gehaeuse.scad   # analog: tray, diffusor, platte, kappen, klemme
+bash gehaeuse/build.sh                        # alle STL, Druckprüfung, Plattenbilder, Bambu-Studio-3MF
 ```
 
 Das Autorouting ist nicht deterministisch – bleibt eine Verbindung offen („Unverbunden: 1“), einfach erneut ausführen.
@@ -20940,7 +20981,7 @@ Das Autorouting ist nicht deterministisch – bleibt eine Verbindung offen („U
 - ✅ Hauptplatine: geroutet, KiCad-DRC 0 unverbundene Pads, 0 Abstandsfehler (nur Hinweise zu Beschriftung/Footprint-Bibliotheken)
 - ✅ Tasterplatine: geroutet, 0 unverbundene Pads (Hinweise nur zu den LED-Pads am Ausschnitt, beabsichtigt)
 - ✅ Firmware: `esphome config` (2026.11.1) fehlerfrei – **noch nicht kompiliert**, beim ersten Build auf LVGL-Fehler achten
-- ✅ Gehäuse: STL aus der `.scad` erzeugt, Masse von Display und MX-Schalter sind Annahmen
+- ✅ Gehäuse: STL und Bambu-Studio-Projekt (P2S) aus der `.scad` erzeugt, automatisch auf schwebende Teile und Überhänge geprüft. Masse von Display und MX-Schalter sind Annahmen – Testteil zuerst drucken
 - ⏳ Offen: Ansicht „Tor fährt“ mit Prozentanzeige, Prototyp bauen und testen
 
 Details und bekannte Einschränkungen: [docs/ANLEITUNG.md](docs/ANLEITUNG.md#offene-punkte--bekannte-einschränkungen)

@@ -1,17 +1,23 @@
 // =====================================================================
 //  Garage-Controller v1.1 – Gehäuse (parametrisch, OpenSCAD)
 //  Hochformat, Front mit 4"-Display, 4 beleuchteten MX-Tastern,
-//  LED-Rahmen in einer Nut, Kabel oben (4 × M12-Kabelverschraubung),
+//  LED-Rahmen in einer Nut, Kabel oben (4 × M12) und unten (1 × M12, Lichtschranke),
 //  externe WLAN-Antenne (RP-SMA-Einbaubuchse) auf der linken Seitenwand oben.
 //
 //  Teile (PART unten wählen oder per Kommandozeile -D 'PART="front"'):
 //    front      Frontteil (Display, Taster-Führungen, LED-Nut)  – mit der Front nach unten drucken
-//    tray       Unterteil / Wandteil (Platine, Kabel oben, Lüftung + USB unten, Antennenbuchse links)
+//    tray       Unterteil / Wandteil (Platine, Kabel oben, Lüftung + USB + Lichtschranke unten, Antennenbuchse links)
 //    diffusor   LED-Abdeckung für die Nut – transparent/milchig drucken (PETG natur)
 //    platte     Schalterplatte für 4 × MX-Schalter (1,5 mm)
 //    kappen     4 Tastenkappen 26 × 14 mm mit Symbolen – transluzent drucken
+//    symbole    Symbol-Einlagen der Kappen (Mehrfarbdruck mit AMS, sonst weglassen)
 //    klemme     Display-Klemmbügel (2 Stück drucken)
+//    test       Testteil für Passungen (MX, Kappenführung, Einsätze, Verschraubung, Antenne)
+//    testkappe  eine Kappe zum Testteil (testsymbol = ihre Einlage)
 //    assembly   Gesamtansicht mit Platine und Display (nur Vorschau)
+//
+//  Alle Teile liegen bereits in Druckorientierung (z = 0 ist das Druckbett).
+//  STL/3MF neu erzeugen: ./build.sh   – Druckanleitung: DRUCKEN.md
 //
 //  ALLE MASSE VOR DEM DRUCK AN DEN ECHTEN TEILEN PRÜFEN (Display-Modul,
 //  MX-Schalter, Kabelverschraubungen). Werte in mm.
@@ -64,6 +70,7 @@ MX_HOLE  = 14.0;                // MX-Ausschnitt
 STEM_TOP = 11.6;                // MX: Stössel-Oberkante über Platte (NACHMESSEN)
 CAP_TOP_T = 2.5;                // Kappendicke
 LIGHT_D  = 3;                   // Lichtfenster für BH1750 (Mitte zwischen den Tasten)
+SYM_T    = 0.8;                 // Symboltiefe in der Kappe (= Höhe der Symbol-Einlage für den Mehrfarbdruck)
 
 // ---------------- Platine im Unterteil ----------------
 FLOOR    = 3;     // Rückwand
@@ -78,6 +85,15 @@ USB_Y    = 16;    // USB-C (J2) bei y = 16 auf der Platine
 GLAND_D  = 12.5;                 // M12 × 1,5 Kabelverschraubung
 GLAND_X  = [-33, -11, 11, 33];
 GLAND_Z  = 12;                   // Höhe ab Rückseite
+// Verschraubung unten (TF-Luna 1 / Lichtschranke). Die Platine sitzt direkt an der Unterkante,
+// darum keine Gegenmutter innen: die M12-Verschraubung wird von aussen in einen Sockel
+// eingedreht (Kernloch, Gewinde mit M12×1,5-Gewindebohrer nachschneiden oder direkt eindrehen).
+// Lage: rechts neben dem Befestigungsloch H3, innen darunter nur flache SMD-Teile (D1, F1).
+GLAND_B_X    = 9.5;    // Mitte ab Gehäusemitte (u)
+GLAND_B_Z    = 15;     // Höhe ab Rückseite: Kabel läuft innen knapp über den flachen Bauteilen
+GLAND_B_CORE = 10.5;   // Kernloch M12 × 1,5
+GLAND_B_BOSS = 6;      // Sockel aussen: 2,5 mm Wand + 6 mm = 8,5 mm Gewinde, nichts ragt nach innen
+GLAND_B_D    = 18;     // Sockel-Durchmesser
 INSERT_D = 4.0;  INSERT_L = 5.7; // M3-Gewindeeinsatz
 SIDE_SCREW_Y = [40, 130];
 
@@ -122,6 +138,9 @@ module front() {
             translate([0, 0, DF - 0.01])                                             // Steckrand
                 linear_extrude(LIP_H) ring(W - 2*WALL - 2*CLR, H - 2*WALL - 2*CLR, R - WALL,
                                           W - 2*WALL - 2*CLR - 2*LIP_T, H - 2*WALL - 2*CLR - 2*LIP_T, R - WALL - LIP_T);
+            // Fase unter dem Steckrand: verbindet ihn mit der Seitenwand (der Rand sitzt CLR weiter innen
+            // und würde sonst frei in der Luft beginnen). Schräge < 45°, druckt ohne Stützen.
+            lip_chamfer();
             // Nut: Innenwand + Boden
             linear_extrude(GR_D + GR_FLOOR)
                 ring(W - 2*gr_inner, H - 2*gr_inner, max(1, R - gr_inner),
@@ -145,9 +164,11 @@ module front() {
             }
             for (cy = clamp_y) for (sx = [-1, 1])
                 translate([sx * clamp_x, cy, GR_D + GR_FLOOR - 0.01]) cylinder(d = 6.5, h = 4);
-            // Dome für Seitenschrauben im Steckrand
-            for (sx = [-1, 1]) for (sy = SIDE_SCREW_Y)
+            // Dome für Seitenschrauben im Steckrand, nach unten mit 45°-Keil an die Seitenwand abgestützt
+            for (sx = [-1, 1]) for (sy = SIDE_SCREW_Y) hull() {
                 translate([sx * (W/2 - WALL - CLR - LIP_T - 3 + 0.01), sy, DF + LIP_H/2]) cube([6, 10, LIP_H], center = true);
+                translate([sx * (W/2 - WALL - 0.5 + 0.05), sy, DF - 7.5 + 0.5]) cube([1.1, 10, 1], center = true);
+            }
         }
         // LED-Nut
         translate([0, 0, -1]) linear_extrude(GR_D + 1)
@@ -168,9 +189,23 @@ module front() {
         // Löcher Schalterplatte (M2 selbstschneidend) und Klemmbügel (M2,5)
         for (b = plate_bosses) translate([b[0], b[1], PLATE_Z - 6]) cylinder(d = 1.8, h = 7);
         for (cy = clamp_y) for (sx = [-1, 1]) translate([sx * clamp_x, cy, GR_D + GR_FLOOR]) cylinder(d = 2.2, h = 6);
-        // Gewindeeinsätze M3 für Seitenschrauben
+        // Gewindeeinsätze M3 für Seitenschrauben (von aussen in den Steckrand einschmelzen)
         for (sx = [-1, 1]) for (sy = SIDE_SCREW_Y)
-            translate([sx * (W/2 - WALL - CLR - 0.01), sy, DF + LIP_H/2]) rotate([0, sx * -90, 0]) cylinder(d = INSERT_D, h = INSERT_L + 0.5);
+            translate([sx * (W/2 - WALL - CLR + 0.5), sy, DF + LIP_H/2]) rotate([0, sx * -90, 0]) cylinder(d = INSERT_D, h = INSERT_L + 1);
+    }
+}
+
+// Schräger Ring von der Innenseite der Seitenwand (unten) zur Innenkante des Steckrands (oben)
+module lip_chamfer() {
+    ch = 3;                                         // Höhe der Fase
+    in_w = W - 2*WALL; in_h = H - 2*WALL;           // Innenmass Seitenwand
+    lip_w = in_w - 2*CLR - 2*LIP_T; lip_h = in_h - 2*CLR - 2*LIP_T;
+    translate([0, 0, DF - ch]) difference() {
+        linear_extrude(ch) rrH(in_w + 0.2, in_h + 0.2, R - WALL);
+        hull() {
+            translate([0, 0, -0.01]) linear_extrude(0.01) rrH(in_w - 0.02, in_h - 0.02, R - WALL);
+            translate([0, 0, ch]) linear_extrude(0.02) rrH(lip_w, lip_h, R - WALL - LIP_T);
+        }
     }
 }
 
@@ -192,10 +227,17 @@ module tray() {
             linear_extrude(FLOOR) rrH(W, H, R);
             linear_extrude(DB) ring(W, H, R, W - 2*WALL, H - 2*WALL, R - WALL);
             for (p = PCB_HOLES) translate(concat(pcb_uv(p), [0])) cylinder(d = 7, h = FLOOR + STANDOFF);
+            // Sockel für die Verschraubung unten (bis zur Rückseite verlängert: druckt ohne Stützen)
+            hull() {
+                translate([GLAND_B_X, 0.01, GLAND_B_Z]) rotate([90, 0, 0]) cylinder(d = GLAND_B_D, h = GLAND_B_BOSS);
+                translate([GLAND_B_X - GLAND_B_D/2, -GLAND_B_BOSS, 0]) cube([GLAND_B_D, GLAND_B_BOSS + 0.01, 1]);
+            }
         }
         for (p = PCB_HOLES) translate(concat(pcb_uv(p), [FLOOR + STANDOFF - INSERT_L])) cylinder(d = INSERT_D, h = INSERT_L + 1);
         // Kabelverschraubungen oben
         for (x = GLAND_X) translate([x, H - WALL - 1, GLAND_Z]) rotate([-90, 0, 0]) cylinder(d = GLAND_D, h = WALL + 2);
+        // Verschraubung unten: Kernloch durch Sockel und Wand
+        translate([GLAND_B_X, -GLAND_B_BOSS - 1, GLAND_B_Z]) rotate([-90, 0, 0]) cylinder(d = GLAND_B_CORE, h = GLAND_B_BOSS + WALL + 2);
         // USB-C unten (Service)
         usb_z = FLOOR + STANDOFF + PCB_T + 1.6;
         translate([PCB_U0 + USB_Y, -1, usb_z]) rotate([-90, 0, 0]) linear_extrude(WALL + 2)
@@ -206,8 +248,8 @@ module tray() {
             if (ANT_FLAT > 0) translate([-ANT_HOLE/2, -ANT_FLAT/2]) square([ANT_HOLE, ANT_FLAT]);
         }
         translate([-W/2 - 0.01, ANT_Y, ANT_Z]) rotate([0, 90, 0]) cylinder(d = ANT_PAD, h = 0.4);
-        // Lüftungsschlitze unten (links beim SHT40, rechts allgemein)
-        for (x = [for (a = [-43 : 4 : -31]) a, for (b = [2 : 4 : 40]) b]) translate([x - 1, -1, 6]) cube([2, WALL + 2, 13]);
+        // Lüftungsschlitze unten (links beim SHT40, Mitte und rechts allgemein; Platz für USB-C und Verschraubung)
+        for (x = [for (a = [-43 : 4 : -31]) a, for (m = [-13 : 4 : -5]) m, for (b = [22 : 4 : 40]) b]) translate([x - 1, -1, 6]) cube([2, WALL + 2, 13]);
         // Schlüssellöcher für die Wandmontage
         for (y = [30, 150]) translate([0, y, 0]) keyhole();
         // Seitenschrauben M3 (Senkkopf) in die Gewindeeinsätze des Frontteils
@@ -243,7 +285,8 @@ module icon(k) {
     if (k == 3) { translate([0, 1]) difference() { circle(d = 6.4); circle(d = 4); }   // Licht
                   translate([-1.6, -4.2]) square([3.2, 1.2]); translate([-1.2, -5.6]) square([2.4, 0.9]); }
 }
-// Kappe, Oberseite unten (so drucken); Symbol 0,8 mm vertieft
+// Kappe, Oberseite unten (so drucken); Symbol SYM_T tief vertieft (einfarbig) oder mit
+// Einlage "symbole" in einer zweiten Farbe gefüllt (AMS)
 module kappe(k) {
     sk_long = (PLATE_Z - STEM_TOP + CAP_TOP_T) * -1;   // nur informativ
     difference() {
@@ -257,10 +300,13 @@ module kappe(k) {
             translate([0, 0, CAP_TOP_T - 0.01]) cylinder(d = 5.6, h = 3.8);
         }
         translate([0, 0, CAP_TOP_T + 0.01]) linear_extrude(4) { square([4.2, 1.35], center = true); square([1.35, 4.2], center = true); }
-        translate([0, 0, -0.01]) linear_extrude(0.8) mirror([1, 0]) icon(k);
+        translate([0, 0, -0.01]) linear_extrude(SYM_T + 0.01) mirror([1, 0]) icon(k);
     }
 }
-module kappen() { for (k = [0 : 3]) translate([(k % 2) * 32, floor(k / 2) * 20, 0]) kappe(k); }
+function kappe_pos(k) = [(k % 2) * 32, floor(k / 2) * 20, 0];
+module kappen()  { for (k = [0 : 3]) translate(kappe_pos(k)) kappe(k); }
+// Symbol-Einlagen, passgenau zu kappen() – im Slicer als Teil desselben Objekts in Schwarz/Grau
+module symbole() { for (k = [0 : 3]) translate(kappe_pos(k)) linear_extrude(SYM_T) mirror([1, 0]) icon(k); }
 
 module klemme() {
     L = 2 * clamp_x + 8;
@@ -276,12 +322,45 @@ module klemme() {
 }
 
 // =====================================================================
+//  TESTTEIL – Passungen prüfen, bevor die grossen Teile gedruckt werden (ca. 20 min)
+//  links:  MX-Ausschnitt in 1,5 mm (Schalter muss einrasten)
+//  Mitte:  Tastenöffnung + Führungshülse (Kappe "testkappe" muss leicht gleiten)
+//  rechts: Dom für M3-Gewindeeinsatz, Dom für M2-Schraube, Wand mit Loch für die
+//          M12-Kabelverschraubung und die RP-SMA-Antennenbuchse
+// =====================================================================
+module testteil() {
+    TW = 110; TH = 40;
+    difference() {
+        union() {
+            linear_extrude(PLATE_T) rr(TW, TH, 3);
+            translate([-8, 0, PLATE_T - 0.01]) linear_extrude(PLATE_Z - FRONT_T) difference() {
+                rr(SL_W, SL_H, 1.5); rr(CAP_W + 2*CAP_CLR, CAP_H + 2*CAP_CLR, 1);
+            }
+            translate([17, 9, 0])  cylinder(d = 7, h = FLOOR + STANDOFF);
+            translate([17, -9, 0]) cylinder(d = 6, h = PLATE_Z - FRONT_T);
+            translate([24, -TH/2, 0]) cube([28, WALL, 22]);
+        }
+        translate([-38, 0, -1]) linear_extrude(PLATE_T + 2) square([MX_HOLE, MX_HOLE], center = true);
+        translate([-8, 0, -1]) linear_extrude(PLATE_T + 2) rr(CAP_W + 2*CAP_CLR, CAP_H + 2*CAP_CLR, 1);
+        translate([17, 9, FLOOR + STANDOFF - INSERT_L]) cylinder(d = INSERT_D, h = INSERT_L + 1);
+        translate([17, -9, PLATE_Z - FRONT_T - 6]) cylinder(d = 1.8, h = 7);
+        translate([32, -TH/2 - 1, 12]) rotate([-90, 0, 0]) cylinder(d = GLAND_D, h = WALL + 2);
+        translate([45, -TH/2 - 1, 12]) rotate([-90, 0, 0]) cylinder(d = ANT_HOLE, h = WALL + 2);
+    }
+}
+
+// =====================================================================
 //  VORSCHAU
 // =====================================================================
 module assembly() {
     // Frontteil: Front nach vorne (−z), Unterteil dahinter
     color("#3a3d42") translate([0, 0, D]) mirror([0, 0, 1]) front();
     color("#2f3236") tray();
+    // Kabelverschraubungen (Vorschau): 4 oben, 1 unten
+    color("#1c1d1f") {
+        for (x = GLAND_X) translate([x, H, GLAND_Z]) rotate([-90, 0, 0]) { cylinder(d = 15, h = 5, $fn = 6); cylinder(d1 = 13, d2 = 10, h = 14); }
+        translate([GLAND_B_X, -GLAND_B_BOSS, GLAND_B_Z]) rotate([90, 0, 0]) { cylinder(d = 15, h = 5, $fn = 6); cylinder(d1 = 13, d2 = 10, h = 14); }
+    }
     color("#f2f2f2", 0.85) translate([0, 0, D - DIFF_T]) diffusor();
     // Display
     color("#0b0d10") translate([mod_c[0] - MOD_W/2, mod_c[1] - MOD_H/2, D - FRONT_T - MOD_T]) cube([MOD_W, MOD_H, MOD_T]);
@@ -308,4 +387,8 @@ if (PART == "diffusor") diffusor();
 if (PART == "platte")   platte();
 if (PART == "kappen")   kappen();
 if (PART == "klemme")   klemme();
+if (PART == "symbole")  symbole();
+if (PART == "test")     testteil();
+if (PART == "testkappe") kappe(0);
+if (PART == "testsymbol") linear_extrude(SYM_T) mirror([1, 0]) icon(0);
 if (PART == "assembly") assembly();
