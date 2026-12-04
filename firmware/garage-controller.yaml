@@ -1,7 +1,7 @@
 # =====================================================================
 #  Garage-Controller – ESP32-S3-WROOM-1U (N16R8), externe WLAN-Antenne
 #  Chamberlain ML1000EV  |  Laser-Lichtschranke (TF-Luna, UART)
-#  Auto-Erkennung (VL53L1X)  |  Radar (LD2410C)  |  SHT40  |  BH1750
+#  Einparkhilfe + Auto-Erkennung (TF-Luna 2, Rückwand)  |  Radar (LD2410C)  |  SHT40  |  BH1750
 #  v1.1: Touch-Display 3,5"/4" (ST7796S, SPI + FT6336U, I2C) mit LVGL
 #  4 Taster, Reed, Radar-OUT, Status-LED über PCA9555 (I2C 0x20), J14 als Reserve-Eingang
 #  LED-Streifen (WS2812/WS2815)
@@ -14,7 +14,7 @@
 substitutions:
   name: garage-controller
   friendly_name: Garage
-  fw_version: "1.1.2"      # eigene Firmware-Version (Webseite → Info, Home Assistant)
+  fw_version: "1.1.3"      # eigene Firmware-Version (Webseite → Info, Home Assistant)
   # WLAN-Sendeleistung. Externe Antenne am U.FL des WROOM-1U (Pigtail -> RP-SMA am Gehäuse).
   # Grenzwert CH/EU 2,4 GHz: 20 dBm (100 mW) EIRP = Sendeleistung + Antennengewinn - Kabelverlust.
   # 2-3-dBi-Antenne: 17dB. Bei 5 dBi: 15dB. Ohne Antennengewinn wären bis 20dB möglich.
@@ -29,8 +29,11 @@ substitutions:
   # Frei auf J16 (2x8): GPIO3, 14, 15, 16, 48 + Expander P1.2..P1.7 (Pin 10..15)
   pin_i2c_sda: GPIO8
   pin_i2c_scl: GPIO9
-  pin_luna_tx: GPIO2       # ESP TX -> TF-Luna RX
-  pin_luna_rx: GPIO1       # ESP RX <- TF-Luna TX
+  # TF-Luna 1 = Lichtschranke im Tor -> J17 (Aufdruck „TF-LUNA 2“), sitzt an der Unterkante
+  # neben der Kabelverschraubung unten. TF-Luna 2 = Rückwand -> J8 (Aufdruck „TF-LUNA“),
+  # Kabel kommt von oben. Ab Firmware 1.1.3 getauscht, kurze Kabelwege im Gehäuse.
+  pin_luna_tx: GPIO17      # ESP TX -> TF-Luna 1 RX (Lichtschranke, J17)
+  pin_luna_rx: GPIO18      # ESP RX <- TF-Luna 1 TX
   pin_ld_tx: GPIO43        # ESP TX -> LD2410 RX (UART0-Pins, Log läuft über USB)
   pin_ld_rx: GPIO44        # ESP RX <- LD2410 TX
   pin_rel_impuls: GPIO4    # Relais K1 -> Chamberlain Klemme 1+2
@@ -41,8 +44,8 @@ substitutions:
   pin_buzzer: GPIO21
   pin_led_strip: GPIO38    # LED 1 Gehäuse, über 74AHCT1G125 auf 5 V
   pin_led_strip2: GPIO47   # LED 2 Tor (Parkanzeige), über 74AHCT1G125 auf 5 V
-  pin_luna2_tx: GPIO17     # ESP TX -> TF-Luna 2 RX (Rückwand)
-  pin_luna2_rx: GPIO18     # ESP RX <- TF-Luna 2 TX
+  pin_luna2_tx: GPIO2      # ESP TX -> TF-Luna 2 RX (Rückwand, J8)
+  pin_luna2_rx: GPIO1      # ESP RX <- TF-Luna 2 TX
   # Display (J19)
   pin_lcd_cs: GPIO10
   pin_lcd_mosi: GPIO11
@@ -164,7 +167,7 @@ bluetooth_proxy:
 i2c:
   sda: ${pin_i2c_sda}
   scl: ${pin_i2c_scl}
-  frequency: 100kHz        # lange Sensorkabel + Flachbandkabel zum Display
+  frequency: 100kHz        # Flachbandkabel zum Display (kein I2C-Kabel mehr ausserhalb des Gehäuses)
   scan: true
 
 # 16-Bit-I/O-Expander: Taster, Reed, Reserve-Eingang J14, Radar-OUT, Status-LED, Touch-Reset
@@ -405,7 +408,7 @@ light:
           name: "Parkposition"
           update_interval: 50ms
           lambda: |-
-            // Abstand Autofront <-> Rückwand (TF-Luna 2), sonst Decken-Sensor als Ersatz
+            // Abstand Heck <-> Rückwand (TF-Luna 2)
             int d = id(luna2_dist_cm);
             bool valid = d > 0 && (millis() - id(luna2_last_ms)) < 1000;
             float far = id(park_far_cm).state, stop = id(park_stop_cm).state;
@@ -445,14 +448,16 @@ number:
     optimistic: true
     restore_value: true
     entity_category: config
+  # Auto-Erkennung über TF-Luna 2 an der Rückwand: misst er weniger als diesen Abstand,
+  # steht ein Auto in der Garage (leer: Abstand bis zum Tor oder kein Messwert bei offenem Tor)
   - platform: template
-    id: car_threshold
+    id: car_threshold_cm
     name: "Auto erkannt unter"
-    unit_of_measurement: mm
-    min_value: 300
-    max_value: 3500
-    step: 50
-    initial_value: 1600
+    unit_of_measurement: cm
+    min_value: 50
+    max_value: 600
+    step: 10
+    initial_value: 300
     optimistic: true
     restore_value: true
     entity_category: config
@@ -467,18 +472,6 @@ number:
     optimistic: true
     restore_value: true
     entity_category: config
-  - platform: template
-    id: park_stop_mm
-    name: "Einparkhilfe Stopp-Abstand"
-    unit_of_measurement: mm
-    min_value: 300
-    max_value: 3000
-    step: 10
-    initial_value: 1200
-    optimistic: true
-    restore_value: true
-    entity_category: config
-
   - platform: template
     id: park_far_cm
     name: "Parkanzeige Start"
@@ -900,13 +893,10 @@ sensor:
       - delta: 0.9            # nur bei Änderung senden (NAN <-> Wert geht immer durch)
     lambda: |-
       bool l2 = id(luna2_dist_cm) > 0 && (millis() - id(luna2_last_ms)) < 1000;
-      bool parking = !id(reed_closed).state && id(radar_presence).state &&
-                     (l2 ? id(luna2_dist_cm) < id(park_far_cm).state
-                         : (!isnan(id(car_distance).state) &&
-                            id(car_distance).state * 1000.0f < id(car_threshold).state + 400));
+      bool parking = l2 && !id(reed_closed).state && id(radar_presence).state &&
+                     id(luna2_dist_cm) < id(park_far_cm).state;
       if (!parking) return NAN;
-      return l2 ? (id(luna2_dist_cm) - id(park_stop_cm).state)
-                : (id(car_distance).state * 1000.0f - id(park_stop_mm).state) / 10.0f;
+      return id(luna2_dist_cm) - id(park_stop_cm).state;
 
   - platform: template
     id: luna_distance
@@ -931,20 +921,6 @@ sensor:
       return id(luna2_dist_cm);
     filters:
       - delta: 2
-
-  - platform: vl53l1x
-    id: car_distance
-    name: "Abstand Decke"
-    distance_mode: long
-    timing_budget: 100ms
-    # schmaleres Sichtfeld (Standard 16x16 = ca. 27°)
-    roi_width: 8
-    roi_height: 8
-    update_interval: 500ms
-    filters:
-      - median:
-          window_size: 5
-          send_every: 2
 
   - platform: sht4x
     update_interval: 30s
@@ -1112,8 +1088,10 @@ binary_sensor:
     name: "Auto in Garage"
     device_class: occupancy
     lambda: |-
-      if (isnan(id(car_distance).state)) return false;
-      return id(car_distance).state * 1000.0f < id(car_threshold).state;
+      // TF-Luna 2: gültiger Messwert (< 1 s alt) und kürzer als die Schwelle = Auto steht da.
+      // Leere Garage: Abstand bis zum Tor, bei offenem Tor meist gar kein Messwert.
+      bool l2 = id(luna2_dist_cm) > 0 && (millis() - id(luna2_last_ms)) < 1000;
+      return l2 && id(luna2_dist_cm) < id(car_threshold_cm).state;
     filters:
       - delayed_on_off: 5s
 

@@ -43,12 +43,12 @@ selbst löten (THT);AUX NO/COM/NC;J7;1;TerminalBlock_Phoenix_PT-1,5-3-3.5-H_1x03
 selbst löten (THT);LED1 GEHÄUSE 12V/DATA/GND;J3;1;TerminalBlock_Phoenix_PT-1,5-3-3.5-H_1x03_P3.50mm_Horizontal;;
 selbst löten (THT);LED2 TOR 12V/DATA/GND;J18;1;TerminalBlock_Phoenix_PT-1,5-3-3.5-H_1x03_P3.50mm_Horizontal;;
 selbst löten (THT);Summer passiv 5V;BZ1;1;Buzzer_12x9.5RM7.6;;passiver (magnetischer) Summer, 12 mm
-selbst löten (THT);TF-LUNA;J8;1;JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical;;
+selbst löten (THT);TF-LUNA;J8;1;JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical;;ab FW 1.1.3: TF-Luna ② Rückwand (Einparkhilfe)
 selbst löten (THT);LD2410C;J9;1;JST_XH_B5B-XH-A_1x05_P2.50mm_Vertical;;
 selbst löten (THT);TASTER + RGB;J15;1;JST_XH_B7B-XH-A_1x07_P2.50mm_Vertical;;
 selbst löten (THT);I2C OLED;J10;1;JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical;;freier I2C-Anschluss (Aufdruck noch von v1.0) – Stecker optional
-selbst löten (THT);TF-LUNA 2;J17;1;JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical;;
-selbst löten (THT);I2C VL53L1X;J11;1;JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical;;
+selbst löten (THT);TF-LUNA 2;J17;1;JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical;;ab FW 1.1.3: TF-Luna ① Lichtschranke (Kabel von unten)
+selbst löten (THT);I2C VL53L1X;J11;1;JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical;;freier I2C-Anschluss (VL53L1X entfällt) – Stecker optional
 selbst löten (THT);I2C SHT40/BH1750;J12;1;JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical;;
 selbst löten (THT);REED;J13;1;JST_XH_B3B-XH-A_1x03_P2.50mm_Vertical;;
 selbst löten (THT);WASSER;J14;1;JST_XH_B2B-XH-A_1x02_P2.50mm_Vertical;;Reserve-Eingang (Kontakt gegen GND), kein Sensor vorgesehen – Stecker optional
