@@ -1,7 +1,8 @@
 #!/usr/bin/python3
 """Tasterplatine für den Garage-Controller v1.1:
 4 × Cherry-MX (PCB-Mount) + 4 × SK6812MINI-E (Reverse-Mount, Unterseite),
-Stecker J1 (JST-PH 7) zum Hauptplatinen-Stecker J15, J2 (JST-PH 2) Daten zum Gehäuse-LED-Band.
+Stecker J1 (JST-XH 7) zum Hauptplatinen-Stecker J15, J2 (JST-XH 4, Pin 3+4 frei) Daten zum Gehäuse-LED-Band.
+v1.1.4: PH durch XH ersetzt (eine Steckerfamilie im ganzen Gerät).
 Oberseite (F) = Schalterseite = Richtung Front. Alle SMD-Teile auf der Unterseite (B)."""
 import pcbnew, sys, json
 
@@ -98,11 +99,14 @@ for i, (name, dx, dy) in enumerate(KEYS):
           {"1": "+5V", "2": "GND"}, "C49678", bottom=True)
 
 # Stecker (Unterseite): J1 zu J15 der Hauptplatine, J2 Daten zum Gehäuse-LED-Band
-place("J1", "Connector_JST", "JST_PH_B7B-PH-K_1x07_P2.00mm_Vertical", "zu J15", 3.2, CY - 6.0, 90,
+import os
+J1X, J1Y = float(os.environ.get("J1X", 3.4)), float(os.environ.get("J1Y", 12.0))
+J2X, J2Y = float(os.environ.get("J2X", 58.6)), float(os.environ.get("J2Y", 25.5))
+place("J1", "Connector_JST", "JST_XH_B7B-XH-A_1x07_P2.50mm_Vertical", "zu J15", J1X, J1Y, 90,
       {"1": "GND", "2": "BTN1", "3": "BTN2", "4": "BTN3", "5": "BTN4", "6": "+5V", "7": "LED_DIN"},
-      note="JST-PH 7 stehend, Unterseite. Gleiche Reihenfolge wie J15", bottom=True)
-place("J2", "Connector_JST", "JST_PH_B2B-PH-K_1x02_P2.00mm_Vertical", "LED-Band", W - 3.2, CY + 1.0, 90,
-      {"1": "LED_DOUT", "2": "GND"}, note="JST-PH 2 stehend, Unterseite: DATA + GND zum Band (Strom über J3)", bottom=True)
+      note="JST-XH 7 stehend, Unterseite. Gleiche Reihenfolge wie J15", bottom=True)
+place("J2", "Connector_JST", "JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical", "LED-Band", J2X, J2Y, 270,
+      {"1": "LED_DOUT", "2": "GND"}, note="JST-XH 4 stehend, Unterseite: 1 = DATA, 2 = GND zum Band (Strom über J3), 3+4 frei", bottom=True)
 
 # Umriss + Lichtfenster (BH1750) + Montage nur über die Schalter
 def edge(x1, y1, x2, y2):

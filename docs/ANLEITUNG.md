@@ -17,6 +17,7 @@ Steuerung für den Chamberlain ML1000EV mit Laser-Lichtschranke, Auto-Erkennung,
 - **3D-Gehäuse** als druckbare Teile (OpenSCAD-Quelle + STL), siehe „Gehäuse – druckbare Teile“.
 - **Externe WLAN-Antenne:** ESP32-S3-WROOM-1U (U.FL) statt WROOM-1, Pigtail auf RP-SMA-Buchse in der linken Gehäusewand, siehe „WLAN-Antenne“. Firmware 1.1.2 mit angepasster Sendeleistung.
 - **Firmware 1.1.3 / Gehäuse (01.12.2026):** VL53L1X entfällt, „Auto in Garage“ kommt vom TF-Luna 2 an der Rückwand. TF-Luna-Anschlüsse getauscht (J17 = Lichtschranke, J8 = Rückwand). Gehäuse mit fünfter Kabelverschraubung unten für die Lichtschranke. Siehe README „Kabelanschlüsse“.
+- **Platinen v1.1.4 / Gehäuse (06.12.2026) – Teile vereinheitlicht:** Nur noch JST-XH im ganzen Gerät (Tasterplatine J1 = XH 7, J2 = XH 4; J13 Reed = XH 4, Pin 4 frei). Alle Schraubklemmen 3-polig (bei J1/J4/J5/J6 bleibt Pin 3 frei). BH1750 an J10, SHT40 an J12. Schalterplatte und Klemmbügel mit derselben Schraube M2,5 × 6. Ein Kabeltyp für alle Sensoren: LiYCY 4 × 0,25 (geschirmt). JLC-BOM/CPL unverändert, neue Gerber-ZIPs. Firmware unverändert.
 
 ## Ordner
 
@@ -46,9 +47,9 @@ Steuerung für den Chamberlain ML1000EV mit Laser-Lichtschranke, Auto-Erkennung,
 | J8 | TF-Luna 2 (Rückwand, Parkposition + Auto-Erkennung) – ab FW 1.1.3, Aufdruck „TF-LUNA“ | 1 = 5 V, 2 = GND, 3 = ESP-TX → Luna-RX, 4 = ESP-RX ← Luna-TX |
 | J17 | TF-Luna 1 (Lichtschranke quer) – ab FW 1.1.3, Aufdruck „TF-LUNA 2“, Kabel von unten | wie J8 |
 | J9 | LD2410C Radar | 1 = 5 V, 2 = GND, 3 = ESP-TX, 4 = ESP-RX, 5 = OUT |
-| J10 / J11 / J12 | I²C: frei / frei (VL53L1X entfällt) / SHT40+BH1750 | 1 = 3,3 V, 2 = GND, 3 = SDA, 4 = SCL |
-| J13 | Reedkontakte | 1 = GND, 2 = Tor offen, 3 = Tor zu |
-| J14 | Reserve-Eingang (Aufdruck „WASSER“) | 1 = GND, 2 = Signal – Kontakt gegen GND, 10k Pull-up. **Kein Sensor vorgesehen**, in der Firmware als auskommentiertes Beispiel |
+| J10 / J11 / J12 | I²C: BH1750 / frei (VL53L1X, falls eingebaut) / SHT40 | 1 = 3,3 V, 2 = GND, 3 = SDA, 4 = SCL |
+| J13 | Reedkontakte (JST-XH 4) | 1 = GND, 2 = Tor offen, 3 = Tor zu, 4 = frei |
+| J14 | Reserve-Eingang (Aufdruck „RESERVE“, JST-XH 2, unbestückt) | 1 = GND, 2 = Signal – Kontakt gegen GND, 10k Pull-up. **Kein Sensor vorgesehen**, in der Firmware als auskommentiertes Beispiel |
 | J15 | 4 Taster + RGB (JST-XH 7) | 1 = GND, 2–5 = Taste 1–4 (Tor auf / Tor zu / Stopp / Licht), 6 = +5 V, 7 = LED-DATA → DIN der 1. Taster-LED |
 | J19 | Display (Wannenstecker 2 × 7) | 1 = 5 V, 2 = 3,3 V, 3/4 = GND, 5 = CS, 6 = DC, 7 = MOSI, 8 = SCK, 9 = LCD-RST, 10 = Backlight (geschaltet, 3,3 V), 11 = SDA, 12 = SCL, 13 = Touch-INT, 14 = Touch-RST |
 | J16 | Erweiterung (Stiftleiste 2 × 8) | ungerade: 1 = 3,3 V, 3 = GPIO3, 5 = GPIO14, 7 = GPIO15, 9 = GPIO16, 11 = GPIO48, 13 = 5 V, 15 = GND · gerade: 2 = GND, 4–14 = Expander P1.2–P1.7, 16 = 3,3 V |
@@ -108,7 +109,7 @@ Seit dem 30.11.2026 sitzt auf der Platine das **ESP32-S3-WROOM-1U-N16R8** (LCSC 
 6. **Drehungen:** `make_outputs.py` korrigiert sie für JLC (SOT-23, SOT-23-5, SOT-223 +180°; SOT-23-6, TSSOP-24 +270°). In der JLC-Vorschau am 01.12.2026 kontrolliert: Pin 1 überall an der Markierung, Dioden-Kathoden richtig.
 7. Das ESP-Modul ist das **WROOM-1U-N16R8 (C3013946)** mit U.FL-Buchse. Es liegt ganz auf der Platine; die Antenne kommt extern ans Gehäuse (siehe „WLAN-Antenne“).
 
-**Selbst löten (THT):** 3 × Relais Omron G5V-1-DC5, Schraubklemmen Phoenix PT 1,5 (3,5 mm, 4 × 2-polig, 3 × 3-polig), JST-XH stehend (5 × 4-polig, 1 × 5-polig, 1 × 7-polig, 1 × 3-polig, 1 × 2-polig), Wannenstecker 2 × 7 (2,54 mm) für das Display-Flachbandkabel, passiver Summer 12 mm, Stiftleiste 2 × 8 (optional).
+**Selbst löten (THT):** 3 × Relais Omron G5V-1-DC5, Schraubklemmen 3,5 mm (Phoenix PT 1,5 oder KF350, **7 × 3-polig**, bei J1/J4/J5/J6 bleibt Pin 3 frei), JST-XH stehend (6 × 4-polig, 1 × 5-polig, 1 × 7-polig; J14 2-polig optional), Wannenstecker 2 × 7 (2,54 mm) für das Display-Flachbandkabel, passiver Summer 12 mm, Stiftleiste 2 × 8 (optional).
 
 ## Firmware
 
@@ -215,7 +216,7 @@ Quelle: `gehaeuse/garage-gehaeuse.scad` (OpenSCAD, alle Masse oben als Parameter
 - Unterteil mit 2 Schrauben (Schlüssellöcher) an die Wand neben dem Tor. Platine auf 4 Dome (M3-Gewindeeinsätze, 5 mm Abstand), Bauteile nach vorne.
 - Frontteil trägt Display, Taster und LED-Rahmen. Es steckt mit einem 5-mm-Rand im Unterteil und wird seitlich mit 4 × M3-Senkschrauben in Gewindeeinsätze verschraubt. Die Verbindung zur Platine läuft über das Display-Flachbandkabel (J19) und das Tasterkabel (J15), also lange genug lassen, damit sich die Front aufklappen lässt.
 - LED-Band (WS2815, 10 mm) in die Nut kleben, Kabel durch die Bohrung unten links nach innen, Diffusor einkleben oder einclipsen.
-- MX-Schalter in die Schalterplatte, Platte mit 4 × M2 auf die Dome hinter den Tastenführungen. Kappen: Die Führungsstege an den Schmalseiten gleiten in der Führung, darum ist kein Stabilisator nötig.
+- MX-Schalter in die Schalterplatte, Platte mit 4 × M2,5 × 6 auf die Dome hinter den Tastenführungen. Kappen: Die Führungsstege an den Schmalseiten gleiten in der Führung, darum ist kein Stabilisator nötig.
 - WLAN-Antenne: RP-SMA-Buchse des Pigtails in die Bohrung links oben, Pigtail auf U1 stecken (siehe „WLAN-Antenne“).
 - Lichtfenster (3 mm) mittig zwischen den Tasten. Das BH1750-Modul sitzt direkt dahinter zwischen den Schaltern. SHT40 unten links bei den Lüftungsschlitzen, Radar LD2410C im freien Raum über der Platine mit Blick nach vorne (Kunststoff stört das Radar nicht).
 
@@ -225,8 +226,8 @@ Quelle: `gehaeuse/garage-gehaeuse.scad` (OpenSCAD, alle Masse oben als Parameter
 
 - 62 × 36 mm, 2 Lagen, passt hinter die Schalterplatte (Raster ±17 / ±9 mm wie im Gehäuse). Gehalten wird sie nur von den 4 eingelöteten MX-Schaltern, Schrauben sind nicht nötig.
 - **Oberseite (Richtung Front):** 4 × Cherry-MX-kompatibel (PCB-Mount, 5 Pins). **Unterseite:** 4 × SK6812MINI-E (Reverse-Mount, Linse zeigt durch den Ausschnitt in das LED-Fenster des Schalters), 4 × 100 nF, Stecker J1 und J2.
-- **J1 (JST-PH 7)** ↔ **J15** der Hauptplatine, Pin für Pin gleich: 1 = GND, 2–5 = Taste 1–4, 6 = +5 V, 7 = LED-Daten. Kabel XH-7 auf PH-7 selbst crimpen, ca. 15 cm.
-- **J2 (JST-PH 2):** 1 = DATA-Ausgang der 4. Taster-LED → DIN des Gehäuse-LED-Bands, 2 = GND. Das Band bekommt den Strom weiterhin über J3 (DATA an J3 frei lassen).
+- **J1 (JST-XH 7)** ↔ **J15** der Hauptplatine, Pin für Pin gleich: 1 = GND, 2–5 = Taste 1–4, 6 = +5 V, 7 = LED-Daten. Kabel XH 7 ↔ XH 7, ca. 15 cm (zwei Pigtails verbinden oder Doppelkopf-Kabel).
+- **J2 (JST-XH 4):** 1 = DATA-Ausgang der 4. Taster-LED → DIN des Gehäuse-LED-Bands, 2 = GND, 3 + 4 frei. Das Band bekommt den Strom weiterhin über J3 (DATA an J3 frei lassen).
 - Kette: Tor auf (oben links) → Tor zu (oben rechts) → Stopp (unten links) → Licht (unten rechts), passend zur Firmware (LED 0–3).
 - Mitte: 5-mm-Loch als Lichtweg für den BH1750. Das Modul hinten mit dem Sensor zum Loch aufkleben.
 - **JLCPCB:** Gerber `tasten/garage-tasten-v1.1-gerber.zip`, Bestückung **Bottom Side** mit `JLCPCB_BOM.csv`/`JLCPCB_CPL.csv` (SK6812MINI-E = C5149201, 100 nF = C49678). Schalter und JST-Stecker selbst löten.
@@ -236,7 +237,7 @@ Quelle: `gehaeuse/garage-gehaeuse.scad` (OpenSCAD, alle Masse oben als Parameter
 
 ### Verkabelung vom Bedienteil
 
-- 5 Kabel: oben 12 V (LiYY 2 × 0,75), Motor + Reed (ein Cat-Kabel), TF-Luna 2 (LiYY 4 × 0,25), LED Tor (LiYY 3 × 0,75), alle im selben Kabelkanal zur Decke; unten TF-Luna 1 (LiYY 4 × 0,25).
+- 5 Kabel: oben 12 V (LiYY 2 × 0,75), Motor + Reed (ein Cat-Kabel), TF-Luna 2 (LiYCY 4 × 0,25), LED Tor (LiYY 3 × 0,75), alle im selben Kabelkanal zur Decke; unten TF-Luna 1 (LiYCY 4 × 0,25). Für alle Sensorkabel dieselbe geschirmte Leitung LiYCY 4 × 0,25 (Schirm nur am Controller an GND).
 - TF-Luna 2: am Regalpfosten an der Rückwand auf Stossstangenhöhe (ca. 50 cm), misst auf die Heckstossstange und erkennt damit auch, ob das Auto in der Garage steht; Kabel ca. 5–6 m.
 - TF-Luna 1 (Lichtschranke): unten in der Torlaibung, kurzer Kabelweg.
 - Radar, Temperatur/Feuchte, Licht: im Gehäuse. Kein I²C-Kabel ausserhalb des Gehäuses.

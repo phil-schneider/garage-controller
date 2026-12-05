@@ -20768,11 +20768,11 @@ Es kommen genau **5 Kabel** aus dem Gehäuse: 4 oben, die alle im selben Kabelka
 
 | Komponente | Montageort | Anschluss an der Komponente | Anschluss Platine | Kabel (Empfehlung) | Durchführung | Länge ca. |
 |---|---|---|---|---|---|---|
-| **TF-Luna ②** Einparkhilfe + Auto-Erkennung | Regalpfosten Rückwand, ca. 50 cm hoch | Stecker 1,25 mm, 6-polig (Kabel liegt meist bei), Pin 5 + 6 frei | **J8** JST-XH 4 (Aufdruck „TF-LUNA“) | **LiYY 4 × 0,25 mm²** | oben, 1. von links | 5–6 m |
+| **TF-Luna ②** Einparkhilfe + Auto-Erkennung | Regalpfosten Rückwand, ca. 50 cm hoch | Stecker 1,25 mm, 6-polig (Kabel liegt meist bei), Pin 5 + 6 frei | **J8** JST-XH 4 (Aufdruck „TF-LUNA“) | **LiYCY 4 × 0,25 mm²** (geschirmt) | oben, 1. von links | 5–6 m |
 | **Netzteil 12 V**, ≥ 5 A | Steckdose beim Motor (Decke) | je nach Netzteil: Hohlstecker (mit Adapter auf Schraubklemmen) oder Schraubklemmen | **J1** Schraubklemme: 1 = +12 V, 2 = GND | **LiYY 2 × 0,75 mm²**; ab ca. 4 m 2 × 1,5 mm² | oben, 2. von links | 2–3 m |
-| **Chamberlain ML1000EV** – Impuls + Blinklicht, dazu **2 Reedkontakte** | Motorkopf (Klemme 1 + 2, 6 + 7), Reedkontakte an der Laufschiene | Schraubklemmen am Antrieb; Reedkontakte mit 2-adrigem Kabelschwanz | **J4**, **J6** (Schraubklemmen), **J13** JST-XH 3 | **ein Cat-Kabel** (Patchkabel, 7 von 8 Adern belegt) | oben, 3. von links | 2–3 m bis zum Motor |
+| **Chamberlain ML1000EV** – Impuls + Blinklicht, dazu **2 Reedkontakte** | Motorkopf (Klemme 1 + 2, 6 + 7), Reedkontakte an der Laufschiene | Schraubklemmen am Antrieb; Reedkontakte mit 2-adrigem Kabelschwanz | **J4**, **J6** (Schraubklemmen), **J13** JST-XH 4 (Pin 4 frei) | **ein Cat-Kabel** (Patchkabel, 7 von 8 Adern belegt) | oben, 3. von links | 2–3 m bis zum Motor |
 | **LED-Streifen ② Tor** (WS2815, 90 LEDs) | Torlaibung Beifahrerseite | Einspeisekabel 4-adrig, meist JST-SM: +12 V, GND, DI, BI | **J18** Schraubklemme: 1 = +12 V, 2 = DATA, 3 = GND | **LiYY 3 × 0,75 mm²**; BI am Streifen mit GND verbinden | oben, 4. von links | 3–5 m (über 5 m Datenverstärker) |
-| **TF-Luna ①** Lichtschranke | Torlaibung unten, quer über die Einfahrt | wie TF-Luna ② | **J17** JST-XH 4 (Aufdruck „TF-LUNA 2“) | **LiYY 4 × 0,25 mm²** | **unten** | 1–2 m |
+| **TF-Luna ①** Lichtschranke | Torlaibung unten, quer über die Einfahrt | wie TF-Luna ② | **J17** JST-XH 4 (Aufdruck „TF-LUNA 2“) | **LiYCY 4 × 0,25 mm²** (geschirmt) | **unten** | 1–2 m |
 | AUX-Relais (optional, frei) | – | je nach Verbraucher | J7 Schraubklemme: NO / COM / NC, max. 30 V DC / 1 A | – | – | – |
 
 > [!NOTE]
@@ -20782,7 +20782,7 @@ Es kommen genau **5 Kabel** aus dem Gehäuse: 4 oben, die alle im selben Kabelka
 
 | Kabel | Ader → Anschluss |
 |---|---|
-| TF-Luna ① / ② (LiYY 4 × 0,25, Farben nach DIN 47100) | braun: 5 V (Sensor Pin 1) ← Pin 1 · weiss: GND (Sensor Pin 4) → Pin 2 · gelb: Luna-RX (Sensor Pin 2) ← Pin 3 · grün: Luna-TX (Sensor Pin 3) → Pin 4 |
+| TF-Luna ① / ② (LiYCY 4 × 0,25, Farben nach DIN 47100, Schirm nur am Controller an GND) | braun: 5 V (Sensor Pin 1) ← Pin 1 · weiss: GND (Sensor Pin 4) → Pin 2 · gelb: Luna-RX (Sensor Pin 2) ← Pin 3 · grün: Luna-TX (Sensor Pin 3) → Pin 4 |
 | 12 V (LiYY 2 × 0,75) | braun: +12 V → J1 Pin 1 · weiss: GND → J1 Pin 2 |
 | LED-Streifen Tor (LiYY 3 × 0,75) | braun: +12 V → J18 Pin 1 · grün: DATA → J18 Pin 2 · weiss: GND → J18 Pin 3 |
 | Motor + Reed (Cat, Farben nach T568B) | orange / weiss-orange: Klemme 1 / 2 → J4 · grün: + (Klemme 6 oder 7, vorher messen) → J6 Pin 1 · weiss-grün: − → J6 Pin 2 · blau: Tor offen → J13 Pin 2 · braun: Tor zu → J13 Pin 3 · weiss-blau: GND → J13 Pin 1 (an beide Kontakte) · weiss-braun: frei |
@@ -20805,7 +20805,7 @@ Es kommen genau **5 Kabel** aus dem Gehäuse: 4 oben, die alle im selben Kabelka
 | **Benewake TF-Luna** (Laser-Abstand, UART) | 2 | ① quer im Tor als Lichtschranke · ② an der Rückwand: Abstand Auto ↔ Wand (Einparkhilfe) und Auto-Erkennung | ① J17, ② J8 |
 | **HLK-LD2410C** (24-GHz-Radar) | 1 | Präsenz: Licht automatisch, Display wecken, Einparken erkennen | J9 |
 | **SHT40**-Modul | 1 | Temperatur und Luftfeuchte (im Gehäuse unten bei der Lüftung) | J12 (I²C) |
-| **BH1750**-Modul | 1 | Umgebungslicht → Helligkeit von Display und Tastern | J12 (I²C, gleicher Bus) |
+| **BH1750**-Modul | 1 | Umgebungslicht → Helligkeit von Display und Tastern | J10 (I²C, gleicher Bus, eigener Stecker) |
 | **Reedkontakt** (Schliesser) mit Magnet | 2 | Tor ganz offen / Tor geschlossen | J13 |
 | **4"-SPI-Display ST7796S** 480 × 320 mit **kapazitivem Touch FT6336U** | 1 | Bedienteil (resistiver Touch XPT2046 geht nicht) | J19, Flachbandkabel 2 × 7 |
 | **Cherry-MX-kompatible Schalter** (PCB-Mount, 5 Pins) | 4 | Tor auf · Tor zu · Stopp · Licht | Tasterplatine |
@@ -20815,11 +20815,11 @@ Es kommen genau **5 Kabel** aus dem Gehäuse: 4 oben, die alle im selben Kabelka
 | **Pigtail U.FL (IPEX MHF I) → RP-SMA-Einbaubuchse**, ca. 15 cm, Kabel 1,13 mm | 1 | vom ESP-Modul zur Antennenbuchse in der linken Gehäusewand (Bohrung 6,5 mm) | U1 (U.FL) |
 | **WLAN-Antenne 2,4 GHz, RP-SMA-Stecker**, 2–3 dBi, mit Knickgelenk | 1 | externe Antenne, muss wie der Pigtail RP-SMA sein | Pigtail |
 | Kabelverschraubung M12 × 1,5 (Klemmbereich ca. 3–6,5 mm) | 5 | 4 oben (mit Gegenmutter), 1 unten (in den Sockel eingedreht) | – |
-| Gewindeeinsätze M3 + Schrauben M3 / M2 | 8 Einsätze, 8 × M3, 4 × M2 | Platine (4), Frontteil (4, Senkkopf), Schalterplatte (M2) | – |
+| Gewindeeinsätze M3 + Schrauben M3 / M2,5 | 8 Einsätze, 8 × M3, 8 × M2,5 × 6 selbstschneidend | Platine (4 × M3), Frontteil (4 × M3 Senkkopf), Schalterplatte + Klemmbügel (8 × M2,5 × 6) | – |
 | Flachbandkabel 14-polig + 2 IDC-Buchsen 2 × 7 | 1 | Display ↔ Hauptplatine | J19 |
-| Kabel JST-XH 7 ↔ JST-PH 7, ca. 15 cm (selbst crimpen) | 1 | Tasterplatine ↔ Hauptplatine | J15 ↔ J1 (Tasterplatine) |
+| Kabel JST-XH 7 ↔ JST-XH 7, ca. 15 cm (zwei XH-Pigtails verbinden oder fertiges Doppelkopf-Kabel, Pin 1 ↔ Pin 1) | 1 | Tasterplatine ↔ Hauptplatine | J15 ↔ J1 (Tasterplatine) |
 | **Cat-5e/6-Patchkabel U/UTP** mit Litzenadern (AWG 26/27), Ø ≤ 6 mm, Stecker abschneiden | 1 (Länge bis zum Motor + Reserve) | Motor (Klemme 1 + 2, 6 + 7) und Reedkontakte – siehe [Kabelanschlüsse](#-kabelanschlüsse) | J4, J6, J13 |
-| Steuerleitung **LiYY 4 × 0,25 mm²** | ca. 8–9 m | TF-Luna ② (5–6 m) und TF-Luna ① (1–2 m) | J8, J17 |
+| Steuerleitung **LiYCY 4 × 0,25 mm²** (geschirmt), eine Sorte für alle Sensorkabel | ca. 20 m (eine Rolle) | TF-Luna ② (5–6 m), TF-Luna ① (1–2 m), später VL53L1X (ca. 2,5 m) | J8, J17, J11 |
 | Abzweigdose + WAGO 221 | 1 | beim Motor: Cat-Kabel auf Motorklemmen und Reedkontakte aufteilen | – |
 | Litze 2-adrig 0,75 mm² (z. B. LiYY 2 × 0,75) | 2–3 m | 12 V vom Netzteil | J1 |
 | Litze 3-adrig 0,75 mm² (z. B. LiYY 3 × 0,75) | 3–5 m | LED-Streifen am Tor | J18 |
@@ -20827,7 +20827,7 @@ Es kommen genau **5 Kabel** aus dem Gehäuse: 4 oben, die alle im selben Kabelka
 | 3D-Druckteile | 7 Teile (Klemmbügel 2 ×) + Testteil | Gehäuse, siehe [`gehaeuse/DRUCKEN.md`](gehaeuse/DRUCKEN.md) | – |
 
 > [!NOTE]
-> **Kein Wassersensor und kein VL53L1X vorgesehen.** J14 (Aufdruck „WASSER“) ist ein freier Reserve-Eingang für einen Kontakt gegen GND, J10 und J11 (Aufdruck „I2C OLED“ / „I2C VL53L1X“) sind freie I²C-Anschlüsse. Diese Stecker können unbestückt bleiben. Ein Beispiel für J14 steht auskommentiert in der Firmware.
+> **Kein Wassersensor und kein VL53L1X vorgesehen.** J14 (Aufdruck „RESERVE“) ist ein freier Reserve-Eingang für einen Kontakt gegen GND, J11 (Aufdruck „I2C VL53L1X“) ist ein freier I²C-Anschluss. J10 trägt ab v1.1.4 den BH1750. Diese Stecker können unbestückt bleiben. Ein Beispiel für J14 steht auskommentiert in der Firmware.
 
 ### Hauptplatine (110 × 80 mm)
 
@@ -20891,11 +20891,11 @@ Alle LCSC-Nummern am 01.12.2026 bei JLCPCB live geprüft (lieferbar). Die Drehun
 | TF-LUNA | J8 | 1 | ab FW 1.1.3: TF-Luna ② Rückwand (Einparkhilfe) |
 | LD2410C | J9 | 1 |  |
 | TASTER + RGB | J15 | 1 |  |
-| I2C OLED | J10 | 1 | freier I2C-Anschluss (Aufdruck noch von v1.0) – Stecker optional |
+| I2C BH1750 | J10 | 1 | BH1750 (Lichtsensor), eigener Stecker |
 | TF-LUNA 2 | J17 | 1 | ab FW 1.1.3: TF-Luna ① Lichtschranke (Kabel von unten) |
 | I2C VL53L1X | J11 | 1 | freier I2C-Anschluss (VL53L1X entfällt) – Stecker optional |
-| I2C SHT40/BH1750 | J12 | 1 |  |
-| REED | J13 | 1 |  |
+| I2C SHT40 | J12 | 1 | SHT40 |
+| REED | J13 | 1 | ab v1.1.4 JST-XH 4 (Pin 4 frei), damit alle kleinen Stecker gleich sind |
 | WASSER | J14 | 1 | Reserve-Eingang (Kontakt gegen GND), kein Sensor vorgesehen – Stecker optional |
 
 ### Tasterplatine (62 × 36 mm)
@@ -20915,8 +20915,8 @@ Alle LCSC-Nummern am 01.12.2026 bei JLCPCB live geprüft (lieferbar). Die Drehun
 | MX Tor zu | SW2 | 1 | Cherry-MX-kompatibel, PCB-Mount (5 Pins) |
 | MX Stopp | SW3 | 1 | Cherry-MX-kompatibel, PCB-Mount (5 Pins) |
 | MX Licht | SW4 | 1 | Cherry-MX-kompatibel, PCB-Mount (5 Pins) |
-| zu J15 | J1 | 1 | JST-PH 7 stehend, Unterseite. Gleiche Reihenfolge wie J15 |
-| LED-Band | J2 | 1 | JST-PH 2 stehend, Unterseite: DATA + GND zum Band (Strom über J3) |
+| zu J15 | J1 | 1 | JST-XH 7 stehend, Unterseite. Gleiche Reihenfolge wie J15 |
+| LED-Band | J2 | 1 | JST-XH 4 stehend, Unterseite: 1 = DATA, 2 = GND zum Band (Strom über J3), 3 + 4 frei |
 
 Die CSV-Dateien dazu: [`pcb/Stueckliste_komplett.csv`](pcb/Stueckliste_komplett.csv), [`tasten/Stueckliste_komplett.csv`](tasten/Stueckliste_komplett.csv).
 
@@ -20941,14 +20941,15 @@ Kleine Zusatzplatine (62 × 36 mm, 2 Lagen) direkt hinter der Schalterplatte im 
 
 | Stecker | Pin | Signal | Verbindung |
 |---|---|---|---|
-| J1 (JST-PH 7) | 1 | GND | ↔ J15 Pin 1 der Hauptplatine |
+| J1 (JST-XH 7) | 1 | GND | ↔ J15 Pin 1 der Hauptplatine |
 | | 2–5 | Taste 1–4 | ↔ J15 Pin 2–5 |
 | | 6 | +5 V | ↔ J15 Pin 6 |
 | | 7 | LED-Daten ein | ↔ J15 Pin 7 |
-| J2 (JST-PH 2) | 1 | LED-Daten aus | → DIN des Gehäuse-LED-Bands |
+| J2 (JST-XH 4) | 1 | LED-Daten aus | → DIN des Gehäuse-LED-Bands |
 | | 2 | GND | → GND des Bands |
+| | 3, 4 | frei | – |
 
-- Kabel J15 (JST-XH 7) ↔ J1 (JST-PH 7) Pin für Pin, ca. 15 cm, selbst crimpen.
+- Kabel J15 (JST-XH 7) ↔ J1 (JST-XH 7) Pin für Pin, ca. 15 cm: zwei fertige XH-7-Pigtails Ader für Ader verbinden (löten + Schrumpfschlauch) oder ein Doppelkopf-Kabel XH 7 mit Pin 1 ↔ Pin 1. Ab v1.1.4 gibt es im ganzen Gerät nur noch JST-XH (4-, 5- und 7-polig).
 - Das Gehäuse-Band bekommt den **Strom weiter über J3** (12 V), nur die Daten kommen von J2. Pin DATA an J3 frei lassen.
 - In der Mitte ist ein 5-mm-Loch: Lichtweg für den **BH1750**. Das Modul hinten mit dem Sensor zum Loch aufkleben.
 

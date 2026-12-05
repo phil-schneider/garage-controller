@@ -9,7 +9,8 @@ J19X, J19Y, J19R = 43.0, 36.2, 90      # Display-Wannenstecker (Pin 1)
 J16X, J16Y = 38.0, 45.0                # Erweiterung 2x8 (Pin 1)
 BLX, BLY = 71.0, 42.5                  # Backlight-Schalter
 EXX, EXY, EXR = 88.0, 13.0, 0          # PCA9555
-J13Y, J14Y, J15Y = 43.9, 52.9, 76.4    # rechte Steckerreihe
+J11Y, J12Y = 17.4, 31.0                # rechte Steckerreihe (v1.1.4: J13 jetzt 4-polig)
+J13Y, J14Y, J15Y = 44.6, 53.2, 76.4
 
 board = pcbnew.BOARD()
 board.SetCopperLayerCount(2)
@@ -59,8 +60,8 @@ LC = dict(R10k="C17414", R1k="C17513", R4k7="C17673", R5k1="C27834", R330="C1763
           R100k="C149504", C100n="C49678", C1u="C28323", C10u="C15850", C22u="C45783")
 
 # ------------------------------------------------------------------ Strom
-place("J1", "TerminalBlock_Phoenix", "TerminalBlock_Phoenix_PT-1,5-2-3.5-H_1x02_P3.50mm_Horizontal",
-      "12V IN", 5, 73, 0, {"1": "VIN_RAW", "2": "GND"}, note="+12V (Pin1) / GND (Pin2)")
+place("J1", "TerminalBlock_Phoenix", "TerminalBlock_Phoenix_PT-1,5-3-3.5-H_1x03_P3.50mm_Horizontal",
+      "12V IN", 5, 73, 0, {"1": "VIN_RAW", "2": "GND"}, note="+12V (Pin1) / GND (Pin2), Pin 3 frei")
 place("F1", "Fuse", "Fuse_2920_7451Metric", "PTC 3A hold", 7, 63, 90,
       {"1": "VIN_RAW", "2": "VIN_F"}, "C2943634", note="rückstellende Sicherung 2920, 3 A / 16 V+")
 place("D1", "Diode_SMD", "D_SMA", "SS54", 7, 54, 90,
@@ -182,12 +183,12 @@ relay(1, 47, "REL1_DRV", {"5": "IMP_COM", "6": "IMP_COM", "10": "IMP_NO"}, 49, 5
 relay(2, 61, "REL2_DRV", {"5": "STOP_COM", "6": "STOP_COM", "1": "STOP_NC"}, 63, 50)
 relay(3, 86, "REL3_DRV", {"5": "AUX_COM", "6": "AUX_COM", "1": "AUX_NC", "10": "AUX_NO"}, 90, 50)
 
-place("J4", "TerminalBlock_Phoenix", "TerminalBlock_Phoenix_PT-1,5-2-3.5-H_1x02_P3.50mm_Horizontal",
-      "TOR IMPULS", 45, 73, 0, {"1": "IMP_NO", "2": "IMP_COM"}, note="an Chamberlain Klemme 1+2")
-place("J5", "TerminalBlock_Phoenix", "TerminalBlock_Phoenix_PT-1,5-2-3.5-H_1x02_P3.50mm_Horizontal",
-      "TOR STOPP", 58, 73, 0, {"1": "STOP_NC", "2": "STOP_COM"}, note="an Chamberlain Klemme 4+5 (Öffner)")
-place("J6", "TerminalBlock_Phoenix", "TerminalBlock_Phoenix_PT-1,5-2-3.5-H_1x02_P3.50mm_Horizontal",
-      "BLINK IN", 71, 73, 0, {"1": "BLK_P", "2": "BLK_N"}, note="an Chamberlain Klemme 6+7, 10-30 V")
+place("J4", "TerminalBlock_Phoenix", "TerminalBlock_Phoenix_PT-1,5-3-3.5-H_1x03_P3.50mm_Horizontal",
+      "TOR IMPULS", 45, 73, 0, {"1": "IMP_NO", "2": "IMP_COM"}, note="an Chamberlain Klemme 1+2, Pin 3 frei")
+place("J5", "TerminalBlock_Phoenix", "TerminalBlock_Phoenix_PT-1,5-3-3.5-H_1x03_P3.50mm_Horizontal",
+      "TOR STOPP", 58, 73, 0, {"1": "STOP_NC", "2": "STOP_COM"}, note="an Chamberlain Klemme 4+5 (Öffner), Pin 3 frei")
+place("J6", "TerminalBlock_Phoenix", "TerminalBlock_Phoenix_PT-1,5-3-3.5-H_1x03_P3.50mm_Horizontal",
+      "BLINK IN", 71, 73, 0, {"1": "BLK_P", "2": "BLK_N"}, note="an Chamberlain Klemme 6+7, 10-30 V, Pin 3 frei")
 place("J7", "TerminalBlock_Phoenix", "TerminalBlock_Phoenix_PT-1,5-3-3.5-H_1x03_P3.50mm_Horizontal",
       "AUX NO/COM/NC", 85, 73, 0, {"1": "AUX_NO", "2": "AUX_COM", "3": "AUX_NC"})
 
@@ -246,12 +247,12 @@ xh("J8", 4, "TF-LUNA", 79, 2.8, 0, ["+5V", "GND", "LUNA_TXD", "LUNA_RXD"])
 xh("J9", 5, "LD2410C", 93, 2.8, 0, ["+5V", "GND", "LD_TXD", "LD_RXD", "LD_OUT"])
 xh("J15", 7, "TASTER + RGB", 106.0, J15Y, 90, ["GND", "BTN1_EXT", "BTN2_EXT", "BTN3_EXT", "BTN4_EXT",
                                               "+5V", "LED_DOUT"])  # v1.1: SK6812 in den Tastern
-xh("J10", 4, "I2C OLED", 13, 2.8, 0, ["+3V3", "GND", "SDA", "SCL"])
+xh("J10", 4, "I2C BH1750", 13, 2.8, 0, ["+3V3", "GND", "SDA", "SCL"])
 xh("J17", 4, "TF-LUNA 2", 4, 34, 90, ["+5V", "GND", "LUNA2_TXD", "LUNA2_RXD"])
-xh("J11", 4, "I2C VL53L1X", 106.0, 18.4, 90, ["+3V3", "GND", "SDA", "SCL"])
-xh("J12", 4, "I2C SHT40/BH1750", 106.0, 32.4, 90, ["+3V3", "GND", "SDA", "SCL"])
-xh("J13", 3, "REED", 106.0, J13Y, 90, ["GND", "REED_OPEN_EXT", "REED_CLOSED_EXT"])
-xh("J14", 2, "WASSER", 106.0, J14Y, 90, ["GND", "WATER_EXT"])
+xh("J11", 4, "I2C VL53L1X", 106.0, J11Y, 90, ["+3V3", "GND", "SDA", "SCL"])
+xh("J12", 4, "I2C SHT40", 106.0, J12Y, 90, ["+3V3", "GND", "SDA", "SCL"])
+xh("J13", 4, "REED", 106.0, J13Y, 90, ["GND", "REED_OPEN_EXT", "REED_CLOSED_EXT", None])   # Pin 4 frei (einheitlich XH 4)
+xh("J14", 2, "RESERVE", 106.0, J14Y, 90, ["GND", "WATER_EXT"])   # bleibt XH 2 (unbestückt), für XH 4 fehlt der Platz
 
 # Befestigungslöcher
 for i, (x, y) in enumerate([(3.5, 3.5), (99.5, 76.5), (3.5, 41), (99.5, 65.5)]):

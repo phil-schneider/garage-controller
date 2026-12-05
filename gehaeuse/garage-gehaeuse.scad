@@ -95,6 +95,7 @@ GLAND_B_CORE = 10.5;   // Kernloch M12 × 1,5
 GLAND_B_BOSS = 6;      // Sockel aussen: 2,5 mm Wand + 6 mm = 8,5 mm Gewinde, nichts ragt nach innen
 GLAND_B_D    = 18;     // Sockel-Durchmesser
 INSERT_D = 4.0;  INSERT_L = 5.7; // M3-Gewindeeinsatz
+SCREW_PILOT = 2.2; SCREW_CLEAR = 2.8;   // M2,5 × 6 selbstschneidend: Schalterplatte + Klemmbügel (v1.1.4)
 SIDE_SCREW_Y = [40, 130];
 
 // ---------------- WLAN-Antenne (ESP32-S3-WROOM-1U) ----------------
@@ -186,9 +187,9 @@ module front() {
         // Lichtfenster
         translate([light_c[0], light_c[1], -1]) cylinder(d = LIGHT_D, h = PLATE_Z + 2);
         translate([light_c[0], light_c[1], -0.01]) cylinder(d1 = LIGHT_D + 2, d2 = LIGHT_D, h = 1);
-        // Löcher Schalterplatte (M2 selbstschneidend) und Klemmbügel (M2,5)
-        for (b = plate_bosses) translate([b[0], b[1], PLATE_Z - 6]) cylinder(d = 1.8, h = 7);
-        for (cy = clamp_y) for (sx = [-1, 1]) translate([sx * clamp_x, cy, GR_D + GR_FLOOR]) cylinder(d = 2.2, h = 6);
+        // Löcher Schalterplatte und Klemmbügel: einheitlich M2,5 × 6 selbstschneidend (v1.1.4)
+        for (b = plate_bosses) translate([b[0], b[1], PLATE_Z - 6]) cylinder(d = SCREW_PILOT, h = 7);
+        for (cy = clamp_y) for (sx = [-1, 1]) translate([sx * clamp_x, cy, GR_D + GR_FLOOR]) cylinder(d = SCREW_PILOT, h = 6);
         // Gewindeeinsätze M3 für Seitenschrauben (von aussen in den Steckrand einschmelzen)
         for (sx = [-1, 1]) for (sy = SIDE_SCREW_Y)
             translate([sx * (W/2 - WALL - CLR + 0.5), sy, DF + LIP_H/2]) rotate([0, sx * -90, 0]) cylinder(d = INSERT_D, h = INSERT_L + 1);
@@ -273,7 +274,7 @@ module platte() {
     difference() {
         translate([plate_c[0], plate_c[1], 0]) linear_extrude(PLATE_T) rr(plate_w, plate_h, 3);
         for (p = btn_pos) translate([p[0], p[1], -1]) linear_extrude(PLATE_T + 2) square([MX_HOLE, MX_HOLE], center = true);
-        for (b = plate_bosses) translate([b[0], b[1], -1]) cylinder(d = 2.4, h = PLATE_T + 2);
+        for (b = plate_bosses) translate([b[0], b[1], -1]) cylinder(d = SCREW_CLEAR, h = PLATE_T + 2);
         translate([light_c[0], light_c[1], -1]) cylinder(d = 5, h = PLATE_T + 2);
     }
 }
@@ -317,7 +318,7 @@ module klemme() {
             pad = (GR_D + GR_FLOOR + 4) - (FRONT_T + MOD_T);
             for (sx = [-1, 1]) translate([sx * 18 - 4, -4, 3 - 0.01]) cube([8, 8, max(0.5, pad) - 0.8]);
         }
-        for (sx = [-1, 1]) translate([sx * clamp_x, 0, -1]) cylinder(d = 2.8, h = 10);
+        for (sx = [-1, 1]) translate([sx * clamp_x, 0, -1]) cylinder(d = SCREW_CLEAR, h = 10);
     }
 }
 
@@ -325,7 +326,7 @@ module klemme() {
 //  TESTTEIL – Passungen prüfen, bevor die grossen Teile gedruckt werden (ca. 20 min)
 //  links:  MX-Ausschnitt in 1,5 mm (Schalter muss einrasten)
 //  Mitte:  Tastenöffnung + Führungshülse (Kappe "testkappe" muss leicht gleiten)
-//  rechts: Dom für M3-Gewindeeinsatz, Dom für M2-Schraube, Wand mit Loch für die
+//  rechts: Dom für M3-Gewindeeinsatz, Dom für M2,5-Schraube, Wand mit Loch für die
 //          M12-Kabelverschraubung und die RP-SMA-Antennenbuchse
 // =====================================================================
 module testteil() {
@@ -343,7 +344,7 @@ module testteil() {
         translate([-38, 0, -1]) linear_extrude(PLATE_T + 2) square([MX_HOLE, MX_HOLE], center = true);
         translate([-8, 0, -1]) linear_extrude(PLATE_T + 2) rr(CAP_W + 2*CAP_CLR, CAP_H + 2*CAP_CLR, 1);
         translate([17, 9, FLOOR + STANDOFF - INSERT_L]) cylinder(d = INSERT_D, h = INSERT_L + 1);
-        translate([17, -9, PLATE_Z - FRONT_T - 6]) cylinder(d = 1.8, h = 7);
+        translate([17, -9, PLATE_Z - FRONT_T - 6]) cylinder(d = SCREW_PILOT, h = 7);
         translate([32, -TH/2 - 1, 12]) rotate([-90, 0, 0]) cylinder(d = GLAND_D, h = WALL + 2);
         translate([45, -TH/2 - 1, 12]) rotate([-90, 0, 0]) cylinder(d = ANT_HOLE, h = WALL + 2);
     }

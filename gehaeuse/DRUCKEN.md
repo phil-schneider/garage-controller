@@ -41,7 +41,7 @@ Das Testteil zeigt mit wenig Material, ob die Masse zu deinen Kaufteilen passen:
 | MX-Schalter im Ausschnitt links | rastet hörbar ein, sitzt ohne Spiel | `MX_HOLE` (14,0) ±0,1 |
 | Testkappe in der Führung (Mitte) | gleitet leicht, klappert kaum | `CAP_CLR` (0,4) |
 | Gewindeeinsatz M3 im hohen Dom | lässt sich mit dem Lötkolben gerade einsetzen | `INSERT_D` (4,0) |
-| M2-Schraube im niedrigen Dom | schneidet ihr Gewinde, ohne den Dom zu sprengen | Bohrung 1,8 mm in `front()` |
+| M2,5-Schraube im niedrigen Dom | schneidet ihr Gewinde, ohne den Dom zu sprengen | Bohrung 2,2 mm (`SCREW_PILOT`) in `front()` |
 | M12-Kabelverschraubung in der Wand | geht durch, Mutter greift | `GLAND_D` (12,5) |
 | RP-SMA-Buchse daneben | geht durch, verdreht sich nicht | `ANT_HOLE` (6,5), ggf. `ANT_FLAT` |
 
@@ -80,12 +80,12 @@ Mehrfarbig in einem anderen Slicer: `kappen` und `symbole` zusammen laden und al
 
 ## Nach dem Druck
 
-Kaufteile: 8 × Gewindeeinsatz M3 (Aussen ca. 4,6 mm, Länge 5,7 mm), 4 × M3-Zylinderschraube (Platine), 4 × M3-Senkschraube (Front), 4 × M2-Blechschraube (Schalterplatte), 4 × M2,5-Blechschraube (Klemmbügel), 5 × Kabelverschraubung M12 × 1,5.
+Kaufteile: 8 × Gewindeeinsatz M3 (Aussen ca. 4,6 mm, Länge 5,7 mm), 4 × M3-Zylinderschraube (Platine), 4 × M3-Senkschraube (Front), 8 × M2,5 × 6 Blechschraube (4 × Schalterplatte, 4 × Klemmbügel – eine Grösse für beides), 5 × Kabelverschraubung M12 × 1,5.
 
 1. **Gewindeeinsätze** mit dem Lötkolben (ca. 220 °C) einsetzen: 4 in die Platinen-Dome des Unterteils, 4 von aussen in den Steckrand des Frontteils (seitlich).
 2. **Verschraubung unten** direkt in den Sockel eindrehen, sie schneidet ihr Gewinde selbst (oder mit einem M12 × 1,5-Gewindebohrer vorschneiden).
 3. LED-Band in die Nut kleben, Kabel durch die Bohrung unten links, **Diffusor** einsetzen.
-4. **Kappen** auf die MX-Schalter, Schalter in die Schalterplatte, Platte mit 4 × M2 auf die Dome hinter den Tastenführungen.
+4. **Kappen** auf die MX-Schalter, Schalter in die Schalterplatte, Platte mit 4 × M2,5 × 6 auf die Dome hinter den Tastenführungen.
 5. **Display** einlegen und mit den 2 Klemmbügeln (M2,5) halten.
 
 Der ganze Aufbau mit Platine, Antenne und Kabeln steht in der [Anleitung](../docs/ANLEITUNG.md#gehäuse--druckbare-teile-v11).

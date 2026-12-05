@@ -5,5 +5,5 @@ selbst löten (THT);MX Tor auf;SW1;1;SW_Cherry_MX_1.00u_PCB;;Cherry-MX-kompatibe
 selbst löten (THT);MX Tor zu;SW2;1;SW_Cherry_MX_1.00u_PCB;;Cherry-MX-kompatibel, PCB-Mount (5 Pins)
 selbst löten (THT);MX Stopp;SW3;1;SW_Cherry_MX_1.00u_PCB;;Cherry-MX-kompatibel, PCB-Mount (5 Pins)
 selbst löten (THT);MX Licht;SW4;1;SW_Cherry_MX_1.00u_PCB;;Cherry-MX-kompatibel, PCB-Mount (5 Pins)
-selbst löten (THT);zu J15;J1;1;JST_PH_B7B-PH-K_1x07_P2.00mm_Vertical;;JST-PH 7 stehend, Unterseite. Gleiche Reihenfolge wie J15
-selbst löten (THT);LED-Band;J2;1;JST_PH_B2B-PH-K_1x02_P2.00mm_Vertical;;JST-PH 2 stehend, Unterseite: DATA + GND zum Band (Strom über J3)
+selbst löten (THT);zu J15;J1;1;JST_XH_B7B-XH-A_1x07_P2.50mm_Vertical;;JST-XH 7 stehend, Unterseite. Gleiche Reihenfolge wie J15
+selbst löten (THT);LED-Band;J2;1;JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical;;JST-XH 4 stehend, Unterseite: 1 = DATA, 2 = GND zum Band (Strom über J3), 3+4 frei
