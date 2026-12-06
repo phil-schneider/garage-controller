@@ -23,5 +23,8 @@ echo "Plattenbilder"
 mkdir -p vorschau
 python3 tools/plate_previews.py . vorschau
 
+echo "Schnittbild Tastenbeleuchtung"
+python3 tools/tasten_licht.py tasten-licht.png
+
 echo "Bambu-Studio-Projekt"
 python3 tools/make_3mf.py . garage-gehaeuse-P2S.3mf vorschau

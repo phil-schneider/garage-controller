@@ -23,7 +23,7 @@ Laser-Lichtschranke, Einparkhilfe, Radar-Präsenz, Klimasensor, 4"-Touch-Display
 | 🔴 **Laser-Lichtschranke** | TF-Luna (UART) quer im Tor, Auswertung alle 5 ms direkt auf dem ESP. Hindernis beim Schliessen → Tor fährt wieder auf |
 | 🅿️ **Einparkhilfe** | Zweiter TF-Luna an der Rückwand: grosse Abstandsanzeige auf dem Display und Farbbalken am LED-Streifen (grün → gelb → rot → STOPP), erkennt auch, ob das Auto in der Garage steht |
 | 📟 **4"-Touch-Display** | ST7796S + FT6336U mit LVGL: Ruhe-, Einpark- und Hindernis-Ansicht, Helligkeit nach Umgebungslicht |
-| 🎛️ **4 beleuchtete Taster** | Tor auf · Tor zu · Stopp · Licht – RGB (SK6812 MINI-E), die jeweils sinnvolle Taste leuchtet hervor |
+| 🎛️ **4 beleuchtete Taster** | Tor auf · Tor zu · Stopp · Licht – RGB-LEDs direkt auf der Hauptplatine, gedruckte Lichtschächte bis unter die transluzenten Kappen; die jeweils sinnvolle Taste leuchtet hervor |
 | 🌈 **2 LED-Streifen** | WS2815 (12 V) um das Gehäuse und am Tor, mit Warnblinken vor dem Schliessen |
 | 👤 **Präsenz & Klima** | LD2410C-Radar (Licht automatisch), SHT40, BH1750 |
 | 🌐 **Eigene Webseite** | [Demo](https://phil-schneider.github.io/garage-controller/webseite/) · `http://garage-controller.local`: Menü Steuerung (wie das Display: Tor, Licht, Einpark- und Hindernisansicht fürs Handy im Auto), Einstellungen und Info mit Version, Build-Zeit, IP und Live-Log |
@@ -20727,21 +20727,19 @@ Quelle: [`firmware/garage-web.js`](firmware/garage-web.js) – wird per `js_incl
 
 ```
 ├── firmware/      ESPHome-Konfiguration (garage-controller.yaml) + Weboberfläche (garage-web.js)
-├── pcb/           Hauptplatine 110 × 80 mm: KiCad, Gerber-ZIP, JLCPCB-BOM/CPL, Stückliste, Vorschau
+├── pcb/           Hauptplatine 110 × 80 mm (mit den 4 Taster-LEDs): KiCad, Gerber-ZIP, JLCPCB-BOM/CPL, Stückliste, Vorschau
 │   └── scripts/   Generator, Autorouting (Freerouting) und Fertigungsdaten
-├── tasten/        Tasterplatine 62 × 36 mm: 4 × MX + 4 × SK6812 MINI-E
 ├── gehaeuse/      OpenSCAD-Quelle, druckfertige STL-Dateien, Bambu-Studio-Projekt (P2S), Druckanleitung
 ├── 3d-modell/     Interaktive Simulation (HTML / three.js) + STL-Vorschau
 ├── docs/          Ausführliche Anleitung und Planungsnotizen
-└── archiv/v1.0/   Vorgängerversion (OLED statt Touch-Display)
+└── archiv/        v1.0 (OLED statt Touch-Display), v1.1-tasterplatine (entfallen, nur Referenz)
 ```
 
 ## 🚀 Schnellstart
 
-**1. Platinen bestellen (JLCPCB)**
-- Hauptplatine: `pcb/garage-controller-v1.1-gerber.zip` – 2 Lagen, 1,6 mm, Bestückung **Top / Standard** mit `pcb/JLCPCB_BOM.csv` + `pcb/JLCPCB_CPL.csv`
-- Tasterplatine: `tasten/garage-tasten-v1.1-gerber.zip` – Bestückung **Bottom** mit `tasten/JLCPCB_BOM.csv` + `tasten/JLCPCB_CPL.csv`
-- Beide Platinen brauchen PCBA **Standard** (ESP32-Modul und SK6812MINI-E sind bei JLC „Standard Only“). LCSC-Nummern und Drehungen sind geprüft (01.12.2026). THT-Teile (Relais, Klemmen, JST, MX-Schalter) selbst löten – siehe `Stueckliste_komplett.csv`.
+**1. Platine bestellen (JLCPCB)**
+- Nur noch **eine Platine** (ab v1.2): `pcb/garage-controller-v1.2-gerber.zip` – 2 Lagen, 1,6 mm, Bestückung **Top / Standard** mit `pcb/JLCPCB_BOM.csv` + `pcb/JLCPCB_CPL.csv`. Die Tasterplatine entfällt, die Taster-LEDs sind mit drauf.
+- PCBA **Standard** (ESP32-Modul und WS2812B-2020 sind bei JLC „Standard Only“). LCSC-Nummern geprüft (01.12.2026, WS2812B-2020 C965555 am 06.12.2026). **Drehung der 4 Taster-LEDs D10–D13 in der JLC-Bestückungsvorschau prüfen** (Pin 1 = DOUT, Markierung muss zur Ecke mit Pin 1 zeigen). THT-Teile (Relais, Klemmen, JST) und die MX-Schalter selbst löten – siehe `pcb/Stueckliste_komplett.csv`.
 
 **2. Gehäuse drucken** – Anleitung: **[gehaeuse/DRUCKEN.md](gehaeuse/DRUCKEN.md)**
 - Bambu Lab (P2S, mit AMS): [`gehaeuse/garage-gehaeuse-P2S.3mf`](gehaeuse/garage-gehaeuse-P2S.3mf) in Bambu Studio öffnen – 5 Platten, Filamente zugeordnet, Tastenkappen mit eingelegten Symbolen.
@@ -20808,8 +20806,8 @@ Es kommen genau **5 Kabel** aus dem Gehäuse: 4 oben, die alle im selben Kabelka
 | **BH1750**-Modul | 1 | Umgebungslicht → Helligkeit von Display und Tastern | J10 (I²C, gleicher Bus, eigener Stecker) |
 | **Reedkontakt** (Schliesser) mit Magnet | 2 | Tor ganz offen / Tor geschlossen | J13 |
 | **4"-SPI-Display ST7796S** 480 × 320 mit **kapazitivem Touch FT6336U** | 1 | Bedienteil (resistiver Touch XPT2046 geht nicht) | J19, Flachbandkabel 2 × 7 |
-| **Cherry-MX-kompatible Schalter** (PCB-Mount, 5 Pins) | 4 | Tor auf · Tor zu · Stopp · Licht | Tasterplatine |
-| **LED-Streifen WS2815**, 12 V, 60 LED/m, 10 mm | ca. 0,5 m (30 LEDs) | Band um die Gehäusefront | J3 (Strom), Daten von der Tasterplatine |
+| **Cherry-MX-kompatible Schalter** (Plate- oder PCB-Mount) | 4 | Tor auf · Tor zu · Stopp · Licht – rasten in die gedruckte Schalterplatte ein | J15 (Drähte) |
+| **LED-Streifen WS2815**, 12 V, 60 LED/m, 10 mm | ca. 0,5 m (30 LEDs) | Band um die Gehäusefront | J3 (Strom + Daten nach der 4. Taster-LED) |
 | **LED-Streifen WS2815**, 12 V, 60 LED/m | ca. 1,5 m (90 LEDs) | Torlaibung: Parkanzeige und Warnblinken | J18 |
 | **Netzteil 12 V**, mindestens 5 A | 1 | Versorgung von Controller und LED-Streifen | J1 |
 | **Pigtail U.FL (IPEX MHF I) → RP-SMA-Einbaubuchse**, ca. 15 cm, Kabel 1,13 mm | 1 | vom ESP-Modul zur Antennenbuchse in der linken Gehäusewand (Bohrung 6,5 mm) | U1 (U.FL) |
@@ -20817,14 +20815,14 @@ Es kommen genau **5 Kabel** aus dem Gehäuse: 4 oben, die alle im selben Kabelka
 | Kabelverschraubung M12 × 1,5 (Klemmbereich ca. 3–6,5 mm) | 5 | 4 oben (mit Gegenmutter), 1 unten (in den Sockel eingedreht) | – |
 | Ruthex-Einsätze M3 × 5,7 + Zylinderkopfschrauben M3 (DIN 912) | 12 Einsätze, 8 × M3 × 8, 8 × M3 × 6 | M3 × 8: Platine (4) + Seitenschrauben Front/Unterteil (4, Einsätze) · M3 × 6: Schalterplatte (4, Einsätze) + Display-Klemmbügel (4, direkt in den Dom) | – |
 | Flachbandkabel 14-polig + 2 IDC-Buchsen 2 × 7 | 1 | Display ↔ Hauptplatine | J19 |
-| Kabel JST-XH 7 ↔ JST-XH 7, ca. 15 cm (zwei XH-Pigtails verbinden oder fertiges Doppelkopf-Kabel, Pin 1 ↔ Pin 1) | 1 | Tasterplatine ↔ Hauptplatine | J15 ↔ J1 (Tasterplatine) |
+| JST-XH-5-Pigtail, ca. 15–20 cm (aus dem XH-5-Set) + etwas Schaltdraht | 1 | MX-Schalter direkt verdrahten: 1 = GND (an alle 4 Schalter), 2 = Tor auf, 3 = Tor zu, 4 = Stopp, 5 = Licht | J15 |
 | **Cat-5e/6-Patchkabel U/UTP** mit Litzenadern (AWG 26/27), Ø ≤ 6 mm, Stecker abschneiden | 1 (Länge bis zum Motor + Reserve) | Motor (Klemme 1 + 2, 6 + 7) und Reedkontakte – siehe [Kabelanschlüsse](#-kabelanschlüsse) | J4, J6, J13 |
 | Steuerleitung **LiYCY 4 × 0,25 mm²** (geschirmt), eine Sorte für alle Sensorkabel | ca. 20 m (eine Rolle) | TF-Luna ② (5–6 m), TF-Luna ① (1–2 m), später VL53L1X (ca. 2,5 m) | J8, J17, J11 |
 | Abzweigdose + WAGO 221 | 1 | beim Motor: Cat-Kabel auf Motorklemmen und Reedkontakte aufteilen | – |
 | Litze 2-adrig 0,75 mm² (z. B. LiYY 2 × 0,75) | 2–3 m | 12 V vom Netzteil | J1 |
 | Litze 3-adrig 0,75 mm² (z. B. LiYY 3 × 0,75) | 3–5 m | LED-Streifen am Tor | J18 |
 | Aderendhülsen 0,25 mm² und 0,75 mm² | nach Bedarf | Cat-Adern bzw. Litze in den Schraubklemmen | J1, J4, J6, J18 |
-| 3D-Druckteile | 7 Teile (Klemmbügel 2 ×) + Testteil | Gehäuse, siehe [`gehaeuse/DRUCKEN.md`](gehaeuse/DRUCKEN.md) | – |
+| 3D-Druckteile | 7 Teile (Klemmbügel 2 ×) + Testteil, Schalterplatte mit Lichtschächten | Gehäuse, siehe [`gehaeuse/DRUCKEN.md`](gehaeuse/DRUCKEN.md) | – |
 
 > [!NOTE]
 > **Kein Wassersensor und kein VL53L1X vorgesehen.** J14 (Aufdruck „RESERVE“) ist ein freier Reserve-Eingang für einen Kontakt gegen GND, J11 (Aufdruck „I2C VL53L1X“) ist ein freier I²C-Anschluss. J10 trägt ab v1.1.4 den BH1750. Diese Stecker können unbestückt bleiben. Ein Beispiel für J14 steht auskommentiert in der Firmware.
@@ -20832,14 +20830,14 @@ Es kommen genau **5 Kabel** aus dem Gehäuse: 4 oben, die alle im selben Kabelka
 ### Hauptplatine (110 × 80 mm)
 
 <details>
-<summary><b>Von JLCPCB bestückt (SMD)</b> – 33 Positionen</summary>
+<summary><b>Von JLCPCB bestückt (SMD)</b> – 34 Positionen</summary>
 
 | Teil / Wert | Ref. | Menge | Hinweis |
 |---|---|---:|---|
 | PTC 3A hold | F1 | 1 | rückstellende Sicherung 2920, 3 A / 33 V · LCSC C2943634 |
 | SS54 | D1 | 1 | Verpolschutz Schottky 5A · LCSC C22452 |
 | 10uF/25V | C1, C2 | 2 | 1206, 50 V · LCSC C13585 |
-| 100nF | C3, C4, C9, C11, C13, C14, C15, C16, C20, C21, C22, C23, C24, C25, C26 | 15 | LCSC C49678 |
+| 100nF | C3, C4, C9, C11, C13, C14, C15, C16, C20, C21, C22, C23, C24, C25, C26, C30, C31, C32, C33 | 19 | LCSC C49678 |
 | TPS54202DDCR | U2 | 1 | Buck 12V->5V 2A · LCSC C191884 |
 | 10uH 3A | L1 | 1 | Sunlord SWPA6045S100MT · LCSC C79272 |
 | 100k 1% | R1 | 1 | LCSC C149504 |
@@ -20869,8 +20867,9 @@ Es kommen genau **5 Kabel** aus dem Gehäuse: 4 oben, die alle im selben Kabelka
 | 74AHCT1G125 | U6, U7 | 2 | Pegelwandler 3,3V->5V · SN74AHCT1G125DBVR, LCSC C7484 |
 | 330 | R20, R23, R30, R31, R32, R33, R34, R35, R36 | 9 | LCSC C17630 |
 | 4.7k | R50, R51 | 2 | LCSC C17673 |
+| WS2812B-2020 | D10, D11, D12, D13 | 4 | Taster-LEDs unter den Lichtschächten (ab v1.2) · LCSC C965555 · **Drehung in der JLC-Vorschau prüfen** |
 
-Alle LCSC-Nummern am 01.12.2026 bei JLCPCB live geprüft (lieferbar). Die Drehungen in `JLCPCB_CPL.csv` sind für JLC korrigiert und in der Bestückungsvorschau kontrolliert.
+Alle LCSC-Nummern am 01.12.2026 bei JLCPCB live geprüft (lieferbar), WS2812B-2020 am 06.12.2026 (Extended, „Standard Only“, MSL 5a → wird ausgeheizt). Die Drehungen in `JLCPCB_CPL.csv` sind für JLC korrigiert und in der Bestückungsvorschau kontrolliert.
 </details>
 
 **Selbst löten (THT):**
@@ -20885,12 +20884,12 @@ Alle LCSC-Nummern am 01.12.2026 bei JLCPCB live geprüft (lieferbar). Die Drehun
 | TOR STOPP | J5 | 1 | an Chamberlain Klemme 4+5 (Öffner) |
 | BLINK IN | J6 | 1 | an Chamberlain Klemme 6+7, 10-30 V |
 | AUX NO/COM/NC | J7 | 1 |  |
-| LED1 GEHÄUSE 12V/DATA/GND | J3 | 1 |  |
+| LED1 GEHÄUSE 12V/DATA/GND | J3 | 1 | Daten kommen aus der 4. Taster-LED (D13) |
 | LED2 TOR 12V/DATA/GND | J18 | 1 |  |
 | Summer passiv 5V | BZ1 | 1 | passiver (magnetischer) Summer, 12 mm |
 | TF-LUNA | J8 | 1 | ab FW 1.1.3: TF-Luna ② Rückwand (Einparkhilfe) |
 | LD2410C | J9 | 1 |  |
-| TASTER + RGB | J15 | 1 |  |
+| TASTER | J15 | 1 | ab v1.2 JST-XH 5: 1 = GND, 2–5 = Taste 1–4, Drähte direkt an die MX-Schalter |
 | I2C BH1750 | J10 | 1 | BH1750 (Lichtsensor), eigener Stecker |
 | TF-LUNA 2 | J17 | 1 | ab FW 1.1.3: TF-Luna ① Lichtschranke (Kabel von unten) |
 | I2C VL53L1X | J11 | 1 | freier I2C-Anschluss (VL53L1X entfällt) – Stecker optional |
@@ -20898,65 +20897,24 @@ Alle LCSC-Nummern am 01.12.2026 bei JLCPCB live geprüft (lieferbar). Die Drehun
 | REED | J13 | 1 | ab v1.1.4 JST-XH 4 (Pin 4 frei), damit alle kleinen Stecker gleich sind |
 | WASSER | J14 | 1 | Reserve-Eingang (Kontakt gegen GND), kein Sensor vorgesehen – Stecker optional |
 
-### Tasterplatine (62 × 36 mm)
+Die CSV-Datei dazu: [`pcb/Stueckliste_komplett.csv`](pcb/Stueckliste_komplett.csv).
 
-**Von JLCPCB bestückt (SMD, Unterseite):**
-
-| Teil / Wert | Ref. | Menge | Hinweis |
-|---|---|---:|---|
-| SK6812MINI-E | LED1, LED2, LED3, LED4 | 4 | Reverse-Mount auf der Unterseite, Linse nach vorne · LCSC C5149201 |
-| 100nF | C1, C2, C3, C4 | 4 | LCSC C49678 |
-
-**Selbst löten (THT):**
-
-| Teil / Wert | Ref. | Menge | Hinweis |
-|---|---|---:|---|
-| MX Tor auf | SW1 | 1 | Cherry-MX-kompatibel, PCB-Mount (5 Pins) |
-| MX Tor zu | SW2 | 1 | Cherry-MX-kompatibel, PCB-Mount (5 Pins) |
-| MX Stopp | SW3 | 1 | Cherry-MX-kompatibel, PCB-Mount (5 Pins) |
-| MX Licht | SW4 | 1 | Cherry-MX-kompatibel, PCB-Mount (5 Pins) |
-| zu J15 | J1 | 1 | JST-XH 7 stehend, Unterseite. Gleiche Reihenfolge wie J15 |
-| LED-Band | J2 | 1 | JST-XH 4 stehend, Unterseite: 1 = DATA, 2 = GND zum Band (Strom über J3), 3 + 4 frei |
-
-Die CSV-Dateien dazu: [`pcb/Stueckliste_komplett.csv`](pcb/Stueckliste_komplett.csv), [`tasten/Stueckliste_komplett.csv`](tasten/Stueckliste_komplett.csv).
-
-## 🎛️ Tasterplatine
+## 💡 Tastenbeleuchtung
 
 <p align="center">
-  <img src="tasten/top.png" alt="Tasterplatine, Schalterseite" width="400">
-  &nbsp;&nbsp;
-  <img src="tasten/bottom.png" alt="Tasterplatine, LED-Seite (gespiegelt)" width="400">
+  <img src="gehaeuse/tasten-licht.png" alt="Schnitt durch Taste, Lichtschacht und Platine" width="640">
 </p>
 
-Kleine Zusatzplatine (62 × 36 mm, 2 Lagen) direkt hinter der Schalterplatte im Frontteil. Sie trägt die vier Taster und deren RGB-Beleuchtung und wird nur von den eingelöteten MX-Schaltern gehalten – keine Schrauben nötig.
+Seit v1.2 gibt es **keine eigene Tasterplatine** mehr. Die vier RGB-LEDs sitzen direkt auf der Hauptplatine, das Gehäuse bringt das Licht nach vorne:
 
-| Seite | Bestückung |
-|---|---|
-| **Oberseite** (Richtung Front) | 4 × Cherry-MX-kompatible Schalter (PCB-Mount, 5 Pins), Raster ±17 / ±9 mm wie im Gehäuse |
-| **Unterseite** | 4 × SK6812 MINI-E (Reverse-Mount, leuchten durch einen Ausschnitt ins LED-Fenster des Schalters), 4 × 100 nF, Stecker J1 + J2 |
+- **LEDs:** 4 × WS2812B-2020 (D10–D13, je 100 nF daneben), jeweils unter dem **äusseren Flügel** der Kappe – die Kappe ist 26 mm breit, der MX-Schalter nur 14 mm, daneben ist Platz.
+- **Lichtschacht:** An der Rückseite der Schalterplatte hängt pro Taste ein Schacht (innen 4 × 7 mm, 18 mm lang). Er endet 2 mm über der LED und öffnet sich vorne durch ein Fenster in der Platte in die Kammer aus Führungshülse, Platte und Kappe.
+- **Kappe:** transluzent gedruckt (PETG Translucent, 100 % Füllung) mit dunkel eingelegtem Symbol. Gedruckt wird das Material milchig, nicht klar – das verteilt das Licht. Schalterplatte und Frontteil sind deckend, damit nichts zur Nachbartaste durchscheint.
+- **Schalter:** rasten in die 1,5-mm-Schalterplatte ein und werden direkt verdrahtet: gemeinsame Masse plus ein Draht pro Taste an **J15 (JST-XH 5)** – 1 = GND, 2 = Tor auf, 3 = Tor zu, 4 = Stopp, 5 = Licht.
+- **Kette:** U6 → D10 Tor auf (oben links) → D11 Tor zu (oben rechts) → D12 Stopp (unten links) → D13 Licht (unten rechts) → J3 DATA → Gehäuse-Band. Gleiche Reihenfolge wie vorher, die Firmware bleibt gleich (LED 0–3).
+- **BH1750:** hinten auf die Schalterplatte kleben, Sensor auf das 5-mm-Loch in der Mitte.
 
-**Belegung (von vorne gesehen):** oben links **Tor auf** (grün) · oben rechts **Tor zu** (blau) · unten links **Stopp** (rot) · unten rechts **Licht** (warmweiss). Die LED-Kette läuft in dieser Reihenfolge und passt zur Firmware (LED 0–3 der Kette an LED 1).
-
-**Anschlüsse**
-
-| Stecker | Pin | Signal | Verbindung |
-|---|---|---|---|
-| J1 (JST-XH 7) | 1 | GND | ↔ J15 Pin 1 der Hauptplatine |
-| | 2–5 | Taste 1–4 | ↔ J15 Pin 2–5 |
-| | 6 | +5 V | ↔ J15 Pin 6 |
-| | 7 | LED-Daten ein | ↔ J15 Pin 7 |
-| J2 (JST-XH 4) | 1 | LED-Daten aus | → DIN des Gehäuse-LED-Bands |
-| | 2 | GND | → GND des Bands |
-| | 3, 4 | frei | – |
-
-- Kabel J15 (JST-XH 7) ↔ J1 (JST-XH 7) Pin für Pin, ca. 15 cm: zwei fertige XH-7-Pigtails Ader für Ader verbinden (löten + Schrumpfschlauch) oder ein Doppelkopf-Kabel XH 7 mit Pin 1 ↔ Pin 1. Ab v1.1.4 gibt es im ganzen Gerät nur noch JST-XH (4-, 5- und 7-polig).
-- Das Gehäuse-Band bekommt den **Strom weiter über J3** (12 V), nur die Daten kommen von J2. Pin DATA an J3 frei lassen.
-- In der Mitte ist ein 5-mm-Loch: Lichtweg für den **BH1750**. Das Modul hinten mit dem Sensor zum Loch aufkleben.
-
-**Bestellen:** `tasten/garage-tasten-v1.1-gerber.zip`, Bestückung **Bottom Side** mit `tasten/JLCPCB_BOM.csv` + `tasten/JLCPCB_CPL.csv` (SK6812 MINI-E = C5149201, 100 nF = C49678). MX-Schalter und JST-Stecker selbst löten.
-
-> [!IMPORTANT]
-> Der LED-Footprint ist nicht aus der KiCad-Bibliothek (Pads 1,2 × 0,9 mm, Ausschnitt 3,6 × 3,2 mm). Pinlage nach OPSCO-Datenblatt, von oben auf die Linse gesehen: VDD oben links, DOUT unten links, DIN oben rechts, GND unten rechts – deckungsgleich mit dem JLC-Footprint von C5149201. **Korrigiert am 01.12.2026:** Der erste Stand hatte die Pinlage gespiegelt. Pin 1 = VDD ist im Bestückungsdruck markiert. Die Pads liegen bewusst 0,25 mm am Ausschnitt; die DRC-Hinweise dazu sind beabsichtigt.
+Die Lage der Schächte steht in `gehaeuse/garage-gehaeuse.scad` (`LED_U`, `LED_DV`, `SHAFT_*`) und muss zu `pcb/scripts/gen_board.py` (`LED_Y`, `LED_DV`) passen. Die alte Tasterplatine liegt nur noch als Referenz in [`archiv/v1.1-tasterplatine/`](archiv/v1.1-tasterplatine/).
 
 ## 🛠️ Selbst neu bauen
 
@@ -20969,8 +20927,6 @@ export FREEROUTING=/pfad/zu/freerouting.jar
 
 bash pcb/scripts/build.sh                     # Hauptplatine generieren + routen + DRC
 (cd pcb/scripts && python3 make_outputs.py)   # Gerber, BOM/CPL, Vorschau
-bash tasten/build.sh                          # Tasterplatine
-(cd tasten && python3 ../pcb/scripts/make_outputs.py tasten_routed.kicad_pcb garage-tasten-v1.1-gerber.zip)
 
 bash gehaeuse/build.sh                        # alle STL, Druckprüfung, Plattenbilder, Bambu-Studio-3MF
 ```
@@ -20980,7 +20936,7 @@ Das Autorouting ist nicht deterministisch – bleibt eine Verbindung offen („U
 ## 📋 Status
 
 - ✅ Hauptplatine: geroutet, KiCad-DRC 0 unverbundene Pads, 0 Abstandsfehler (nur Hinweise zu Beschriftung/Footprint-Bibliotheken)
-- ✅ Tasterplatine: geroutet, 0 unverbundene Pads (Hinweise nur zu den LED-Pads am Ausschnitt, beabsichtigt)
+- ✅ Tastenbeleuchtung v1.2: LEDs auf der Hauptplatine, Lichtschächte an der Schalterplatte; Bauteile unter den Schachtwänden geprüft (nur flache SMD-Teile). Helligkeit erst am Prototyp prüfbar
 - ✅ Firmware: `esphome config` (2026.11.1) fehlerfrei – **noch nicht kompiliert**, beim ersten Build auf LVGL-Fehler achten
 - ✅ Gehäuse: STL und Bambu-Studio-Projekt (P2S) aus der `.scad` erzeugt, automatisch auf schwebende Teile und Überhänge geprüft. Masse von Display und MX-Schalter sind Annahmen – Testteil zuerst drucken
 - ⏳ Offen: Ansicht „Tor fährt“ mit Prozentanzeige, Prototyp bauen und testen

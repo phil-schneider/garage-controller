@@ -3,7 +3,7 @@
 import json, csv, subprocess, os, zipfile, sys, collections
 
 PCB = sys.argv[1] if len(sys.argv) > 1 else "garage_routed.kicad_pcb"
-ZIP = sys.argv[2] if len(sys.argv) > 2 else "garage-controller-v1.1-gerber.zip"
+ZIP = sys.argv[2] if len(sys.argv) > 2 else "garage-controller-v1.2-gerber.zip"
 OUT = "out"
 os.makedirs(f"{OUT}/gerber", exist_ok=True)
 parts = json.load(open("parts.json"))

@@ -1,6 +1,7 @@
 // =====================================================================
-//  Garage-Controller v1.1 – Gehäuse (parametrisch, OpenSCAD)
-//  Hochformat, Front mit 4"-Display, 4 beleuchteten MX-Tastern,
+//  Garage-Controller v1.2 – Gehäuse (parametrisch, OpenSCAD)
+//  Hochformat, Front mit 4"-Display, 4 beleuchteten MX-Tastern (LEDs auf der Hauptplatine,
+//  Lichtschächte an der Schalterplatte – keine eigene Tasterplatine mehr),
 //  LED-Rahmen in einer Nut, Kabel oben (4 × M12) und unten (1 × M12, Lichtschranke),
 //  externe WLAN-Antenne (RP-SMA-Einbaubuchse) auf der linken Seitenwand oben.
 //
@@ -8,7 +9,8 @@
 //    front      Frontteil (Display, Taster-Führungen, LED-Nut)  – mit der Front nach unten drucken
 //    tray       Unterteil / Wandteil (Platine, Kabel oben, Lüftung + USB + Lichtschranke unten, Antennenbuchse links)
 //    diffusor   LED-Abdeckung für die Nut – transparent/milchig drucken (PETG natur)
-//    platte     Schalterplatte für 4 × MX-Schalter (1,5 mm)
+//    platte     Schalterplatte für 4 × MX-Schalter (1,5 mm) mit 4 Lichtschächten – deckend drucken,
+//               Front nach unten (Schächte zeigen nach oben)
 //    kappen     4 Tastenkappen 26 × 14 mm mit Symbolen – transluzent drucken
 //    symbole    Symbol-Einlagen der Kappen (Mehrfarbdruck mit AMS, sonst weglassen)
 //    klemme     Display-Klemmbügel (2 Stück drucken)
@@ -72,6 +74,17 @@ CAP_TOP_T = 2.5;                // Kappendicke
 LIGHT_D  = 3;                   // Lichtfenster für BH1750 (Mitte zwischen den Tasten)
 SYM_T    = 0.8;                 // Symboltiefe in der Kappe (= Höhe der Symbol-Einlage für den Mehrfarbdruck)
 
+// ---------------- Tastenbeleuchtung (v1.2) ----------------
+// Je Taste eine WS2812B-2020 auf der Hauptplatine unter dem äusseren Flügel der Kappe (die Kappe ist
+// 26 mm breit, der MX-Schalter nur 14 mm). Ein Schacht an der Rückseite der Schalterplatte führt das
+// Licht durch ein Fenster in der Platte in die Kammer aus Hülse, Platte und Kappe; die transluzente
+// Kappe leuchtet dann als Ganzes. Lage muss zu pcb/scripts/gen_board.py passen (LED_Y, LED_DV, SHAFT_IN).
+LED_U      = 27.6;          // Schachtmitte ab Gehäusemitte (u)          -> gen_board.py: LED_Y = 38 ∓ 27,6
+LED_DV     = [-1.5, 3.0];   // Versatz der Schachtmitte in v (obere, untere Reihe) -> gen_board.py: LED_DV
+SHAFT_IN   = [4.0, 7.0];    // Innenmass (u, v)
+SHAFT_WALL = 1.0;
+SHAFT_GAP  = 2.0;           // Luft zwischen Schachtende und Platinenoberfläche (flache SMD-Teile darunter)
+
 // ---------------- Platine im Unterteil ----------------
 FLOOR    = 3;     // Rückwand
 STANDOFF = 5;     // Abstand Platine – Rückwand
@@ -129,6 +142,10 @@ plate_w = 2*BTN_DX + SL_W + 12;
 plate_h = BTN_PITCH + SL_H;
 plate_c = [0, ytop(BTN_ROW1 + BTN_PITCH/2)];
 plate_bosses = [for (sx = [-1, 1]) for (sy = [-1, 1]) [sx * (plate_w/2 - 3.5), plate_c[1] + sy * (plate_h/2 - 4)]];
+// Lichtschächte: [u, v] je Taste (Reihenfolge wie btn_pos: oben links, oben rechts, unten links, unten rechts)
+shaft_pos = [for (r = [0, 1]) for (c = [-1, 1]) [c * LED_U, ytop(BTN_ROW1 + r * BTN_PITCH) + LED_DV[r]]];
+// Schachtlänge: Rückseite Schalterplatte bis SHAFT_GAP über der Platinenoberfläche
+SHAFT_L  = (D - (FLOOR + STANDOFF + PCB_T) - SHAFT_GAP) - (PLATE_Z + PLATE_T);
 clamp_y  = [ytop(MOD_TOP + 14), ytop(MOD_TOP + MOD_H - 14)];
 clamp_x  = W/2 - GR_IN - GR_W/2 - 1.5;   // v1.1.4: 1,5 mm nach innen, M3-Kopf Ø5,5 frei vom Steckrand
 
@@ -273,14 +290,25 @@ module diffusor() {
                                 W - 2*gr_inner + 0.4, H - 2*gr_inner + 0.4, max(1, R - gr_inner));
 }
 
-module platte() {
+// Schalterplatte in Einbaulage: z = 0 Rückseite, z = PLATE_T Vorderseite (Schalter von vorne einrasten),
+// Lichtschächte ragen von der Rückseite SHAFT_L nach hinten zur Platine.
+module platte_einbau() {
     difference() {
-        translate([plate_c[0], plate_c[1], 0]) linear_extrude(PLATE_T) rr(plate_w, plate_h, 3);
+        union() {
+            translate([plate_c[0], plate_c[1], 0]) linear_extrude(PLATE_T) rr(plate_w, plate_h, 3);
+            for (s = shaft_pos) translate([s[0], s[1], -SHAFT_L]) linear_extrude(SHAFT_L + 0.01)
+                square([SHAFT_IN[0] + 2*SHAFT_WALL, SHAFT_IN[1] + 2*SHAFT_WALL], center = true);
+        }
         for (p = btn_pos) translate([p[0], p[1], -1]) linear_extrude(PLATE_T + 2) square([MX_HOLE, MX_HOLE], center = true);
         for (b = plate_bosses) translate([b[0], b[1], -1]) cylinder(d = M3_CLEAR, h = PLATE_T + 2);
         translate([light_c[0], light_c[1], -1]) cylinder(d = 5, h = PLATE_T + 2);
+        // Lichtfenster + Schacht (durchgehend)
+        for (s = shaft_pos) translate([s[0], s[1], -SHAFT_L - 1]) linear_extrude(SHAFT_L + PLATE_T + 2)
+            square(SHAFT_IN, center = true);
     }
 }
+// Druckorientierung: Vorderseite auf dem Bett, Schächte zeigen nach oben (ohne Stützen)
+module platte() { translate([0, 0, PLATE_T]) mirror([0, 0, 1]) platte_einbau(); }
 
 module icon(k) {
     if (k == 0) polygon([[0, 3.6], [4, -2.6], [-4, -2.6]]);                 // Tor auf
@@ -369,8 +397,9 @@ module assembly() {
     // Display
     color("#0b0d10") translate([mod_c[0] - MOD_W/2, mod_c[1] - MOD_H/2, D - FRONT_T - MOD_T]) cube([MOD_W, MOD_H, MOD_T]);
     color("#1b4fa0") translate([act_c[0] - ACT_W/2, act_c[1] - ACT_H/2, D - FRONT_T - 0.3]) cube([ACT_W, ACT_H, 0.3]);
-    // Platine (Platzhalter) im Unterteil
+    // Platine (Platzhalter) im Unterteil mit den 4 Taster-LEDs unter den Lichtschächten
     color("#1f7a3a") translate([PCB_U0, PCB_V0, FLOOR + STANDOFF]) cube([80, 110, PCB_T]);
+    color("#ffffff") for (s = shaft_pos) translate([s[0], s[1], FLOOR + STANDOFF + PCB_T + 0.45]) cube([2, 2.2, 0.9], center = true);
     // WLAN-Antenne (RP-SMA, Knickgelenk nach oben gedreht) + Pigtail-Buchse
     color("#c9a227") translate([-W/2 - 4, ANT_Y, ANT_Z]) rotate([0, 90, 0]) cylinder(d = 8, h = 4 + WALL + 8, $fn = 6);
     color("#202225") {
@@ -379,7 +408,7 @@ module assembly() {
         translate([-W/2 - 14, ANT_Y, ANT_Z]) rotate([-90, 0, 0]) cylinder(d1 = 9, d2 = 8, h = 105);
     }
     // Schalterplatte + Kappen
-    color("#888") translate([0, 0, D - PLATE_Z - PLATE_T]) platte();
+    color("#888") translate([0, 0, D - PLATE_Z - PLATE_T]) platte_einbau();
     cols = ["#22dd55", "#3b82f6", "#ff3030", "#ffd9a0"];
     for (i = [0 : 3]) color(cols[i], 0.9)
         translate([btn_pos[i][0], btn_pos[i][1], D + (STEM_TOP - PLATE_Z) + CAP_TOP_T]) mirror([0, 0, 1]) kappe(i);

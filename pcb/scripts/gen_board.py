@@ -11,6 +11,17 @@ BLX, BLY = 71.0, 42.5                  # Backlight-Schalter
 EXX, EXY, EXR = 88.0, 13.0, 0          # PCA9555
 J11Y, J12Y = 17.4, 31.0                # rechte Steckerreihe (v1.1.4: J13 jetzt 4-polig)
 J13Y, J14Y, J15Y = 44.6, 53.2, 76.4
+# v1.2: Taster-LEDs direkt auf der Hauptplatine (Tasterplatine entfällt).
+# Je Taster eine WS2812B-2020 unter dem äusseren Flügel der Kappe; ein gedruckter Lichtschacht
+# an der Schalterplatte führt das Licht 18 mm nach vorne in die Kammer unter der Kappe.
+# Gehäuse: u = y - 38, v = x + 4 (garage-gehaeuse.scad: PCB_U0, PCB_V0).
+# Tasten-Mitten (Gehäuse): u = ±17, v = 40,6 (oben) / 22,6 (unten) -> Platine x 36,6 / 18,6.
+# Schacht-Mitte: u = ±27,6 (LED_U), v = Tastenmitte + LED_DV  -> muss zu LED_U/LED_DV in der .scad passen.
+KEY_X   = (36.6, 18.6)                 # obere / untere Tastenreihe (Platinen-x)
+LED_DV  = (-1.5, 3.0)                  # Schacht-Versatz in v je Reihe: oben 1,5 mm nach unten (Abstand ESP32-Modul),
+                                       # unten 3 mm nach oben (frei von F2/L1)
+LED_Y   = (38.0 - 27.6, 38.0 + 27.6)   # links / rechts (von vorne gesehen)
+SHAFT_IN = (7.0, 4.0)                  # Innenmass Schacht (x, y) – Wand 1,0 mm
 
 board = pcbnew.BOARD()
 board.SetCopperLayerCount(2)
@@ -123,9 +134,9 @@ for p in u1.Pads():
     if p.GetNumber() == "41":
         p.SetZoneConnection(pcbnew.ZONE_CONNECTION_FULL)
 C("C10", "10uF", 37, 4, "+3V3", "GND", 90, lcsc=LC["C10u"])
-C("C11", "100nF", 37, 8, "+3V3", "GND", 90, lcsc=LC["C100n"])
-R("R5", "10k", 35, 13, "+3V3", "EN", 90, lcsc=LC["R10k"])
-C("C12", "1uF", 37.5, 13, "EN", "GND", 90, lcsc=LC["C1u"])
+C("C11", "100nF", 38.6, 8, "+3V3", "GND", 90, lcsc=LC["C100n"])
+R("R5", "10k", 34.5, 15.3, "+3V3", "EN", 90, lcsc=LC["R10k"])
+C("C12", "1uF", 37.5, 15.3, "EN", "GND", 90, lcsc=LC["C1u"])
 R("R6", "10k", 35, 19, "+3V3", "IO0", 90, lcsc=LC["R10k"])
 place("SW1", "Button_Switch_SMD", "SW_Push_1P1T_XKB_TS-1187A", "RESET", 41, 27, 0,
       {"1": "EN", "2": "GND"}, "C318884")
@@ -201,22 +212,37 @@ R("R8", "10k", 82, 59, "+3V3", "BLINK", 0, lcsc=LC["R10k"])
 C("C13", "100nF", 84.2, 66, "BLINK", "GND", 90, lcsc=LC["C100n"])
 
 # ------------------------------------------------------------------ LED-Streifen
-place("F2", "Fuse", "Fuse_2920_7451Metric", "PTC 2A hold", 15, 62, 90,
+place("F2", "Fuse", "Fuse_2920_7451Metric", "PTC 2A hold", 14.3, 62, 90,
       {"1": "+12V", "2": "+12V_LED"}, "C139284", note="LED-Streifen max. 2 A über Platine")
 place("U6", "Package_TO_SOT_SMD", "SOT-23-5", "74AHCT1G125", 26, 64, 0,
       {"1": "GND", "2": "LED_DATA3V", "3": "GND", "4": "LED_DATA5", "5": "+5V"}, "C7484",
       note="Pegelwandler 3,3V->5V")
-C("C14", "100nF", 22.5, 64, "+5V", "GND", 90, lcsc=LC["C100n"])
+C("C14", "100nF", 22.0, 61.3, "+5V", "GND", 0, lcsc=LC["C100n"])
 R("R20", "330", 30, 64, "LED_DATA5", "LED_DOUT", 90, lcsc=LC["R330"])
 place("J3", "TerminalBlock_Phoenix", "TerminalBlock_Phoenix_PT-1,5-3-3.5-H_1x03_P3.50mm_Horizontal",
-      "LED1 GEHÄUSE 12V/DATA/GND", 20, 73, 0, {"1": "+12V_LED", "2": "LED_DOUT", "3": "GND"})
+      "LED1 GEHÄUSE 12V/DATA/GND", 20, 73, 0, {"1": "+12V_LED", "2": "KEY_DOUT", "3": "GND"},
+      note="Daten kommen aus der 4. Taster-LED (D13)")
+
+# Taster-LEDs (v1.2): Kette U6 -> R20 -> D10 Tor auf -> D11 Tor zu -> D12 Stopp -> D13 Licht -> J3 DATA
+# WS2812B-2020: 1 = DOUT, 2 = GND, 3 = DIN, 4 = VDD
+KEY_LEDS = [("D10", KEY_X[0], LED_Y[0]), ("D11", KEY_X[0], LED_Y[1]),
+            ("D12", KEY_X[1], LED_Y[0]), ("D13", KEY_X[1], LED_Y[1])]
+chain = ["LED_DOUT", "KEY_D1", "KEY_D2", "KEY_D3", "KEY_DOUT"]
+CAP_OFS = [(-2.6, 0, 90), (2.6, 0, 90), (2.6, 0, 90), (0, 2.4, 0)]   # Abblock-C neben der LED, im Schacht
+for i, (ref, kx, ky) in enumerate(KEY_LEDS):
+    lx = kx + LED_DV[0 if kx == KEY_X[0] else 1]
+    place(ref, "LED_SMD", "LED_WS2812B-2020_PLCC4_2.0x2.0mm", "WS2812B-2020", lx, ky, 0,
+          {"1": chain[i + 1], "2": "GND", "3": chain[i], "4": "+5V"}, "C965555",
+          note="Taster-LED, im Lichtschacht")
+    dx, dy, cr = CAP_OFS[i]
+    C(f"C{30+i}", "100nF", lx + dx, ky + dy, "+5V", "GND", cr, lcsc=LC["C100n"])
 place("F3", "Fuse", "Fuse_2920_7451Metric", "PTC 2A hold", 36, 58, 0,
       {"1": "+12V", "2": "+12V_LED2"}, "C139284", note="LED-Streifen 2 max. 2 A über Platine")
-place("U7", "Package_TO_SOT_SMD", "SOT-23-5", "74AHCT1G125", 34, 65.5, 0,
+place("U7", "Package_TO_SOT_SMD", "SOT-23-5", "74AHCT1G125", 42.5, 65.5, 0,
       {"1": "GND", "2": "LED2_DATA3V", "3": "GND", "4": "LED2_DATA5", "5": "+5V"}, "C7484",
       note="Pegelwandler 3,3V->5V")
-C("C15", "100nF", 34, 62.3, "+5V", "GND", 0, lcsc=LC["C100n"])
-R("R23", "330", 38, 65.5, "LED2_DATA5", "LED2_DOUT", 90, lcsc=LC["R330"])
+C("C15", "100nF", 42.5, 62.6, "+5V", "GND", 0, lcsc=LC["C100n"])
+R("R23", "330", 42.5, 68.4, "LED2_DATA5", "LED2_DOUT", 0, lcsc=LC["R330"])
 place("J18", "TerminalBlock_Phoenix", "TerminalBlock_Phoenix_PT-1,5-3-3.5-H_1x03_P3.50mm_Horizontal",
       "LED2 TOR 12V/DATA/GND", 31.5, 73, 0, {"1": "+12V_LED2", "2": "LED2_DOUT", "3": "GND"})
 
@@ -245,8 +271,8 @@ def xh(ref, n, val, x, y, rot, pins):
           {str(i + 1): p for i, p in enumerate(pins)})
 xh("J8", 4, "TF-LUNA", 79, 2.8, 0, ["+5V", "GND", "LUNA_TXD", "LUNA_RXD"])
 xh("J9", 5, "LD2410C", 93, 2.8, 0, ["+5V", "GND", "LD_TXD", "LD_RXD", "LD_OUT"])
-xh("J15", 7, "TASTER + RGB", 106.0, J15Y, 90, ["GND", "BTN1_EXT", "BTN2_EXT", "BTN3_EXT", "BTN4_EXT",
-                                              "+5V", "LED_DOUT"])  # v1.1: SK6812 in den Tastern
+xh("J15", 5, "TASTER", 106.0, J15Y, 90, ["GND", "BTN1_EXT", "BTN2_EXT", "BTN3_EXT", "BTN4_EXT"])
+# v1.2: nur noch die 4 Schalter (Drähte direkt an die MX-Pins), LEDs sitzen auf der Platine
 xh("J10", 4, "I2C BH1750", 13, 2.8, 0, ["+3V3", "GND", "SDA", "SCL"])
 xh("J17", 4, "TF-LUNA 2", 4, 34, 90, ["+5V", "GND", "LUNA2_TXD", "LUNA2_RXD"])
 xh("J11", 4, "I2C VL53L1X", 106.0, J11Y, 90, ["+3V3", "GND", "SDA", "SCL"])

@@ -55,7 +55,7 @@ u1 = b.FindFootprintByReference("U1")
 has_esp = u1 is not None
 # Nur das WROOM-1 hat eine Leiterplatten-Antenne mit Sperrfläche; das WROOM-1U (U.FL) nicht
 pcb_antenna = has_esp and not str(u1.GetFPID().GetLibItemName()).endswith("1U")
-LABEL = sys.argv[4] if len(sys.argv) > 4 else "GARAGE-CONTROLLER v1.1  ESP32-S3"
+LABEL = sys.argv[4] if len(sys.argv) > 4 else "GARAGE-CONTROLLER v1.2  ESP32-S3"
 
 def zone(layer, netname, pts, prio=0):
     z = pcbnew.ZONE(b)

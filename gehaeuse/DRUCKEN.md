@@ -15,7 +15,7 @@ Die Datei enthält fünf Platten. In dieser Reihenfolge drucken:
 | Platte | Teile | Filament | Hinweise |
 |---|---|---|---|
 | 1 | Testteil + Testkappe | 1 + 2 | Passungen prüfen (siehe unten). Kurzer Druck mit wenig Material. |
-| 2 | Schalterplatte, 2 × Klemmbügel | 1 | Schalterplatte trägt die MX-Schalter – 1,5 mm, nicht skalieren |
+| 2 | Schalterplatte, 2 × Klemmbügel | 1 | Schalterplatte trägt die MX-Schalter – 1,5 mm, nicht skalieren. Liegt mit der Vorderseite auf dem Bett, die 4 Lichtschächte (18 mm) zeigen nach oben. **Deckend drucken** (Gehäusefarbe, nicht transluzent), sonst leuchten die Tasten ineinander |
 | 3 | Frontteil | 1 | Sichtseite liegt auf der Texturplatte und bekommt deren Struktur |
 | 4 | Unterteil | 1 | Rückseite unten. Grösstes Teil |
 | 5 | Diffusor + 4 Tastenkappen | 2 (+ 1 für die Symbole) | 100 % Füllung, damit das Licht gleichmässig durchscheint |
@@ -28,7 +28,9 @@ Material gesamt: ca. 180 g in der Gehäusefarbe und ca. 20 g transluzent, dazu d
 
 ### Tastenkappen zweifarbig (AMS)
 
-Jede Kappe besteht aus zwei Teilen: **Kappe** (Filament 2, transluzent) und **Symbol** (Filament 1, 0,8 mm eingelegt). Leuchtet die Taster-LED, erscheint das Symbol dunkel auf farbigem Grund. Gedruckt wird mit der Oberseite nach unten, also sind die Farbwechsel nur in den ersten vier Schichten. Bambu Studio stellt dafür einen kleinen Spülturm auf.
+Jede Kappe besteht aus zwei Teilen: **Kappe** (Filament 2, transluzent) und **Symbol** (Filament 1, 0,8 mm eingelegt). Leuchtet die Taster-LED, erscheint das Symbol dunkel auf farbigem Grund.
+
+**So kommt das Licht in die Kappe (ab v1.2):** Die LED sitzt auf der Hauptplatine unter dem äusseren Flügel der Kappe (die Kappe ist 26 mm breit, der MX-Schalter nur 14 mm). Ein Schacht an der Rückseite der Schalterplatte führt das Licht durch ein Fenster in der Platte in die Kammer, die Führungshülse, Platte und Kappe bilden. Die milchige Kappe verteilt es. Gedrucktes PETG wird nie glasklar – das ist hier gewollt. Hülsen (Frontteil) und Schalterplatte müssen **deckend** sein. Gedruckt wird mit der Oberseite nach unten, also sind die Farbwechsel nur in den ersten vier Schichten. Bambu Studio stellt dafür einen kleinen Spülturm auf.
 
 **Ohne AMS:** In der Objektliste bei jeder Kappe das Teil „Symbol“ löschen. Das Symbol bleibt dann als 0,8 mm tiefe Vertiefung. Wer will, füllt sie mit Farbe.
 
@@ -69,7 +71,7 @@ Benötigt OpenSCAD und Python 3 mit `numpy`, `trimesh` und `matplotlib`. `build.
 |---|---|---|
 | [`gehaeuse-front.stl`](gehaeuse-front.stl) | Frontteil | 1 |
 | [`gehaeuse-tray.stl`](gehaeuse-tray.stl) | Unterteil | 1 |
-| [`gehaeuse-platte.stl`](gehaeuse-platte.stl) | Schalterplatte | 1 |
+| [`gehaeuse-platte.stl`](gehaeuse-platte.stl) | Schalterplatte mit 4 Lichtschächten (Vorderseite unten) | 1 |
 | [`gehaeuse-klemme.stl`](gehaeuse-klemme.stl) | Display-Klemmbügel | **2** |
 | [`gehaeuse-diffusor.stl`](gehaeuse-diffusor.stl) | LED-Abdeckung | 1 |
 | [`gehaeuse-kappen.stl`](gehaeuse-kappen.stl) | 4 Tastenkappen | 1 Satz |
@@ -85,7 +87,7 @@ Kaufteile: 12 × Ruthex-Einsatz M3 × 5,7, 8 × M3 × 8 Zylinderkopf (4 × Plati
 1. **Gewindeeinsätze** mit dem Lötkolben (ca. 220 °C) einsetzen: 4 in die Platinen-Dome des Unterteils, 4 von aussen in den Steckrand des Frontteils (seitlich), 4 in die Dome der Schalterplatte (Frontteil innen) – zusammen 12.
 2. **Verschraubung unten** direkt in den Sockel eindrehen, sie schneidet ihr Gewinde selbst (oder mit einem M12 × 1,5-Gewindebohrer vorschneiden).
 3. LED-Band in die Nut kleben, Kabel durch die Bohrung unten links, **Diffusor** einsetzen.
-4. **Kappen** auf die MX-Schalter, Schalter in die Schalterplatte, Platte mit 4 × M3 × 6 in die Einsätze der Dome hinter den Tastenführungen.
+4. **MX-Schalter** von vorne in die Schalterplatte drücken, bis sie einrasten (die Lichtschächte zeigen nach hinten). Auf der Rückseite verdrahten: ein Draht als gemeinsame Masse von Schalter zu Schalter, dazu je ein Draht pro Schalter, alles an einen **XH-5-Pigtail** für J15 (1 = GND, 2 = Tor auf, 3 = Tor zu, 4 = Stopp, 5 = Licht). BH1750-Modul mit dem Sensor auf das 5-mm-Loch in der Mitte kleben. Platte mit 4 × M3 × 6 in die Einsätze der Dome hinter den Tastenführungen schrauben, dann die **Kappen** aufstecken.
 5. **Display** einlegen und mit den 2 Klemmbügeln (4 × M3 × 6, direkt in den Kunststoff gedreht, nicht überdrehen) halten.
 
 Der ganze Aufbau mit Platine, Antenne und Kabeln steht in der [Anleitung](../docs/ANLEITUNG.md#gehäuse--druckbare-teile-v11).

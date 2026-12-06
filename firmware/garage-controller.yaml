@@ -20,7 +20,7 @@ substitutions:
   # 2-3-dBi-Antenne: 17dB. Bei 5 dBi: 15dB. Ohne Antennengewinn wären bis 20dB möglich.
   wifi_power: "17dB"
   led1_count: "30"         # LEDs am Gehäuse-Band
-  # Kette am Datenausgang LED 1: zuerst 4 Taster-LEDs (SK6812 MINI-E), dann das Gehäuse-Band
+  # Kette am Datenausgang LED 1: zuerst 4 Taster-LEDs (WS2812B-2020 auf der Hauptplatine, ab Platine v1.2), dann das Gehäuse-Band
   led_chain_count: "34"    # = 4 + led1_count
   led_band_last: "33"      # = 3 + led1_count
   led2_count: "90"         # LEDs am Tor-Streifen (Parkanzeige)
@@ -311,13 +311,13 @@ light:
     default_transition_length: 300ms
     entity_category: config
 
-  # Gesamte Kette an J15 Pin 7 / J3 Pin 2 (Taster-LEDs + Gehäuse-Band)
+  # Gesamte Kette: U6 -> 4 Taster-LEDs D10-D13 auf der Platine -> J3 Pin 2 (Gehäuse-Band)
   - platform: esp32_rmt_led_strip
     id: led_chain
     internal: true
     pin: ${pin_led_strip}
     num_leds: ${led_chain_count}
-    chipset: WS2812        # SK6812 und WS2815 sind timing-kompatibel
+    chipset: WS2812        # WS2812B-2020 und WS2815 sind timing-kompatibel
     channel_colors: GRB
     restore_mode: ALWAYS_ON  # muss an sein, die Teile (Partitionen) schalten einzeln
     default_transition_length: 0s
