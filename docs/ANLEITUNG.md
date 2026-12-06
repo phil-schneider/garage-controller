@@ -17,7 +17,7 @@ Steuerung für den Chamberlain ML1000EV mit Laser-Lichtschranke, Auto-Erkennung,
 - **3D-Gehäuse** als druckbare Teile (OpenSCAD-Quelle + STL), siehe „Gehäuse – druckbare Teile“.
 - **Externe WLAN-Antenne:** ESP32-S3-WROOM-1U (U.FL) statt WROOM-1, Pigtail auf RP-SMA-Buchse in der linken Gehäusewand, siehe „WLAN-Antenne“. Firmware 1.1.2 mit angepasster Sendeleistung.
 - **Firmware 1.1.3 / Gehäuse (01.12.2026):** VL53L1X entfällt, „Auto in Garage“ kommt vom TF-Luna 2 an der Rückwand. TF-Luna-Anschlüsse getauscht (J17 = Lichtschranke, J8 = Rückwand). Gehäuse mit fünfter Kabelverschraubung unten für die Lichtschranke. Siehe README „Kabelanschlüsse“.
-- **Platinen v1.1.4 / Gehäuse (06.12.2026) – Teile vereinheitlicht:** Nur noch JST-XH im ganzen Gerät (Tasterplatine J1 = XH 7, J2 = XH 4; J13 Reed = XH 4, Pin 4 frei). Alle Schraubklemmen 3-polig (bei J1/J4/J5/J6 bleibt Pin 3 frei). BH1750 an J10, SHT40 an J12. Schalterplatte und Klemmbügel mit derselben Schraube M2,5 × 6. Ein Kabeltyp für alle Sensoren: LiYCY 4 × 0,25 (geschirmt). JLC-BOM/CPL unverändert, neue Gerber-ZIPs. Firmware unverändert.
+- **Platinen v1.1.4 / Gehäuse (06.12.2026) – Teile vereinheitlicht:** Nur noch JST-XH im ganzen Gerät (Tasterplatine J1 = XH 7, J2 = XH 4; J13 Reed = XH 4, Pin 4 frei). Alle Schraubklemmen 3-polig (bei J1/J4/J5/J6 bleibt Pin 3 frei). BH1750 an J10, SHT40 an J12. Nur M3-Zylinderkopfschrauben (DIN 912) in zwei Längen: M3 × 8 (Platine, Seitenschrauben) und M3 × 6 (Schalterplatte, Klemmbügel), dazu 12 Ruthex-Einsätze M3 × 5,7. Ein Kabeltyp für alle Sensoren: LiYCY 4 × 0,25 (geschirmt). JLC-BOM/CPL unverändert, neue Gerber-ZIPs. Firmware unverändert.
 
 ## Ordner
 
@@ -214,9 +214,9 @@ Quelle: `gehaeuse/garage-gehaeuse.scad` (OpenSCAD, alle Masse oben als Parameter
 
 **Aufbau:**
 - Unterteil mit 2 Schrauben (Schlüssellöcher) an die Wand neben dem Tor. Platine auf 4 Dome (M3-Gewindeeinsätze, 5 mm Abstand), Bauteile nach vorne.
-- Frontteil trägt Display, Taster und LED-Rahmen. Es steckt mit einem 5-mm-Rand im Unterteil und wird seitlich mit 4 × M3-Senkschrauben in Gewindeeinsätze verschraubt. Die Verbindung zur Platine läuft über das Display-Flachbandkabel (J19) und das Tasterkabel (J15), also lange genug lassen, damit sich die Front aufklappen lässt.
+- Frontteil trägt Display, Taster und LED-Rahmen. Es steckt mit einem 5-mm-Rand im Unterteil und wird seitlich mit 4 × M3 × 8 (Zylinderkopf, Kopf liegt aussen auf) in Gewindeeinsätze verschraubt. Die Verbindung zur Platine läuft über das Display-Flachbandkabel (J19) und das Tasterkabel (J15), also lange genug lassen, damit sich die Front aufklappen lässt.
 - LED-Band (WS2815, 10 mm) in die Nut kleben, Kabel durch die Bohrung unten links nach innen, Diffusor einkleben oder einclipsen.
-- MX-Schalter in die Schalterplatte, Platte mit 4 × M2,5 × 6 auf die Dome hinter den Tastenführungen. Kappen: Die Führungsstege an den Schmalseiten gleiten in der Führung, darum ist kein Stabilisator nötig.
+- MX-Schalter in die Schalterplatte, Platte mit 4 × M3 × 6 in die Gewindeeinsätze der Dome hinter den Tastenführungen. Kappen: Die Führungsstege an den Schmalseiten gleiten in der Führung, darum ist kein Stabilisator nötig.
 - WLAN-Antenne: RP-SMA-Buchse des Pigtails in die Bohrung links oben, Pigtail auf U1 stecken (siehe „WLAN-Antenne“).
 - Lichtfenster (3 mm) mittig zwischen den Tasten. Das BH1750-Modul sitzt direkt dahinter zwischen den Schaltern. SHT40 unten links bei den Lüftungsschlitzen, Radar LD2410C im freien Raum über der Platine mit Blick nach vorne (Kunststoff stört das Radar nicht).
 

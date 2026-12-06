@@ -20815,7 +20815,7 @@ Es kommen genau **5 Kabel** aus dem Gehäuse: 4 oben, die alle im selben Kabelka
 | **Pigtail U.FL (IPEX MHF I) → RP-SMA-Einbaubuchse**, ca. 15 cm, Kabel 1,13 mm | 1 | vom ESP-Modul zur Antennenbuchse in der linken Gehäusewand (Bohrung 6,5 mm) | U1 (U.FL) |
 | **WLAN-Antenne 2,4 GHz, RP-SMA-Stecker**, 2–3 dBi, mit Knickgelenk | 1 | externe Antenne, muss wie der Pigtail RP-SMA sein | Pigtail |
 | Kabelverschraubung M12 × 1,5 (Klemmbereich ca. 3–6,5 mm) | 5 | 4 oben (mit Gegenmutter), 1 unten (in den Sockel eingedreht) | – |
-| Gewindeeinsätze M3 + Schrauben M3 / M2,5 | 8 Einsätze, 8 × M3, 8 × M2,5 × 6 selbstschneidend | Platine (4 × M3), Frontteil (4 × M3 Senkkopf), Schalterplatte + Klemmbügel (8 × M2,5 × 6) | – |
+| Ruthex-Einsätze M3 × 5,7 + Zylinderkopfschrauben M3 (DIN 912) | 12 Einsätze, 8 × M3 × 8, 8 × M3 × 6 | M3 × 8: Platine (4) + Seitenschrauben Front/Unterteil (4, Einsätze) · M3 × 6: Schalterplatte (4, Einsätze) + Display-Klemmbügel (4, direkt in den Dom) | – |
 | Flachbandkabel 14-polig + 2 IDC-Buchsen 2 × 7 | 1 | Display ↔ Hauptplatine | J19 |
 | Kabel JST-XH 7 ↔ JST-XH 7, ca. 15 cm (zwei XH-Pigtails verbinden oder fertiges Doppelkopf-Kabel, Pin 1 ↔ Pin 1) | 1 | Tasterplatine ↔ Hauptplatine | J15 ↔ J1 (Tasterplatine) |
 | **Cat-5e/6-Patchkabel U/UTP** mit Litzenadern (AWG 26/27), Ø ≤ 6 mm, Stecker abschneiden | 1 (Länge bis zum Motor + Reserve) | Motor (Klemme 1 + 2, 6 + 7) und Reedkontakte – siehe [Kabelanschlüsse](#-kabelanschlüsse) | J4, J6, J13 |

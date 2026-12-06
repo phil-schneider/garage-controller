@@ -95,7 +95,11 @@ GLAND_B_CORE = 10.5;   // Kernloch M12 × 1,5
 GLAND_B_BOSS = 6;      // Sockel aussen: 2,5 mm Wand + 6 mm = 8,5 mm Gewinde, nichts ragt nach innen
 GLAND_B_D    = 18;     // Sockel-Durchmesser
 INSERT_D = 4.0;  INSERT_L = 5.7; // M3-Gewindeeinsatz
-SCREW_PILOT = 2.2; SCREW_CLEAR = 2.8;   // M2,5 × 6 selbstschneidend: Schalterplatte + Klemmbügel (v1.1.4)
+// v1.1.4: nur M3-Zylinderkopfschrauben (DIN 912, M3 × 6 / M3 × 8) und Ruthex-Einsätze M3 × 5,7
+INSERT_HOLE = INSERT_L + 1;   // Bohrtiefe Einsatz (Ruthex: min. 6,7 mm)
+INSERT_BOSS = 7.5;            // Dom-Ø für Einsatz (Ruthex: Wand min. 1,6 mm)
+M3_CLEAR = 3.4;               // Durchgang M3
+M3_PILOT = 2.5;               // M3 direkt in Kunststoff (nur Klemmbügel, Dom zu niedrig für Einsatz)
 SIDE_SCREW_Y = [40, 130];
 
 // ---------------- WLAN-Antenne (ESP32-S3-WROOM-1U) ----------------
@@ -126,7 +130,7 @@ plate_h = BTN_PITCH + SL_H;
 plate_c = [0, ytop(BTN_ROW1 + BTN_PITCH/2)];
 plate_bosses = [for (sx = [-1, 1]) for (sy = [-1, 1]) [sx * (plate_w/2 - 3.5), plate_c[1] + sy * (plate_h/2 - 4)]];
 clamp_y  = [ytop(MOD_TOP + 14), ytop(MOD_TOP + MOD_H - 14)];
-clamp_x  = W/2 - GR_IN - GR_W/2;
+clamp_x  = W/2 - GR_IN - GR_W/2 - 1.5;   // v1.1.4: 1,5 mm nach innen, M3-Kopf Ø5,5 frei vom Steckrand
 
 // =====================================================================
 //  FRONTTEIL  (z = Tiefe ab Frontfläche, Druck mit Front nach unten)
@@ -154,7 +158,7 @@ module front() {
                     rr(SL_W, SL_H, 1.5); rr(CAP_W + 2*CAP_CLR, CAP_H + 2*CAP_CLR, 1);
                 }
             // Schraubdome Schalterplatte
-            for (b = plate_bosses) translate([b[0], b[1], FRONT_T - 0.01]) cylinder(d = 6, h = PLATE_Z - FRONT_T + 0.01);
+            for (b = plate_bosses) translate([b[0], b[1], FRONT_T - 0.01]) cylinder(d = INSERT_BOSS, h = PLATE_Z - FRONT_T + 0.01);
             // Display: Anschläge (Ecken) und Dome für Klemmbügel auf dem Nutboden
             for (sx = [-1, 1]) for (sy = [-1, 1])
                 translate([sx * (MOD_W/2 + 0.3 + 0.6), mod_c[1] + sy * (MOD_H/2 + 0.3 + 0.6), FRONT_T + 1.5])
@@ -187,9 +191,9 @@ module front() {
         // Lichtfenster
         translate([light_c[0], light_c[1], -1]) cylinder(d = LIGHT_D, h = PLATE_Z + 2);
         translate([light_c[0], light_c[1], -0.01]) cylinder(d1 = LIGHT_D + 2, d2 = LIGHT_D, h = 1);
-        // Löcher Schalterplatte und Klemmbügel: einheitlich M2,5 × 6 selbstschneidend (v1.1.4)
-        for (b = plate_bosses) translate([b[0], b[1], PLATE_Z - 6]) cylinder(d = SCREW_PILOT, h = 7);
-        for (cy = clamp_y) for (sx = [-1, 1]) translate([sx * clamp_x, cy, GR_D + GR_FLOOR]) cylinder(d = SCREW_PILOT, h = 6);
+        // Schalterplatte: Ruthex-Einsätze M3 (Schraube M3 × 6). Klemmbügel: M3 × 6 direkt in den Dom (Vorbohrung 2,5 mm)
+        for (b = plate_bosses) translate([b[0], b[1], PLATE_Z - INSERT_HOLE]) cylinder(d = INSERT_D, h = INSERT_HOLE + 1);
+        for (cy = clamp_y) for (sx = [-1, 1]) translate([sx * clamp_x, cy, GR_D + GR_FLOOR + 0.6]) cylinder(d = M3_PILOT, h = 6);
         // Gewindeeinsätze M3 für Seitenschrauben (von aussen in den Steckrand einschmelzen)
         for (sx = [-1, 1]) for (sy = SIDE_SCREW_Y)
             translate([sx * (W/2 - WALL - CLR + 0.5), sy, DF + LIP_H/2]) rotate([0, sx * -90, 0]) cylinder(d = INSERT_D, h = INSERT_L + 1);
@@ -234,7 +238,8 @@ module tray() {
                 translate([GLAND_B_X - GLAND_B_D/2, -GLAND_B_BOSS, 0]) cube([GLAND_B_D, GLAND_B_BOSS + 0.01, 1]);
             }
         }
-        for (p = PCB_HOLES) translate(concat(pcb_uv(p), [FLOOR + STANDOFF - INSERT_L])) cylinder(d = INSERT_D, h = INSERT_L + 1);
+        // Platine: M3 × 8 (Bohrung 6,7 mm tief, 1,3 mm Rückwand bleibt)
+        for (p = PCB_HOLES) translate(concat(pcb_uv(p), [FLOOR + STANDOFF - INSERT_HOLE])) cylinder(d = INSERT_D, h = INSERT_HOLE + 1);
         // Kabelverschraubungen oben
         for (x = GLAND_X) translate([x, H - WALL - 1, GLAND_Z]) rotate([-90, 0, 0]) cylinder(d = GLAND_D, h = WALL + 2);
         // Verschraubung unten: Kernloch durch Sockel und Wand
@@ -253,12 +258,10 @@ module tray() {
         for (x = [for (a = [-43 : 4 : -31]) a, for (m = [-13 : 4 : -5]) m, for (b = [22 : 4 : 40]) b]) translate([x - 1, -1, 6]) cube([2, WALL + 2, 13]);
         // Schlüssellöcher für die Wandmontage
         for (y = [30, 150]) translate([0, y, 0]) keyhole();
-        // Seitenschrauben M3 (Senkkopf) in die Gewindeeinsätze des Frontteils
+        // Seitenschrauben M3 × 8 Zylinderkopf (Kopf liegt aussen auf) in die Gewindeeinsätze des Frontteils
         for (sx = [-1, 1]) for (sy = SIDE_SCREW_Y)
-            translate([sx * (W/2 + 1), sy, DB - LIP_H/2]) rotate([0, 90, 0]) {
-                cylinder(d = 3.4, h = 2*WALL + 4, center = true);
-                translate([0, 0, sx > 0 ? 0.5 : -0.5 - 2]) cylinder(d1 = sx > 0 ? 3.4 : 6.5, d2 = sx > 0 ? 6.5 : 3.4, h = 2);
-            }
+            translate([sx * (W/2 + 1), sy, DB - LIP_H/2]) rotate([0, 90, 0])
+                cylinder(d = M3_CLEAR, h = 2*WALL + 4, center = true);
     }
 }
 
@@ -274,7 +277,7 @@ module platte() {
     difference() {
         translate([plate_c[0], plate_c[1], 0]) linear_extrude(PLATE_T) rr(plate_w, plate_h, 3);
         for (p = btn_pos) translate([p[0], p[1], -1]) linear_extrude(PLATE_T + 2) square([MX_HOLE, MX_HOLE], center = true);
-        for (b = plate_bosses) translate([b[0], b[1], -1]) cylinder(d = SCREW_CLEAR, h = PLATE_T + 2);
+        for (b = plate_bosses) translate([b[0], b[1], -1]) cylinder(d = M3_CLEAR, h = PLATE_T + 2);
         translate([light_c[0], light_c[1], -1]) cylinder(d = 5, h = PLATE_T + 2);
     }
 }
@@ -310,7 +313,7 @@ module kappen()  { for (k = [0 : 3]) translate(kappe_pos(k)) kappe(k); }
 module symbole() { for (k = [0 : 3]) translate(kappe_pos(k)) linear_extrude(SYM_T) mirror([1, 0]) icon(k); }
 
 module klemme() {
-    L = 2 * clamp_x + 8;
+    L = 2 * clamp_x + 6;
     difference() {
         union() {
             translate([-L/2, -4, 0]) cube([L, 8, 3]);
@@ -318,7 +321,7 @@ module klemme() {
             pad = (GR_D + GR_FLOOR + 4) - (FRONT_T + MOD_T);
             for (sx = [-1, 1]) translate([sx * 18 - 4, -4, 3 - 0.01]) cube([8, 8, max(0.5, pad) - 0.8]);
         }
-        for (sx = [-1, 1]) translate([sx * clamp_x, 0, -1]) cylinder(d = SCREW_CLEAR, h = 10);
+        for (sx = [-1, 1]) translate([sx * clamp_x, 0, -1]) cylinder(d = M3_CLEAR, h = 10);
     }
 }
 
@@ -326,7 +329,7 @@ module klemme() {
 //  TESTTEIL – Passungen prüfen, bevor die grossen Teile gedruckt werden (ca. 20 min)
 //  links:  MX-Ausschnitt in 1,5 mm (Schalter muss einrasten)
 //  Mitte:  Tastenöffnung + Führungshülse (Kappe "testkappe" muss leicht gleiten)
-//  rechts: Dom für M3-Gewindeeinsatz, Dom für M2,5-Schraube, Wand mit Loch für die
+//  rechts: Dom für M3-Gewindeeinsatz (Platine), Dom mit Einsatz wie an der Schalterplatte, Wand mit Loch für die
 //          M12-Kabelverschraubung und die RP-SMA-Antennenbuchse
 // =====================================================================
 module testteil() {
@@ -338,13 +341,13 @@ module testteil() {
                 rr(SL_W, SL_H, 1.5); rr(CAP_W + 2*CAP_CLR, CAP_H + 2*CAP_CLR, 1);
             }
             translate([17, 9, 0])  cylinder(d = 7, h = FLOOR + STANDOFF);
-            translate([17, -9, 0]) cylinder(d = 6, h = PLATE_Z - FRONT_T);
+            translate([17, -9, 0]) cylinder(d = INSERT_BOSS, h = PLATE_Z - FRONT_T);
             translate([24, -TH/2, 0]) cube([28, WALL, 22]);
         }
         translate([-38, 0, -1]) linear_extrude(PLATE_T + 2) square([MX_HOLE, MX_HOLE], center = true);
         translate([-8, 0, -1]) linear_extrude(PLATE_T + 2) rr(CAP_W + 2*CAP_CLR, CAP_H + 2*CAP_CLR, 1);
         translate([17, 9, FLOOR + STANDOFF - INSERT_L]) cylinder(d = INSERT_D, h = INSERT_L + 1);
-        translate([17, -9, PLATE_Z - FRONT_T - 6]) cylinder(d = SCREW_PILOT, h = 7);
+        translate([17, -9, PLATE_Z - FRONT_T - INSERT_HOLE]) cylinder(d = INSERT_D, h = INSERT_HOLE + 1);
         translate([32, -TH/2 - 1, 12]) rotate([-90, 0, 0]) cylinder(d = GLAND_D, h = WALL + 2);
         translate([45, -TH/2 - 1, 12]) rotate([-90, 0, 0]) cylinder(d = ANT_HOLE, h = WALL + 2);
     }
