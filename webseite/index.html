@@ -63,9 +63,8 @@
     { title: 'Einparkhilfe', icon: 'car', items: [
       { id: 'switch/Parkanzeige automatisch' },
       { id: E.parkFar, hint: 'Ab diesem Abstand zur Rückwand startet die Anzeige.' },
-      { id: E.parkStop, hint: 'Hier soll die Autofront stehen bleiben.' },
-      { id: 'number/Auto erkannt unter', hint: 'Decken-Sensor: kürzer = Auto steht in der Garage.' },
-      { id: 'number/Einparkhilfe Stopp-Abstand', hint: 'Nur ohne zweiten Laser: Stopp-Punkt über den Decken-Sensor.' },
+      { id: E.parkStop, hint: 'Hier soll das Heck stehen bleiben.' },
+      { id: 'number/Auto erkannt unter', hint: 'Laser an der Rückwand: kürzer = Auto steht in der Garage.' },
     ] },
     { title: 'Beleuchtung', icon: 'sun', items: [
       { id: 'light/Display Beleuchtung' },
@@ -78,7 +77,7 @@
       { id: 'binary_sensor/Tor geschlossen' }, { id: 'binary_sensor/Tor ganz offen' },
       { id: 'binary_sensor/Antrieb fährt' }, { id: 'binary_sensor/Lichtschranke unterbrochen' },
       { id: 'sensor/Lichtschranke Distanz' }, { id: 'binary_sensor/Auto in Garage' },
-      { id: 'sensor/Abstand Decke' }, { id: 'sensor/Abstand Auto Rückwand' },
+      { id: 'sensor/Abstand Auto Rückwand' },
       { id: 'binary_sensor/Präsenz' }, { id: 'binary_sensor/Bewegung' },
       { id: 'binary_sensor/Stillstehende Person' }, { id: 'sensor/Radar Distanz' },
       { id: 'sensor/Radar Distanz Bewegung' },
@@ -705,14 +704,14 @@
     sw('Warnton vor Schliessen', true, 1); sw('Licht automatisch per Radar', true, 1); sw('Parkanzeige automatisch', true, 1);
     nb('Lichtschranke Schwelle', 280, 50, 800, 5, 'cm'); nb('Licht aus nach', 120, 10, 1800, 10, 's');
     nb('Parkanzeige Start', 400, 100, 800, 10, 'cm'); nb('Parkanzeige Stopp', 60, 10, 300, 5, 'cm');
-    nb('Auto erkannt unter', 1600, 300, 3500, 50, 'mm'); nb('Einparkhilfe Stopp-Abstand', 1200, 300, 3000, 10, 'mm');
+    nb('Auto erkannt unter', 300, 50, 600, 10, 'cm');
     ent('button', 'Tor Impuls (wie Wandtaster)', { entity_category: 1 }); ent('button', 'Neustart', { entity_category: 1 });
     li('Display Beleuchtung', true, 153, 'brightness', null, ['None'], 1);
     li('Taster Beleuchtung', true, 255, 'rgb', { r: 0, g: 255, b: 40 }, ['None', 'Status', 'Rainbow']);
     li('LED Gehäuse', false, 200, 'rgb', { r: 255, g: 140, b: 40 }, ['None', 'Rainbow', 'Color Wipe', 'Pulse', 'Warnblinken', 'Strobe weiss', 'Twinkle', 'Scan']);
     li('LED Tor', false, 178, 'rgb', { r: 0, g: 255, b: 0 }, ['None', 'Parkposition', 'Rainbow', 'Color Wipe', 'Strobe']);
     bin('Tor geschlossen', true); bin('Tor ganz offen', false); bin('Antrieb fährt', false);
-    sens('Lichtschranke Distanz', 312, 'cm'); sens('Abstand Decke', 2.41, 'm', 2); sens('Abstand Auto Rückwand', NaN, 'cm');
+    sens('Lichtschranke Distanz', 312, 'cm'); sens('Abstand Auto Rückwand', 552, 'cm');
     bin('Präsenz', false); bin('Bewegung', false); bin('Stillstehende Person', false);
     sens('Radar Distanz', 0, 'cm'); sens('Radar Distanz Bewegung', 0, 'cm');
     bin('Radar OUT', false, 2);
