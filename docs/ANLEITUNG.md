@@ -109,15 +109,15 @@ Seit dem 30.11.2026 sitzt auf der Platine das **ESP32-S3-WROOM-1U-N16R8** (LCSC 
 
 ## Bestellung bei JLCPCB
 
-1. `garage-controller-v1.1-gerber.zip` hochladen: 2 Lagen, 1,6 mm, bleifrei HASL, Farbe nach Wunsch.
-2. „PCB Assembly“ → Top Side → **Standard** (das ESP32-Modul ist bei JLC „Standard Only“).
+1. `garage-controller-v1.2-gerber.zip` hochladen (ab v1.2 die einzige Platine – keine Tasterplatine mehr): 2 Lagen, 1,6 mm, bleifrei HASL, Farbe nach Wunsch.
+2. „PCB Assembly“ → Top Side → **Standard** (das ESP32-Modul und die WS2812B-2020 sind bei JLC „Standard Only“).
 3. `JLCPCB_BOM.csv` und `JLCPCB_CPL.csv` hochladen.
-4. Alle 33 Positionen haben eine LCSC-Nummer, am 01.12.2026 bei JLCPCB live geprüft und lieferbar. Ersetzt: 100 k C17407 (nicht mehr lieferbar) → C149504. Neu: F1 C2943634, F2/F3 C139284, D1 C22452, C1/C2 C13585, U2 C191884, L1 C79272, R2 C17455, R7 C17936, D5 C2297, U5 C3025163, U6/U7 C7484.
+4. Alle 34 Positionen haben eine LCSC-Nummer, am 01.12.2026 bei JLCPCB live geprüft und lieferbar (neu in v1.2: WS2812B-2020 C965555, am 06.12.2026 geprüft; Extended, MSL 5a, JLC heizt sie aus). Ersetzt: 100 k C17407 (nicht mehr lieferbar) → C149504. Neu: F1 C2943634, F2/F3 C139284, D1 C22452, C1/C2 C13585, U2 C191884, L1 C79272, R2 C17455, R7 C17936, D5 C2297, U5 C3025163, U6/U7 C7484.
 5. Gleiche Teile in mehreren BOM-Zeilen (100 k, 22 µF, RESET/BOOT) markiert JLC mit einem Hinweis – einfach bestätigen.
-6. **Drehungen:** `make_outputs.py` korrigiert sie für JLC (SOT-23, SOT-23-5, SOT-223 +180°; SOT-23-6, TSSOP-24 +270°). In der JLC-Vorschau am 01.12.2026 kontrolliert: Pin 1 überall an der Markierung, Dioden-Kathoden richtig.
+6. **Drehungen:** `make_outputs.py` korrigiert sie für JLC (SOT-23, SOT-23-5, SOT-223 +180°; SOT-23-6, TSSOP-24 +270°). In der JLC-Vorschau am 01.12.2026 kontrolliert: Pin 1 überall an der Markierung, Dioden-Kathoden richtig. **Neu in v1.2 und noch nicht in der Vorschau geprüft:** D10–D13 (WS2812B-2020, Pin 1 = DOUT oben links). Steht die Pin-1-Markierung von JLC an einer anderen Ecke, dort die Drehung anpassen (in `make_outputs.py` → `JLC_ROT` für `LED_WS2812B-2020_PLCC4_2.0x2.0mm` eintragen).
 7. Das ESP-Modul ist das **WROOM-1U-N16R8 (C3013946)** mit U.FL-Buchse. Es liegt ganz auf der Platine; die Antenne kommt extern ans Gehäuse (siehe „WLAN-Antenne“).
 
-**Selbst löten (THT):** 3 × Relais Omron G5V-1-DC5, Schraubklemmen 3,5 mm (Phoenix PT 1,5 oder KF350, **7 × 3-polig**, bei J1/J4/J5/J6 bleibt Pin 3 frei), JST-XH stehend (6 × 4-polig, 1 × 5-polig, 1 × 7-polig; J14 2-polig optional), Wannenstecker 2 × 7 (2,54 mm) für das Display-Flachbandkabel, passiver Summer 12 mm, Stiftleiste 2 × 8 (optional).
+**Selbst löten (THT):** 3 × Relais Omron G5V-1-DC5, Schraubklemmen 3,5 mm (Phoenix PT 1,5 oder KF350, **7 × 3-polig**, bei J1/J4/J5/J6 bleibt Pin 3 frei), JST-XH stehend (6 × 4-polig, 2 × 5-polig für J9 und J15; J14 2-polig optional), Wannenstecker 2 × 7 (2,54 mm) für das Display-Flachbandkabel, passiver Summer 12 mm, Stiftleiste 2 × 8 (optional).
 
 ## Firmware
 
