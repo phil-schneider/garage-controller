@@ -20739,7 +20739,7 @@ Quelle: [`firmware/garage-web.js`](firmware/garage-web.js) – wird per `js_incl
 
 **1. Platine bestellen (JLCPCB)**
 - Nur noch **eine Platine** (ab v1.2): `pcb/garage-controller-v1.2-gerber.zip` – 2 Lagen, 1,6 mm, Bestückung **Top / Standard** mit `pcb/JLCPCB_BOM.csv` + `pcb/JLCPCB_CPL.csv`. Die Tasterplatine entfällt, die Taster-LEDs sind mit drauf.
-- PCBA **Standard** (ESP32-Modul und WS2812B-2020 sind bei JLC „Standard Only“). LCSC-Nummern geprüft (01.12.2026, WS2812B-2020 C965555 am 06.12.2026). **Drehung der 4 Taster-LEDs D10–D13 in der JLC-Bestückungsvorschau prüfen** (Pin 1 = DOUT, Markierung muss zur Ecke mit Pin 1 zeigen). THT-Teile (Relais, Klemmen, JST) und die MX-Schalter selbst löten – siehe `pcb/Stueckliste_komplett.csv`.
+- PCBA **Standard** (ESP32-Modul und WS2812B-2020 sind bei JLC „Standard Only“). LCSC-Nummern geprüft (01.12.2026, WS2812B-2020-V6 C52917434 am 08.12.2026 – C965555 nicht mehr lieferbar). Drehung der 4 Taster-LEDs D10–D13 am 08.12.2026 in der JLC-Bestückungsvorschau geprüft: passt mit 0° (DO oben links, GND unten links, DI unten rechts, VDD oben rechts). THT-Teile (Relais, Klemmen, JST) und die MX-Schalter selbst löten – siehe `pcb/Stueckliste_komplett.csv`.
 
 **2. Gehäuse drucken** – Anleitung: **[gehaeuse/DRUCKEN.md](gehaeuse/DRUCKEN.md)**
 - Bambu Lab (P2S, mit AMS): [`gehaeuse/garage-gehaeuse-P2S.3mf`](gehaeuse/garage-gehaeuse-P2S.3mf) in Bambu Studio öffnen – 5 Platten, Filamente zugeordnet, Tastenkappen mit eingelegten Symbolen.
@@ -20867,9 +20867,9 @@ Es kommen genau **5 Kabel** aus dem Gehäuse: 4 oben, die alle im selben Kabelka
 | 74AHCT1G125 | U6, U7 | 2 | Pegelwandler 3,3V->5V · SN74AHCT1G125DBVR, LCSC C7484 |
 | 330 | R20, R23, R30, R31, R32, R33, R34, R35, R36 | 9 | LCSC C17630 |
 | 4.7k | R50, R51 | 2 | LCSC C17673 |
-| WS2812B-2020 | D10, D11, D12, D13 | 4 | Taster-LEDs unter den Lichtschächten (ab v1.2) · LCSC C965555 · **Drehung in der JLC-Vorschau prüfen** |
+| WS2812B-2020 | D10, D11, D12, D13 | 4 | Taster-LEDs unter den Lichtschächten (ab v1.2) · WS2812B-2020-V6, LCSC C52917434 · Drehung in der JLC-Vorschau geprüft (0°, keine Korrektur) |
 
-Alle LCSC-Nummern am 01.12.2026 bei JLCPCB live geprüft (lieferbar), WS2812B-2020 am 06.12.2026 (Extended, „Standard Only“, MSL 5a → wird ausgeheizt). Die Drehungen in `JLCPCB_CPL.csv` sind für JLC korrigiert und in der Bestückungsvorschau kontrolliert.
+Alle LCSC-Nummern am 01.12.2026 bei JLCPCB live geprüft (lieferbar), WS2812B-2020-V6 C52917434 am 08.12.2026 (ersetzt C965555 ohne Lagerbestand; gleiche Pinbelegung und Pads; Extended, „Standard Only“, MSL 5a → wird ausgeheizt). Die Drehungen in `JLCPCB_CPL.csv` sind für JLC korrigiert und in der Bestückungsvorschau kontrolliert.
 </details>
 
 **Selbst löten (THT):**

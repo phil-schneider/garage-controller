@@ -232,7 +232,7 @@ CAP_OFS = [(-2.6, 0, 90), (2.6, 0, 90), (2.6, 0, 90), (0, 2.4, 0)]   # Abblock-C
 for i, (ref, kx, ky) in enumerate(KEY_LEDS):
     lx = kx + LED_DV[0 if kx == KEY_X[0] else 1]
     place(ref, "LED_SMD", "LED_WS2812B-2020_PLCC4_2.0x2.0mm", "WS2812B-2020", lx, ky, 0,
-          {"1": chain[i + 1], "2": "GND", "3": chain[i], "4": "+5V"}, "C965555",
+          {"1": chain[i + 1], "2": "GND", "3": chain[i], "4": "+5V"}, "C52917434",
           note="Taster-LED, im Lichtschacht")
     dx, dy, cr = CAP_OFS[i]
     C(f"C{30+i}", "100nF", lx + dx, ky + dy, "+5V", "GND", cr, lcsc=LC["C100n"])

@@ -31,7 +31,7 @@ JLCPCB (SMD);PC817 (SMD);U5;1;SMDIP-4_W7.62mm;C3025163;
 JLCPCB (SMD);PTC 2A hold;F2,F3;2;Fuse_2920_7451Metric;C139284;LED-Streifen max. 2 A über Platine
 JLCPCB (SMD);74AHCT1G125;U6,U7;2;SOT-23-5;C7484;Pegelwandler 3,3V->5V
 JLCPCB (SMD);330;R20,R23,R30,R31,R32,R33,R34,R35,R36;9;R_0805_2012Metric;C17630;
-JLCPCB (SMD);WS2812B-2020;D10,D11,D12,D13;4;LED_WS2812B-2020_PLCC4_2.0x2.0mm;C965555;Taster-LED, im Lichtschacht (ab v1.2, ersetzt die Tasterplatine) – Drehung in der JLC-Vorschau prüfen
+JLCPCB (SMD);WS2812B-2020;D10,D11,D12,D13;4;LED_WS2812B-2020_PLCC4_2.0x2.0mm;C52917434;Taster-LED, im Lichtschacht (ab v1.2, ersetzt die Tasterplatine) – WS2812B-2020-V6; Drehung in der JLC-Vorschau geprüfen
 JLCPCB (SMD);4.7k;R50,R51;2;R_0805_2012Metric;C17673;
 selbst löten (THT);12V IN;J1;1;TerminalBlock_Phoenix_PT-1,5-3-3.5-H_1x03_P3.50mm_Horizontal;;+12V (Pin1) / GND (Pin2), Pin 3 frei
 selbst löten (THT);EXP 2x8;J16;1;PinHeader_2x08_P2.54mm_Vertical;;Erweiterung, Stiftleiste 2x8 oder unbestückt

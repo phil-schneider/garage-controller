@@ -8,7 +8,7 @@ Steuerung für den Chamberlain ML1000EV mit Laser-Lichtschranke, Auto-Erkennung,
 
 ## Änderungen v1.1 → v1.2 (06.12.2026) – Tasterplatine entfällt
 
-- **Taster-LEDs auf der Hauptplatine:** 4 × WS2812B-2020 (D10–D13, LCSC C965555) mit je 100 nF (C30–C33) sitzen unter dem äusseren Flügel der vier Tastenkappen. Datenkette: U6 → R20 → D10 Tor auf → D11 Tor zu → D12 Stopp → D13 Licht → **J3 Pin 2** (Gehäuse-Band). Reihenfolge wie bisher, die Firmware bleibt unverändert.
+- **Taster-LEDs auf der Hauptplatine:** 4 × WS2812B-2020 (D10–D13, LCSC C52917434) mit je 100 nF (C30–C33) sitzen unter dem äusseren Flügel der vier Tastenkappen. Datenkette: U6 → R20 → D10 Tor auf → D11 Tor zu → D12 Stopp → D13 Licht → **J3 Pin 2** (Gehäuse-Band). Reihenfolge wie bisher, die Firmware bleibt unverändert.
 - **Lichtschächte im Gehäuse:** Die Schalterplatte hat auf der Rückseite 4 Schächte (innen 4 × 7 mm, 18,3 mm lang). Sie führen das Licht von der LED durch ein Fenster in der Platte in die Kammer aus Führungshülse, Platte und transluzenter Kappe. Die Schächte enden 2 mm über der Platine.
 - **MX-Schalter ohne Platine:** Sie rasten in die Schalterplatte ein und werden direkt verdrahtet (gemeinsame Masse + 4 Signale) an **J15, jetzt JST-XH 5** (1 = GND, 2–5 = Taste 1–4). XH 7 entfällt damit im ganzen Gerät.
 - Auf der Hauptplatine verschoben, um unter den Schächten Platz zu schaffen: U7, C15, R23 (LED-2-Pegelwandler) nach rechts, F2 und C14 etwas nach links/oben, R5, C11, C12 beim ESP-Modul.
@@ -112,9 +112,9 @@ Seit dem 30.11.2026 sitzt auf der Platine das **ESP32-S3-WROOM-1U-N16R8** (LCSC 
 1. `garage-controller-v1.2-gerber.zip` hochladen (ab v1.2 die einzige Platine – keine Tasterplatine mehr): 2 Lagen, 1,6 mm, bleifrei HASL, Farbe nach Wunsch.
 2. „PCB Assembly“ → Top Side → **Standard** (das ESP32-Modul und die WS2812B-2020 sind bei JLC „Standard Only“).
 3. `JLCPCB_BOM.csv` und `JLCPCB_CPL.csv` hochladen.
-4. Alle 34 Positionen haben eine LCSC-Nummer, am 01.12.2026 bei JLCPCB live geprüft und lieferbar (neu in v1.2: WS2812B-2020 C965555, am 06.12.2026 geprüft; Extended, MSL 5a, JLC heizt sie aus). Ersetzt: 100 k C17407 (nicht mehr lieferbar) → C149504. Neu: F1 C2943634, F2/F3 C139284, D1 C22452, C1/C2 C13585, U2 C191884, L1 C79272, R2 C17455, R7 C17936, D5 C2297, U5 C3025163, U6/U7 C7484.
+4. Alle 34 Positionen haben eine LCSC-Nummer, am 01.12.2026 bei JLCPCB live geprüft und lieferbar (neu in v1.2: WS2812B-2020-V6 C52917434, am 08.12.2026 geprüft – ersetzt C965555 ohne Lagerbestand; Extended, MSL 5a, JLC heizt sie aus). Ersetzt: 100 k C17407 (nicht mehr lieferbar) → C149504. Neu: F1 C2943634, F2/F3 C139284, D1 C22452, C1/C2 C13585, U2 C191884, L1 C79272, R2 C17455, R7 C17936, D5 C2297, U5 C3025163, U6/U7 C7484.
 5. Gleiche Teile in mehreren BOM-Zeilen (100 k, 22 µF, RESET/BOOT) markiert JLC mit einem Hinweis – einfach bestätigen.
-6. **Drehungen:** `make_outputs.py` korrigiert sie für JLC (SOT-23, SOT-23-5, SOT-223 +180°; SOT-23-6, TSSOP-24 +270°). In der JLC-Vorschau am 01.12.2026 kontrolliert: Pin 1 überall an der Markierung, Dioden-Kathoden richtig. **Neu in v1.2 und noch nicht in der Vorschau geprüft:** D10–D13 (WS2812B-2020, Pin 1 = DOUT oben links). Steht die Pin-1-Markierung von JLC an einer anderen Ecke, dort die Drehung anpassen (in `make_outputs.py` → `JLC_ROT` für `LED_WS2812B-2020_PLCC4_2.0x2.0mm` eintragen).
+6. **Drehungen:** `make_outputs.py` korrigiert sie für JLC (SOT-23, SOT-23-5, SOT-223 +180°; SOT-23-6, TSSOP-24 +270°). In der JLC-Vorschau am 01.12.2026 kontrolliert: Pin 1 überall an der Markierung, Dioden-Kathoden richtig. D10–D13 (WS2812B-2020-V6, Pin 1 = DOUT oben links) am 08.12.2026 geprüft: passt mit 0°, keine Korrektur nötig.
 7. Das ESP-Modul ist das **WROOM-1U-N16R8 (C3013946)** mit U.FL-Buchse. Es liegt ganz auf der Platine; die Antenne kommt extern ans Gehäuse (siehe „WLAN-Antenne“).
 
 **Selbst löten (THT):** 3 × Relais Omron G5V-1-DC5, Schraubklemmen 3,5 mm (Phoenix PT 1,5 oder KF350, **7 × 3-polig**, bei J1/J4/J5/J6 bleibt Pin 3 frei), JST-XH stehend (6 × 4-polig, 2 × 5-polig für J9 und J15; J14 2-polig optional), Wannenstecker 2 × 7 (2,54 mm) für das Display-Flachbandkabel, passiver Summer 12 mm, Stiftleiste 2 × 8 (optional).
@@ -260,7 +260,7 @@ Quelle: `gehaeuse/garage-gehaeuse.scad` (OpenSCAD, alle Masse oben als Parameter
 
 - **Platine v1.2:** neu generiert und geroutet (Freerouting 1.9, KiCad 7.0.11). DRC: 0 unverbundene Pads, keine Abstands- oder Kurzschlussfehler; übrig 176 Hinweise (Bibliotheks-Footprints, Bestückungsdruck). Netze der Taster-LEDs, J3 und J15 in der fertigen Platine kontrolliert. Unter den Schachtwänden liegen nur flache SMD-Teile (≤ 1,5 mm, Luft 2 mm); ESP-Modul 1,3 mm neben dem Schacht oben links.
 - **Gehäuse v1.2:** Schalterplatte mit Schächten erzeugt, Druckprüfung OK (`build.sh`), 3MF neu.
-- **Noch offen:** Drehung von D10–D13 in der JLC-Vorschau; Helligkeit/Gleichmässigkeit der Kappen am Prototyp.
+- Drehung von D10–D13 in der JLC-Vorschau geprüft (08.12.2026, 0° passt). **Noch offen:** Helligkeit/Gleichmässigkeit der Kappen am Prototyp.
 
 ## Stand der Prüfung (v1.1, 30.11.2026)
 
