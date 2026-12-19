@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Testdruck in PLA (2 Platten) für den Bambu Lab P2S – abgeleitet von make_3mf.py.
+"""Testdruck (3 Platten) für den Bambu Lab P2S – abgeleitet von make_3mf.py.
+
+  1 Testteil (PLA Schwarz), 2 Tastenkappen (PETG Translucent + Symbole PETG Matte Schwarz),
+  3 Schalterplatte (PLA Schwarz). PLA und PETG getrennt, weil sie schlecht aneinander haften
+  und andere Betttemperaturen brauchen.
 
   - 5 Druckplatten in sinnvoller Reihenfolge (Testteil zuerst)
   - Filament 1: Bambu PETG HF (Gehäusefarbe), Filament 2: Bambu PETG Translucent
@@ -13,7 +17,7 @@ Metadata/project_settings.config). In project_settings.config stehen nur die
 Systemprofile und die geänderten Werte – Bambu Studio ergänzt den Rest aus
 seinen eigenen Profilen.
 
-Aufruf: python3 make_3mf_test_pla.py <stl-ordner> <ausgabe.3mf> [<vorschau-ordner>]
+Aufruf: python3 make_3mf_testdruck.py <stl-ordner> <ausgabe.3mf> [<vorschau-ordner>]
 """
 import datetime
 import json
@@ -30,9 +34,10 @@ APP_VERSION = "02.03.00.70"             # ältere Version als jede aktuelle → 
 
 PRINTER = "Bambu Lab P2S 0.4 nozzle"
 PROCESS = "0.20mm Standard @BBL P2S"
-FILAMENTS = [  # (Profil, Filament-ID, Farbe, Bezeichnung)
-    ("Bambu PLA Basic @BBL P2S", "GFA00", "#000000", "PLA Basic Schwarz (10101)"),
-    ("Bambu PLA Basic @BBL P2S", "GFA00", "#FFFFFF", "PLA Basic Jade-Weiss (10100)"),
+FILAMENTS = [  # (Profil, Filament-ID, Farbe, Bezeichnung, Typ)
+    ("Bambu PLA Basic @BBL P2S", "GFA00", "#000000", "PLA Basic Schwarz (10101)", "PLA"),
+    ("Bambu PETG Translucent @BBL P2S 0.4 nozzle", "GFG01", "#E6E6E6", "PETG Translucent Transparent (32101)", "PETG"),
+    ("Bambu PETG Matte @BBL P2S 0.4 nozzle", "GFG03", "#000000", "PETG Matte Schwarz (35101)", "PETG"),
 ]
 PROCESS_CHANGES = {"wall_loops": "3", "sparse_infill_density": "20%"}
 SOLID = {"sparse_infill_density": "100%"}
@@ -78,16 +83,18 @@ def build_objects(stl_dir):
         return (name, [(p[0], m, p[2]) for p, m in zip(parts, meshes)], xy, cfg or {})
 
     plates = []
-    plates.append(("1 Testteil (zuerst drucken)", [
-        obj("Testteil", [("Testteil", load(stl_dir, "test"), 1)], (128, 175)),
-        obj("Testkappe", [("Kappe", load(stl_dir, "testkappe"), 2), ("Symbol", load(stl_dir, "testsymbol"), 1)],
-            (128, 110), SOLID),
+    plates.append(("1 Testteil – PLA (zuerst drucken)", [
+        obj("Testteil", [("Testteil", load(stl_dir, "test"), 1)], (128, 150)),
     ]))
-    p2 = [obj("Schalterplatte", [("Schalterplatte", load(stl_dir, "platte"), 1)], (128, 175))]
+    p2 = [obj("Testkappe", [("Kappe", load(stl_dir, "testkappe"), 2), ("Symbol", load(stl_dir, "testsymbol"), 3)],
+              (128, 175), SOLID)]
     for k in range(4):
-        p2.append(obj(f"Kappe {CAP_NAMES[k]}", [("Kappe", caps[k], 2), ("Symbol", syms[k], 1)],
-                      (100 + (k % 2) * 56, 115 - (k // 2) * 30), SOLID))
-    plates.append(("2 Schalterplatte + Tastenkappen", p2))
+        p2.append(obj(f"Kappe {CAP_NAMES[k]}", [("Kappe", caps[k], 2), ("Symbol", syms[k], 3)],
+                      (100 + (k % 2) * 56, 140 - (k // 2) * 30), SOLID))
+    plates.append(("2 Tastenkappen – PETG", p2))
+    plates.append(("3 Schalterplatte – PLA", [
+        obj("Schalterplatte", [("Schalterplatte", load(stl_dir, "platte"), 1)], (128, 150)),
+    ]))
     return plates
 
 
@@ -128,7 +135,7 @@ def project_settings(n_plates, tower_xy):
     flush = []
     for a in range(nf):
         for b in range(nf):
-            flush.append("0" if a == b else ("560" if a == 0 else "180"))   # dunkel → hell braucht mehr
+            flush.append("0" if a == b else ("600" if b == 1 else "180"))   # nach transluzent braucht mehr
     cfg = {
         "from": "project",
         "name": "project_settings",
@@ -142,7 +149,7 @@ def project_settings(n_plates, tower_xy):
         "filament_settings_id": [f[0] for f in FILAMENTS],
         "filament_ids": [f[1] for f in FILAMENTS],
         "filament_colour": [f[2] for f in FILAMENTS],
-        "filament_type": ["PLA"] * nf,
+        "filament_type": [f[4] for f in FILAMENTS],
         "filament_self_index": [str(i + 1) for i in range(nf)],
         "filament_extruder_variant": ["Direct Drive Standard"] * nf,
         "filament_map": ["1"] * nf,
@@ -241,13 +248,12 @@ def write_3mf(plates, out_path, thumbs=None):
     meta = {
         "Application": f"BambuStudio-{APP_VERSION}",
         "BambuStudio:3mfVersion": "1",
-        "Title": "Garage-Controller v1.2 – Testdruck PLA",
+        "Title": "Garage-Controller v1.2 – Testdruck",
         "Designer": "phil-schneider",
         "Origin": "https://github.com/phil-schneider/garage-controller",
-        "Description": "Testdruck vor dem Gehäuse: Platte 1 Testteil + Testkappe (Passungen), "
-                       "Platte 2 Schalterplatte + 4 Tastenkappen. PLA Basic Schwarz + Jade-Weiss, keine Stützen. "
-                       "Nur zum Prüfen – das Gehäuse selbst nicht in PLA.",
-        "CreationDate": today,
+        "Description": "Testdruck vor dem Gehäuse: Platte 1 Testteil (PLA Schwarz), Platte 2 Testkappe + 4 Tastenkappen "
+                       "(PETG Translucent, Symbole PETG Matte Schwarz), Platte 3 Schalterplatte (PLA Schwarz). Keine Stützen.",
+                "CreationDate": today,
         "ModificationDate": today,
     }
     if thumbs and os.path.exists(os.path.join(thumbs, "platte-1.png")):

@@ -3,7 +3,7 @@
 #   gehaeuse-*.stl                 einzelne Teile in Druckorientierung
 #   garage-gehaeuse-P2S.3mf        Bambu-Studio-Projekt (5 Platten, Filamente zugeordnet)
 #   vorschau/platte-*.png          Plattenbilder (auch als Vorschau im 3MF)
-#   garage-testdruck-PLA-P2S.3mf   Testdruck in PLA (Testteil, Schalterplatte, Kappen)
+#   garage-testdruck-P2S.3mf       Testdruck (Testteil + Schalterplatte PLA, Kappen PETG)
 #
 # Voraussetzungen: OpenSCAD (2021.01 oder neuer), Python 3 mit numpy, trimesh, matplotlib
 #   pip install numpy trimesh matplotlib
@@ -30,7 +30,7 @@ python3 tools/tasten_licht.py tasten-licht.png
 echo "Bambu-Studio-Projekt"
 python3 tools/make_3mf.py . garage-gehaeuse-P2S.3mf vorschau
 
-echo "Testdruck PLA"
-mkdir -p vorschau/testdruck-pla
-python3 tools/plate_previews_test.py . vorschau/testdruck-pla
-python3 tools/make_3mf_test_pla.py . garage-testdruck-PLA-P2S.3mf vorschau/testdruck-pla
+echo "Testdruck"
+mkdir -p vorschau/testdruck
+python3 tools/plate_previews_testdruck.py . vorschau/testdruck
+python3 tools/make_3mf_testdruck.py . garage-testdruck-P2S.3mf vorschau/testdruck

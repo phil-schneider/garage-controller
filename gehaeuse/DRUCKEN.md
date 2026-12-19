@@ -34,19 +34,21 @@ Jede Kappe besteht aus zwei Teilen: **Kappe** (Filament 2, transluzent) und **Sy
 
 **Ohne AMS:** In der Objektliste bei jeder Kappe das Teil „Symbol“ löschen. Das Symbol bleibt dann als 0,8 mm tiefe Vertiefung. Wer will, füllt sie mit Farbe.
 
-## Testdruck in PLA (vor dem Gehäuse)
+## Testdruck (vor dem Gehäuse)
 
-[`garage-testdruck-PLA-P2S.3mf`](garage-testdruck-PLA-P2S.3mf) ist ein kleines Bambu-Studio-Projekt für den P2S, um Passungen und Tasten zu prüfen, bevor die Platine da ist und das Gehäuse gedruckt wird. Es nutzt nur PLA Basic, ist also günstig und schnell. Für das Gehäuse selbst ist PLA nicht geeignet (siehe „Material und Einstellungen“).
+[`garage-testdruck-P2S.3mf`](garage-testdruck-P2S.3mf) ist ein kleines Bambu-Studio-Projekt für den P2S. Damit prüfst du Passungen und Tasten, bevor die Platine da ist und das Gehäuse gedruckt wird.
 
 | Platte | Teile | Filament |
 |---|---|---|
-| 1 | Testteil + Testkappe – zuerst drucken, Prüfpunkte wie unten unter „Testteil zuerst“ | Schwarz (Testteil, Symbol) + Jade-Weiss (Kappe) |
-| 2 | Schalterplatte + 4 Tastenkappen mit Symbolen – erst drucken, wenn der MX-Schalter im Testteil passt (gleicher Ausschnitt) | Schwarz (Platte, Symbole) + Jade-Weiss (Kappen, 100 % Füllung) |
+| 1 | Testteil – zuerst drucken, Prüfpunkte wie unten unter „Testteil zuerst“ | PLA Basic Schwarz |
+| 2 | Testkappe + 4 Tastenkappen mit Symbolen, 100 % Füllung | PETG Translucent (Kappen) + PETG Matte Schwarz (Symbole) |
+| 3 | Schalterplatte – erst drucken, wenn der MX-Schalter im Testteil passt (gleicher Ausschnitt) | PLA Basic Schwarz |
 
-- Filament 1 = **Bambu PLA Basic Schwarz (10101)**, Filament 2 = **Bambu PLA Basic Jade-Weiss (10100)**. Prozess 0.20mm Standard, 3 Wände, 20 % Füllung, Texturplatte, keine Stützen.
-- Weisse PLA-Kappen leuchten deutlich schwächer als die späteren aus PETG Translucent: gut für Passform und Symbole, nicht für die Helligkeit.
+- Filamente: 1 = **Bambu PLA Basic Schwarz (10101)**, 2 = **Bambu PETG Translucent (32101)**, 3 = **Bambu PETG Matte Schwarz (35101)**. Prozess 0.20mm Standard, 3 Wände, 20 % Füllung, Texturplatte, keine Stützen.
+- Die Kappen sind schon im endgültigen Material: So siehst du, wie hell sie leuchten, und ob sie in der Führung gleiten. PLA und PETG sind auf getrennten Platten, weil sie schlecht aneinander haften und andere Betttemperaturen brauchen.
+- Testteil und Schalterplatte in PLA sind nur zum Prüfen. Für das Gehäuse selbst ist PLA nicht geeignet (siehe „Material und Einstellungen“).
 - Die Schalterplatte entspricht dem heutigen Gehäuse (42 mm tief). Bei einer flacheren Gehäusevariante werden die Lichtschächte kürzer.
-- Erzeugt von `tools/make_3mf_test_pla.py` (Teil von `./build.sh`).
+- Erzeugt von `tools/make_3mf_testdruck.py` (Teil von `./build.sh`).
 
 ## Testteil zuerst
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Zeichnet die Platten des PLA-Testdrucks (gleiche Anordnung wie make_3mf_test_pla.py) als PNG.
+"""Zeichnet die Platten des Testdrucks (gleiche Anordnung wie make_3mf_testdruck.py) als PNG.
 
 Aufruf: python3 plate_previews.py <stl-ordner> <ausgabe-ordner>
 """
@@ -13,7 +13,7 @@ import numpy as np
 from mpl_toolkits.mplot3d.art3d import Poly3DCollection
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from make_3mf_test_pla import BED, FILAMENTS, build_objects  # noqa: E402
+from make_3mf_testdruck import BED, FILAMENTS, build_objects  # noqa: E402
 
 LIGHT = np.array([-0.4, -0.6, 0.7]) / np.linalg.norm([-0.4, -0.6, 0.7])
 
