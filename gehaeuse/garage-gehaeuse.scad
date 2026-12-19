@@ -360,13 +360,25 @@ module klemme() {
 //  rechts: Dom für M3-Gewindeeinsatz (Platine), Dom mit Einsatz wie an der Schalterplatte, Wand mit Loch für die
 //          M12-Kabelverschraubung und die RP-SMA-Antennenbuchse
 // =====================================================================
+// Sparversion (TEST_SPAR = true): Fenster in der Grundplatte, wo nichts geprüft wird, und eine
+// dünnere Führungshülse (1,2 statt 1,6 mm – geprüft wird nur das Innenmass). Unverändert bleiben
+// alles, was gemessen wird: 1,5 mm um den MX-Ausschnitt, Innenmass der Führung, Dome, Wand 2,5 mm.
+TEST_SPAR = true;
+TEST_SLEEVE_T = TEST_SPAR ? 1.2 : SLEEVE_T;
+TEST_WIN = [[-51, 8, 12.5, 16.5], [-51, 8, -16.5, -12.5], [26, 51, -10.5, 16.5]];   // [x0, x1, y0, y1]
 module testteil() {
     TW = 110; TH = 40;
+    tsw = CAP_W + 2*CAP_CLR + 2*TEST_SLEEVE_T;
+    tsh = CAP_H + 2*CAP_CLR + 2*TEST_SLEEVE_T;
     difference() {
         union() {
-            linear_extrude(PLATE_T) rr(TW, TH, 3);
+            linear_extrude(PLATE_T) difference() {
+                rr(TW, TH, 3);
+                if (TEST_SPAR) for (w = TEST_WIN)
+                    translate([(w[0] + w[1]) / 2, (w[2] + w[3]) / 2]) rr(w[1] - w[0], w[3] - w[2], 1.5);
+            }
             translate([-8, 0, PLATE_T - 0.01]) linear_extrude(PLATE_Z - FRONT_T) difference() {
-                rr(SL_W, SL_H, 1.5); rr(CAP_W + 2*CAP_CLR, CAP_H + 2*CAP_CLR, 1);
+                rr(tsw, tsh, 1.5); rr(CAP_W + 2*CAP_CLR, CAP_H + 2*CAP_CLR, 1);
             }
             translate([17, 9, 0])  cylinder(d = 7, h = FLOOR + STANDOFF);
             translate([17, -9, 0]) cylinder(d = INSERT_BOSS, h = PLATE_Z - FRONT_T);

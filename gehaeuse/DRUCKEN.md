@@ -40,7 +40,7 @@ Jede Kappe besteht aus zwei Teilen: **Kappe** (Filament 2, transluzent) und **Sy
 
 | Platte | Teile | Filament |
 |---|---|---|
-| 1 | Testteil – zuerst drucken, Prüfpunkte wie unten unter „Testteil zuerst“ | PLA Basic Schwarz |
+| 1 | Testteil – zuerst drucken, Prüfpunkte wie unten unter „Testteil zuerst“. Sparversion: Fenster in der Grundplatte und Führungshülse 1,2 mm, ca. 25 % weniger Material (`TEST_SPAR` in der .scad) | PLA Basic Schwarz |
 | 2 | Testkappe + 4 Tastenkappen mit Symbolen, 100 % Füllung | PETG Translucent (Kappen) + PETG Matte Schwarz (Symbole) |
 | 3 | Schalterplatte – erst drucken, wenn der MX-Schalter im Testteil passt (gleicher Ausschnitt) | PLA Basic Schwarz |
 
