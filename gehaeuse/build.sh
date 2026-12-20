@@ -5,6 +5,7 @@
 #   vorschau/platte-*.png          Plattenbilder (auch als Vorschau im 3MF)
 #   garage-testdruck-P2S.3mf       Testdruck (Testteil + Schalterplatte PLA, Kappen PETG)
 #   garage-kappen-PETG-P2S.3mf     nur die 4 Tastenkappen, alles PETG
+#   garage-passrahmen-PLA-P2S.3mf  Passrahmen fürs Display (aus passrahmen.scad)
 #
 # Voraussetzungen: OpenSCAD (2021.01 oder neuer), Python 3 mit numpy, trimesh, matplotlib
 #   pip install numpy trimesh matplotlib
@@ -40,3 +41,9 @@ echo "Tastenkappen PETG"
 mkdir -p vorschau/kappen
 python3 tools/plate_previews_kappen.py . vorschau/kappen
 python3 tools/make_3mf_kappen.py . garage-kappen-PETG-P2S.3mf vorschau/kappen
+
+echo "Passrahmen Display"
+openscad -q -o gehaeuse-passrahmen.stl -D 'PART="rahmen"' passrahmen.scad
+mkdir -p vorschau/passrahmen
+python3 tools/plate_previews_passrahmen.py . vorschau/passrahmen
+python3 tools/make_3mf_passrahmen.py . garage-passrahmen-PLA-P2S.3mf vorschau/passrahmen

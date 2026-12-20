@@ -51,6 +51,17 @@ Jede Kappe besteht aus zwei Teilen: **Kappe** (Filament 2, transluzent) und **Sy
 - Erzeugt von `tools/make_3mf_testdruck.py` (Teil von `./build.sh`).
 - **Nur die Tasten:** [`garage-kappen-PETG-P2S.3mf`](garage-kappen-PETG-P2S.3mf) – eine Platte mit den 4 Tastenkappen, Filament 1 = PETG Translucent, 2 = PETG Matte Schwarz (Symbole). Erzeugt von `tools/make_3mf_kappen.py`.
 
+## Passrahmen fürs Display (vor dem Frontteil)
+
+[`garage-passrahmen-PLA-P2S.3mf`](garage-passrahmen-PLA-P2S.3mf), Quelle `passrahmen.scad`: Ausschnitt der Frontplatte (3 mm) mit dem Display-Fenster und 4 Domen. PLA Basic Schwarz, Vorderseite nach unten, ca. 10 cm³.
+
+1. 4 Ruthex-Einsätze M3 × 5,7 in die Dome einschmelzen.
+2. Display mit dem Glas nach vorne einlegen, Stiftleiste an der Seite mit „OBEN / Stiftleiste“.
+3. Mit 4 × M3 × 6 von hinten durch die Löcher der Display-Leiterplatte festschrauben, nur leicht anziehen.
+4. Prüfen: Liegt das Glas satt an der Platte? Sitzt das Bild ringsum gleichmässig im Fenster (ca. 0,5 mm schwarzer Rand)? Display einschalten und ein Testbild ansehen.
+
+Masse: `claude/display-masse.md` im Projekt, Parameter oben in `passrahmen.scad`. Passt alles, kommen die Werte ins Frontteil.
+
 ## Testteil zuerst
 
 Das Testteil zeigt mit wenig Material, ob die Masse zu deinen Kaufteilen passen:
