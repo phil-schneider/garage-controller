@@ -4,6 +4,7 @@
 #   garage-gehaeuse-P2S.3mf        Bambu-Studio-Projekt (5 Platten, Filamente zugeordnet)
 #   vorschau/platte-*.png          Plattenbilder (auch als Vorschau im 3MF)
 #   garage-testdruck-P2S.3mf       Testdruck (Testteil + Schalterplatte PLA, Kappen PETG)
+#   garage-kappen-PETG-P2S.3mf     nur die 4 Tastenkappen, alles PETG
 #
 # Voraussetzungen: OpenSCAD (2021.01 oder neuer), Python 3 mit numpy, trimesh, matplotlib
 #   pip install numpy trimesh matplotlib
@@ -34,3 +35,8 @@ echo "Testdruck"
 mkdir -p vorschau/testdruck
 python3 tools/plate_previews_testdruck.py . vorschau/testdruck
 python3 tools/make_3mf_testdruck.py . garage-testdruck-P2S.3mf vorschau/testdruck
+
+echo "Tastenkappen PETG"
+mkdir -p vorschau/kappen
+python3 tools/plate_previews_kappen.py . vorschau/kappen
+python3 tools/make_3mf_kappen.py . garage-kappen-PETG-P2S.3mf vorschau/kappen

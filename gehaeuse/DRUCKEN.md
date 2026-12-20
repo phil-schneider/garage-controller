@@ -49,6 +49,7 @@ Jede Kappe besteht aus zwei Teilen: **Kappe** (Filament 2, transluzent) und **Sy
 - Testteil und Schalterplatte in PLA sind nur zum Prüfen. Für das Gehäuse selbst ist PLA nicht geeignet (siehe „Material und Einstellungen“).
 - Die Schalterplatte entspricht dem heutigen Gehäuse (42 mm tief). Bei einer flacheren Gehäusevariante werden die Lichtschächte kürzer.
 - Erzeugt von `tools/make_3mf_testdruck.py` (Teil von `./build.sh`).
+- **Nur die Tasten:** [`garage-kappen-PETG-P2S.3mf`](garage-kappen-PETG-P2S.3mf) – eine Platte mit den 4 Tastenkappen, Filament 1 = PETG Translucent, 2 = PETG Matte Schwarz (Symbole). Erzeugt von `tools/make_3mf_kappen.py`.
 
 ## Testteil zuerst
 
