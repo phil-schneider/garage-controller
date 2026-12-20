@@ -7,7 +7,7 @@ Alle Teile sind für den **Bambu Lab P2S** (0,4-mm-Düse, Texturplatte) vorberei
 1. [`garage-gehaeuse-P2S.3mf`](garage-gehaeuse-P2S.3mf) herunterladen und in Bambu Studio öffnen („Als Projekt öffnen“).
 2. Drucker **Bambu Lab P2S 0.4 nozzle**, Prozess **0.20mm Standard @BBL P2S** (geändert: 3 Wände, 20 % Füllung) und die beiden Filamente sind schon eingestellt:
    - **Filament 1 – Gehäusefarbe:** Bambu PETG HF (z. B. Dark Gray oder Black)
-   - **Filament 2 – Licht:** Bambu PETG Translucent (Clear)
+   - **Filament 2 – Licht:** Bambu PETG Translucent (Transparent 32101)
 3. Im Gerätereiter die Filamente den AMS-Fächern zuordnen, Platte wählen, slicen, drucken.
 
 Die Datei enthält fünf Platten. In dieser Reihenfolge drucken:
@@ -15,8 +15,8 @@ Die Datei enthält fünf Platten. In dieser Reihenfolge drucken:
 | Platte | Teile | Filament | Hinweise |
 |---|---|---|---|
 | 1 | Testteil + Testkappe | 1 + 2 | Passungen prüfen (siehe unten). Kurzer Druck mit wenig Material. |
-| 2 | Schalterplatte, 2 × Klemmbügel | 1 | Schalterplatte trägt die MX-Schalter – 1,5 mm, nicht skalieren. Liegt mit der Vorderseite auf dem Bett, die 4 Lichtschächte (18 mm) zeigen nach oben. **Deckend drucken** (Gehäusefarbe, nicht transluzent), sonst leuchten die Tasten ineinander |
-| 3 | Frontteil | 1 | Sichtseite liegt auf der Texturplatte und bekommt deren Struktur |
+| 2 | Schalterplatte | 1 | Schalterplatte trägt die MX-Schalter – 1,5 mm, nicht skalieren. Liegt mit der Vorderseite auf dem Bett, die 4 Lichtschächte (18 mm) zeigen nach oben. **Deckend drucken** (Gehäusefarbe, nicht transluzent), sonst leuchten die Tasten ineinander |
+| 3 | Frontteil | 1 | Sichtseite liegt auf der Texturplatte und bekommt deren Struktur. Einzeln auch als [`garage-front-PETG-P2S.3mf`](garage-front-PETG-P2S.3mf) (nur PETG Matte Schwarz) |
 | 4 | Unterteil | 1 | Rückseite unten. Grösstes Teil |
 | 5 | Diffusor + 4 Tastenkappen | 2 (+ 1 für die Symbole) | 100 % Füllung, damit das Licht gleichmässig durchscheint |
 
@@ -75,7 +75,7 @@ Das Testteil zeigt mit wenig Material, ob die Masse zu deinen Kaufteilen passen:
 | M12-Kabelverschraubung in der Wand | geht durch, Mutter greift | `GLAND_D` (12,5) |
 | RP-SMA-Buchse daneben | geht durch, verdreht sich nicht | `ANT_HOLE` (6,5), ggf. `ANT_FLAT` |
 
-Ausserdem das **Display-Modul nachmessen** (`MOD_W`, `MOD_H`, `ACT_W`, `ACT_H`, `ACT_TOP`) – dafür gibt es kein Testteil, die Werte sind aus dem Datenblatt.
+Das **Display-Modul** ist am 20.12.2026 nachgemessen (`MOD_*`, `ACT_*`, `GLASS_*`) und mit dem Passrahmen geprüft.
 
 Nach einer Änderung alle Dateien neu erzeugen:
 
@@ -100,7 +100,6 @@ Benötigt OpenSCAD und Python 3 mit `numpy`, `trimesh` und `matplotlib`. `build.
 | [`gehaeuse-front.stl`](gehaeuse-front.stl) | Frontteil | 1 |
 | [`gehaeuse-tray.stl`](gehaeuse-tray.stl) | Unterteil | 1 |
 | [`gehaeuse-platte.stl`](gehaeuse-platte.stl) | Schalterplatte mit 4 Lichtschächten (Vorderseite unten) | 1 |
-| [`gehaeuse-klemme.stl`](gehaeuse-klemme.stl) | Display-Klemmbügel | **2** |
 | [`gehaeuse-diffusor.stl`](gehaeuse-diffusor.stl) | LED-Abdeckung | 1 |
 | [`gehaeuse-kappen.stl`](gehaeuse-kappen.stl) | 4 Tastenkappen | 1 Satz |
 | [`gehaeuse-symbole.stl`](gehaeuse-symbole.stl) | Symbol-Einlagen zu den Kappen (nur Mehrfarbdruck, gleiche Position wie die Kappen) | 1 Satz |
@@ -110,12 +109,12 @@ Mehrfarbig in einem anderen Slicer: `kappen` und `symbole` zusammen laden und al
 
 ## Nach dem Druck
 
-Kaufteile: 12 × Ruthex-Einsatz M3 × 5,7, 8 × M3 × 8 Zylinderkopf (4 × Platine, 4 × Seite Front/Unterteil), 8 × M3 × 6 Zylinderkopf (4 × Schalterplatte, 4 × Klemmbügel), 5 × Kabelverschraubung M12 × 1,5, 2 Wandschrauben Ø 4 mm (Kopf ≤ 8 mm) mit Dübel.
+Kaufteile: 16 × Ruthex-Einsatz M3 × 5,7, 8 × M3 × 8 Zylinderkopf (4 × Platine, 4 × Seite Front/Unterteil), 8 × M3 × 6 Zylinderkopf (4 × Schalterplatte, 4 × Display), 5 × Kabelverschraubung M12 × 1,5, 2 Wandschrauben Ø 4 mm (Kopf ≤ 8 mm) mit Dübel.
 
-1. **Gewindeeinsätze** mit dem Lötkolben (ca. 220 °C) einsetzen: 4 in die Platinen-Dome des Unterteils, 4 von aussen in den Steckrand des Frontteils (seitlich), 4 in die Dome der Schalterplatte (Frontteil innen) – zusammen 12.
+1. **Gewindeeinsätze** mit dem Lötkolben (ca. 220 °C) einsetzen: 4 in die Platinen-Dome des Unterteils, 4 von aussen in den Steckrand des Frontteils (seitlich), 4 in die Dome der Schalterplatte und 4 in die Display-Dome (beide Frontteil innen) – zusammen 16.
 2. **Verschraubung unten** direkt in den Sockel eindrehen, sie schneidet ihr Gewinde selbst (oder mit einem M12 × 1,5-Gewindebohrer vorschneiden).
-3. LED-Band in die Nut kleben, Kabel durch die Bohrung unten links, **Diffusor** einsetzen.
+3. LED-Band (12-V-COB, 5 mm) in die Nut kleben, Anfang mit den Adern unten links (von vorne gesehen): dort ist eine Tasche für den Schrumpfschlauch und ein Schlitz durch den Nutboden nach innen. Die Adern an J3 (1 = +12 V, 2 = Daten, 3 = GND). Dann den **Diffusor** einsetzen.
 4. **MX-Schalter** von vorne in die Schalterplatte drücken, bis sie einrasten (die Lichtschächte zeigen nach hinten). Auf der Rückseite verdrahten: ein Draht als gemeinsame Masse von Schalter zu Schalter, dazu je ein Draht pro Schalter, alles an einen **XH-5-Pigtail** für J15 (1 = GND, 2 = Tor auf, 3 = Tor zu, 4 = Stopp, 5 = Licht). BH1750-Modul mit dem Sensor auf das 5-mm-Loch in der Mitte kleben. Platte mit 4 × M3 × 6 in die Einsätze der Dome hinter den Tastenführungen schrauben, dann die **Kappen** aufstecken.
-5. **Display** einlegen und mit den 2 Klemmbügeln (4 × M3 × 6, direkt in den Kunststoff gedreht, nicht überdrehen) halten.
+5. **Display** mit dem Glas nach vorne einlegen (Stiftleiste oben) und von hinten mit 4 × M3 × 6 in die Einsätze der Display-Dome schrauben, nur leicht anziehen.
 
 Der ganze Aufbau mit Platine, Antenne und Kabeln steht in der [Anleitung](../docs/ANLEITUNG.md#gehäuse--druckbare-teile-v11).

@@ -218,7 +218,6 @@ Quelle: `gehaeuse/garage-gehaeuse.scad` (OpenSCAD, alle Masse oben als Parameter
 | Schalterplatte für 4 × MX (1,5 mm) mit 4 Lichtschächten | `gehaeuse-platte.stl` | PETG deckend (Gehäusefarbe), Vorderseite nach unten |
 | 4 Tastenkappen 26 × 14 mm mit Symbolen | `gehaeuse-kappen.stl` (+ `gehaeuse-symbole.stl` für eingelegte Symbole) | transluzent (PETG natur oder Resin), Oberseite nach unten, 100 % Füllung |
 | Testteil für Passungen | `gehaeuse-test.stl`, `gehaeuse-testkappe.stl` | zuerst drucken |
-| Display-Klemmbügel | `gehaeuse-klemme.stl` | 2 Stück |
 
 **Aufbau:**
 - Unterteil mit 2 Schrauben (Schlüssellöcher) an die Wand neben dem Tor. Platine auf 4 Dome (M3-Gewindeeinsätze, 5 mm Abstand), Bauteile nach vorne.

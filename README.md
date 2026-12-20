@@ -20813,7 +20813,7 @@ Es kommen genau **5 Kabel** aus dem Gehäuse: 4 oben, die alle im selben Kabelka
 | **Pigtail U.FL (IPEX MHF I) → RP-SMA-Einbaubuchse**, ca. 15 cm, Kabel 1,13 mm | 1 | vom ESP-Modul zur Antennenbuchse in der linken Gehäusewand (Bohrung 6,5 mm) | U1 (U.FL) |
 | **WLAN-Antenne 2,4 GHz, RP-SMA-Stecker**, 2–3 dBi, mit Knickgelenk | 1 | externe Antenne, muss wie der Pigtail RP-SMA sein | Pigtail |
 | Kabelverschraubung M12 × 1,5 (Klemmbereich ca. 3–6,5 mm) | 5 | 4 oben (mit Gegenmutter), 1 unten (in den Sockel eingedreht) | – |
-| Ruthex-Einsätze M3 × 5,7 + Zylinderkopfschrauben M3 (DIN 912) | 12 Einsätze, 8 × M3 × 8, 8 × M3 × 6 | M3 × 8: Platine (4) + Seitenschrauben Front/Unterteil (4, Einsätze) · M3 × 6: Schalterplatte (4, Einsätze) + Display-Klemmbügel (4, direkt in den Dom) | – |
+| Ruthex-Einsätze M3 × 5,7 + Zylinderkopfschrauben M3 (DIN 912) | 16 Einsätze, 8 × M3 × 8, 8 × M3 × 6 | M3 × 8: Platine (4) + Seitenschrauben Front/Unterteil (4, Einsätze) · M3 × 6: Schalterplatte (4) + Display (4), je in Einsätze | – |
 | Flachbandkabel 14-polig + 2 IDC-Buchsen 2 × 7 | 1 | Display ↔ Hauptplatine | J19 |
 | JST-XH-5-Pigtail, ca. 15–20 cm (aus dem XH-5-Set) + etwas Schaltdraht | 1 | MX-Schalter direkt verdrahten: 1 = GND (an alle 4 Schalter), 2 = Tor auf, 3 = Tor zu, 4 = Stopp, 5 = Licht | J15 |
 | **Cat-5e/6-Patchkabel U/UTP** mit Litzenadern (AWG 26/27), Ø ≤ 6 mm, Stecker abschneiden | 1 (Länge bis zum Motor + Reserve) | Motor (Klemme 1 + 2, 6 + 7) und Reedkontakte – siehe [Kabelanschlüsse](#-kabelanschlüsse) | J4, J6, J13 |
@@ -20822,7 +20822,7 @@ Es kommen genau **5 Kabel** aus dem Gehäuse: 4 oben, die alle im selben Kabelka
 | Litze 2-adrig 0,75 mm² (z. B. LiYY 2 × 0,75) | 2–3 m | 12 V vom Netzteil | J1 |
 | Litze 3-adrig 0,75 mm² (z. B. LiYY 3 × 0,75) | 3–5 m | LED-Streifen am Tor | J18 |
 | Aderendhülsen 0,25 mm² und 0,75 mm² | nach Bedarf | Cat-Adern bzw. Litze in den Schraubklemmen | J1, J4, J6, J18 |
-| 3D-Druckteile | 7 Teile (Klemmbügel 2 ×) + Testteil, Schalterplatte mit Lichtschächten | Gehäuse, siehe [`gehaeuse/DRUCKEN.md`](gehaeuse/DRUCKEN.md) | – |
+| 3D-Druckteile | 6 Teile + Testteil, Schalterplatte mit Lichtschächten | Gehäuse, siehe [`gehaeuse/DRUCKEN.md`](gehaeuse/DRUCKEN.md) | – |
 
 > [!NOTE]
 > **Kein Wassersensor und kein VL53L1X vorgesehen.** J14 (Aufdruck „RESERVE“) ist ein freier Reserve-Eingang für einen Kontakt gegen GND, J11 (Aufdruck „I2C VL53L1X“) ist ein freier I²C-Anschluss. J10 trägt ab v1.1.4 den BH1750. Diese Stecker können unbestückt bleiben. Ein Beispiel für J14 steht auskommentiert in der Firmware.

@@ -31,8 +31,8 @@ APP_VERSION = "02.03.00.70"             # ältere Version als jede aktuelle → 
 PRINTER = "Bambu Lab P2S 0.4 nozzle"
 PROCESS = "0.20mm Standard @BBL P2S"
 FILAMENTS = [  # (Profil, Filament-ID, Farbe, Bezeichnung)
-    ("Bambu PETG HF @BBL P2S 0.4 nozzle", "GFG02", "#545454", "Gehäuse (z. B. PETG HF Dark Gray)"),
-    ("Bambu PETG Translucent @BBL P2S 0.4 nozzle", "GFG01", "#E6E6E6", "Licht (PETG Translucent Clear)"),
+    ("Bambu PETG Matte @BBL P2S 0.4 nozzle", "GFG03", "#000000", "Gehäuse (PETG Matte Schwarz 35101)"),
+    ("Bambu PETG Translucent @BBL P2S 0.4 nozzle", "GFG01", "#E6E6E6", "Licht (PETG Translucent Transparent 32101)"),
 ]
 PROCESS_CHANGES = {"wall_loops": "3", "sparse_infill_density": "20%"}
 SOLID = {"sparse_infill_density": "100%"}
@@ -83,10 +83,8 @@ def build_objects(stl_dir):
         obj("Testkappe", [("Kappe", load(stl_dir, "testkappe"), 2), ("Symbol", load(stl_dir, "testsymbol"), 1)],
             (118, 110), SOLID),
     ]))
-    plates.append(("2 Schalterplatte + Klemmbügel", [
-        obj("Schalterplatte", [("Schalterplatte", load(stl_dir, "platte"), 1)], (128, 170)),
-        obj("Klemmbügel 1", [("Klemmbügel", load(stl_dir, "klemme"), 1)], (128, 115)),
-        obj("Klemmbügel 2", [("Klemmbügel", load(stl_dir, "klemme"), 1)], (128, 95)),
+    plates.append(("2 Schalterplatte", [
+        obj("Schalterplatte", [("Schalterplatte", load(stl_dir, "platte"), 1)], (128, 140)),
     ]))
     plates.append(("3 Frontteil", [
         obj("Frontteil", [("Frontteil", load(stl_dir, "front"), 1)], (128, 128)),
@@ -256,7 +254,7 @@ def write_3mf(plates, out_path, thumbs=None):
         "Designer": "phil-schneider",
         "Origin": "https://github.com/phil-schneider/garage-controller",
         "Description": "Gehäuse für den Garage-Controller (ESP32-S3, 4\"-Touch-Display, 4 beleuchtete Taster, "
-                       "LED-Rahmen). 5 Platten, PETG HF + PETG Translucent, keine Stützen. "
+                       "LED-Rahmen). 5 Platten, PETG Matte Schwarz + PETG Translucent, keine Stützen. "
                        "Anleitung: gehaeuse/DRUCKEN.md im Repo.",
         "CreationDate": today,
         "ModificationDate": today,

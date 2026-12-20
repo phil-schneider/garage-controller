@@ -13,7 +13,6 @@
 //               Front nach unten (Schächte zeigen nach oben)
 //    kappen     4 Tastenkappen 26 × 14 mm mit Symbolen – transluzent drucken
 //    symbole    Symbol-Einlagen der Kappen (Mehrfarbdruck mit AMS, sonst weglassen)
-//    klemme     Display-Klemmbügel (2 Stück drucken)
 //    test       Testteil für Passungen (MX, Kappenführung, Einsätze, Verschraubung, Antenne)
 //    testkappe  eine Kappe zum Testteil (testsymbol = ihre Einlage)
 //    assembly   Gesamtansicht mit Platine und Display (nur Vorschau)
@@ -44,20 +43,28 @@ LIP_T = 2;
 
 // ---------------- LED-Nut (Rahmen) ----------------
 GR_IN    = 2;   // Abstand Nut zur Aussenkante
-GR_W     = 10;  // Nutbreite (WS2815-Streifen 10 mm)
+GR_W     = 5.5; // Nutbreite (12-V-COB WS2812B, gemessen 4,7 × 2,4 mm, 20.12.2026)
 GR_D     = 7;   // Nuttiefe (Streifen 2 + Lichtweg 3 + Diffusor 2)
 GR_WALL  = 1.6; // Innenwand der Nut
 GR_FLOOR = 1.2; // Boden der Nut
 DIFF_T   = 2;   // Stärke Diffusor
 
 // ---------------- Display-Modul (4", ST7796S, kapazitiv) ----------------
-MOD_W   = 61.7;   // Modul-Leiterplatte Breite   -> NACHMESSEN
-MOD_H   = 108.0;  // Modul-Leiterplatte Höhe     -> NACHMESSEN
-MOD_T   = 6.0;    // Glas vorne bis Rückseite Modul (ohne Stiftleiste)
+// Gemessen am 20.12.2026 (Projekt-Doc display-masse.md), mit dem Passrahmen (passrahmen.scad) geprüft.
+// "oben" = Kante mit der Stiftleiste; links/rechts von vorne aufs Glas gesehen.
+MOD_W   = 60.9;   // Modul-Leiterplatte Breite
+MOD_H   = 108.1;  // Modul-Leiterplatte Höhe
+MOD_T   = 6.58;   // Glas vorne bis Rückseite Leiterplatte (ohne Stiftleiste)
+MOD_PCB_T = 1.6;  // Leiterplatte des Moduls
+GLASS_TOP = 7.2;  // Modul-Oberkante bis Glaskante
+GLASS_H = 94.5;   // Glas Höhe (Breite = MOD_W)
 ACT_W   = 55.7;   // sichtbare Fläche
 ACT_H   = 83.5;
-ACT_TOP = 18.0;   // Modul-Oberkante bis sichtbare Fläche (Stiftleiste oben)
-MOD_TOP = 14.5;   // Gehäuse-Oberkante bis Modul-Oberkante
+ACT_TOP = GLASS_TOP + 8.5;   // Modul-Oberkante bis sichtbare Fläche (15,7)
+ACT_DX  = 2.2 + ACT_W/2 - MOD_W/2;   // Versatz Bildmitte gegen Modulmitte (−0,4 = nach links)
+WIN_CLR = 0.5;    // Fenster je Seite grösser als die Bildfläche
+MOD_HOLE_DU = 54.8;  MOD_HOLE_DV = 102.2;   // Befestigungslöcher Ø 3,0, Mitte–Mitte
+MOD_TOP = 12.0;   // Gehäuse-Oberkante bis Modul-Oberkante (12 statt 14,5: Platz für die unteren Dome über den Tastenführungen)
 
 // ---------------- Taster ----------------
 CAP_W   = 26;   CAP_H = 14;     // Tastenkappe
@@ -112,7 +119,6 @@ INSERT_D = 4.0;  INSERT_L = 5.7; // M3-Gewindeeinsatz
 INSERT_HOLE = INSERT_L + 1;   // Bohrtiefe Einsatz (Ruthex: min. 6,7 mm)
 INSERT_BOSS = 7.5;            // Dom-Ø für Einsatz (Ruthex: Wand min. 1,6 mm)
 M3_CLEAR = 3.4;               // Durchgang M3
-M3_PILOT = 2.5;               // M3 direkt in Kunststoff (nur Klemmbügel, Dom zu niedrig für Einsatz)
 SIDE_SCREW_Y = [40, 130];
 
 // ---------------- WLAN-Antenne (ESP32-S3-WROOM-1U) ----------------
@@ -132,7 +138,10 @@ module ring(w1, h1, r1, w2, h2, r2) { difference() { rrH(w1, h1, r1); rrH(w2, h2
 
 function ytop(d) = H - d;                                       // Abstand von oben -> y
 btn_pos = [for (r = [0, 1]) for (c = [-1, 1]) [c * BTN_DX, ytop(BTN_ROW1 + r * BTN_PITCH)]];
-act_c   = [0, ytop(MOD_TOP + ACT_TOP + ACT_H/2)];
+// Achtung Seitenlage: front() liegt mit der Vorderseite auf z = 0 (Druckbett). Von vorne gesehen ist
+// rechts = −x. Seitenabhängige Masse des Frontteils deshalb mit umgekehrtem Vorzeichen (fx).
+function fx(x) = -x;
+act_c   = [fx(ACT_DX), ytop(MOD_TOP + ACT_TOP + ACT_H/2)];
 mod_c   = [0, ytop(MOD_TOP + MOD_H/2)];
 light_c = [0, ytop(BTN_ROW1 + BTN_PITCH/2)];
 gr_inner = GR_IN + GR_W;                                         // Innenkante Nut (Einzug)
@@ -146,8 +155,14 @@ plate_bosses = [for (sx = [-1, 1]) for (sy = [-1, 1]) [sx * (plate_w/2 - 3.5), p
 shaft_pos = [for (r = [0, 1]) for (c = [-1, 1]) [c * LED_U, ytop(BTN_ROW1 + r * BTN_PITCH) + LED_DV[r]]];
 // Schachtlänge: Rückseite Schalterplatte bis SHAFT_GAP über der Platinenoberfläche
 SHAFT_L  = (D - (FLOOR + STANDOFF + PCB_T) - SHAFT_GAP) - (PLATE_Z + PLATE_T);
-clamp_y  = [ytop(MOD_TOP + 14), ytop(MOD_TOP + MOD_H - 14)];
-clamp_x  = W/2 - GR_IN - GR_W/2 - 1.5;   // v1.1.4: 1,5 mm nach innen, M3-Kopf Ø5,5 frei vom Steckrand
+// Display: 4 Dome mit Ruthex-Einsatz, Modul von hinten mit M3 × 6 angeschraubt (ersetzt die Klemmbügel, 20.12.2026)
+mod_holes = [for (sx = [-1, 1]) for (sy = [-1, 1]) [sx * MOD_HOLE_DU/2, mod_c[1] + sy * MOD_HOLE_DV/2]];
+MOD_BOSS_H = MOD_T - MOD_PCB_T;                                  // Frontplatte innen bis Vorderseite Modul-Leiterplatte
+glass_c = [0, ytop(MOD_TOP + GLASS_TOP + GLASS_H/2)];
+// LED-Streifen: Einspeisung unten links (Tasche für Schrumpfschlauch + Schlitz für 3 Adern, gemessen 5,6 mm breit)
+gr_mid_x = W/2 - GR_IN - GR_W/2;
+LED_FEED = [fx(-gr_mid_x), 22];   // Mitte der Tasche, von vorne gesehen unten links
+LED_FEED_W = 7.5;  LED_FEED_L = 10;   // 7,5: Schlitz endet 0,25 mm vor dem Dom der Schalterplatte
 
 // =====================================================================
 //  FRONTTEIL  (z = Tiefe ab Frontfläche, Druck mit Front nach unten)
@@ -176,16 +191,12 @@ module front() {
                 }
             // Schraubdome Schalterplatte
             for (b = plate_bosses) translate([b[0], b[1], FRONT_T - 0.01]) cylinder(d = INSERT_BOSS, h = PLATE_Z - FRONT_T + 0.01);
-            // Display: Anschläge (Ecken) und Dome für Klemmbügel auf dem Nutboden
-            for (sx = [-1, 1]) for (sy = [-1, 1])
-                translate([sx * (MOD_W/2 + 0.3 + 0.6), mod_c[1] + sy * (MOD_H/2 + 0.3 + 0.6), FRONT_T + 1.5])
-                    cube([1.2 + (sx > 0 ? 0 : 0), 1.2, 3], center = true);
-            for (sx = [-1, 1]) for (sy = [-1, 1]) {
-                translate([sx * (MOD_W/2 + 0.9), mod_c[1] + sy * (MOD_H/2 - 6), FRONT_T + 1.5]) cube([1.2, 12, 3], center = true);
-                translate([sx * (MOD_W/2 - 6), mod_c[1] + sy * (MOD_H/2 + 0.9), FRONT_T + 1.5]) cube([12, 1.2, 3], center = true);
+            // Display: 4 Dome für Ruthex-Einsätze an den Befestigungslöchern des Moduls,
+            // zur Glasseite hin abgeflacht (die unteren liegen 0,8 mm über der Glaskante)
+            difference() {
+                for (h = mod_holes) translate([h[0], h[1], FRONT_T - 0.01]) cylinder(d = INSERT_BOSS, h = MOD_BOSS_H + 0.01);
+                translate([glass_c[0], glass_c[1], 0]) cube([MOD_W + 2, GLASS_H + 0.6, 40], center = true);
             }
-            for (cy = clamp_y) for (sx = [-1, 1])
-                translate([sx * clamp_x, cy, GR_D + GR_FLOOR - 0.01]) cylinder(d = 6.5, h = 4);
             // Dome für Seitenschrauben im Steckrand, nach unten mit 45°-Keil an die Seitenwand abgestützt
             for (sx = [-1, 1]) for (sy = SIDE_SCREW_Y) hull() {
                 translate([sx * (W/2 - WALL - CLR - LIP_T - 3 + 0.01), sy, DF + LIP_H/2]) cube([6, 10, LIP_H], center = true);
@@ -195,22 +206,25 @@ module front() {
         // LED-Nut
         translate([0, 0, -1]) linear_extrude(GR_D + 1)
             ring(W - 2*GR_IN, H - 2*GR_IN, R - GR_IN, W - 2*gr_inner, H - 2*gr_inner, max(1, R - gr_inner));
-        // Kabeldurchführung LED-Streifen (unten links)
-        translate([-clamp_x, 22, GR_D - 1]) cylinder(d = 4.5, h = GR_FLOOR + 2);
+        // Einspeisung LED-Streifen (unten links): Tasche in der Nut (Schrumpfschlauch 2,7 mm hoch) und
+        // Schlitz durch den Nutboden nach innen für die 3 Adern
+        translate([LED_FEED[0], LED_FEED[1], GR_D / 2 + 0.5]) cube([GR_W, LED_FEED_L, GR_D + 1], center = true);
+        translate([LED_FEED[0] - sign(LED_FEED[0]) * (LED_FEED_W - GR_W) / 2, LED_FEED[1], GR_D + GR_FLOOR / 2])
+            cube([LED_FEED_W, LED_FEED_L, GR_FLOOR + 2], center = true);
         // Display-Fenster mit Fase
         translate([act_c[0], act_c[1], 0]) hull() {
-            translate([0, 0, -0.01]) linear_extrude(0.01) square([ACT_W + 3, ACT_H + 3], center = true);
-            translate([0, 0, FRONT_T - 1.2]) linear_extrude(1.3) square([ACT_W + 0.8, ACT_H + 0.8], center = true);
+            translate([0, 0, -0.01]) linear_extrude(0.01) square([ACT_W + 2*WIN_CLR + 2.2, ACT_H + 2*WIN_CLR + 2.2], center = true);
+            translate([0, 0, FRONT_T - 1.2]) linear_extrude(1.3) square([ACT_W + 2*WIN_CLR, ACT_H + 2*WIN_CLR], center = true);
         }
-        translate([act_c[0], act_c[1], -1]) linear_extrude(FRONT_T + 2) square([ACT_W + 0.8, ACT_H + 0.8], center = true);
+        translate([act_c[0], act_c[1], -1]) linear_extrude(FRONT_T + 2) square([ACT_W + 2*WIN_CLR, ACT_H + 2*WIN_CLR], center = true);
         // Tastenöffnungen
         for (p = btn_pos) translate([p[0], p[1], -1]) linear_extrude(FRONT_T + 2) rr(CAP_W + 2*CAP_CLR, CAP_H + 2*CAP_CLR, 1);
         // Lichtfenster
         translate([light_c[0], light_c[1], -1]) cylinder(d = LIGHT_D, h = PLATE_Z + 2);
         translate([light_c[0], light_c[1], -0.01]) cylinder(d1 = LIGHT_D + 2, d2 = LIGHT_D, h = 1);
-        // Schalterplatte: Ruthex-Einsätze M3 (Schraube M3 × 6). Klemmbügel: M3 × 6 direkt in den Dom (Vorbohrung 2,5 mm)
+        // Schalterplatte und Display: Ruthex-Einsätze M3 (Schrauben M3 × 6), Sacklöcher – vorne bleibt die Front geschlossen
         for (b = plate_bosses) translate([b[0], b[1], PLATE_Z - INSERT_HOLE]) cylinder(d = INSERT_D, h = INSERT_HOLE + 1);
-        for (cy = clamp_y) for (sx = [-1, 1]) translate([sx * clamp_x, cy, GR_D + GR_FLOOR + 0.6]) cylinder(d = M3_PILOT, h = 6);
+        for (h = mod_holes) translate([h[0], h[1], FRONT_T + MOD_BOSS_H - INSERT_HOLE]) cylinder(d = INSERT_D, h = INSERT_HOLE + 1);
         // Gewindeeinsätze M3 für Seitenschrauben (von aussen in den Steckrand einschmelzen)
         for (sx = [-1, 1]) for (sy = SIDE_SCREW_Y)
             translate([sx * (W/2 - WALL - CLR + 0.5), sy, DF + LIP_H/2]) rotate([0, sx * -90, 0]) cylinder(d = INSERT_D, h = INSERT_L + 1);
@@ -340,19 +354,6 @@ module kappen()  { for (k = [0 : 3]) translate(kappe_pos(k)) kappe(k); }
 // Symbol-Einlagen, passgenau zu kappen() – im Slicer als Teil desselben Objekts in Schwarz/Grau
 module symbole() { for (k = [0 : 3]) translate(kappe_pos(k)) linear_extrude(SYM_T) mirror([1, 0]) icon(k); }
 
-module klemme() {
-    L = 2 * clamp_x + 6;
-    difference() {
-        union() {
-            translate([-L/2, -4, 0]) cube([L, 8, 3]);
-            // Andruckstege auf die Modulrückseite (Abstand Nutboden-Rücken bis Modulrücken)
-            pad = (GR_D + GR_FLOOR + 4) - (FRONT_T + MOD_T);
-            for (sx = [-1, 1]) translate([sx * 18 - 4, -4, 3 - 0.01]) cube([8, 8, max(0.5, pad) - 0.8]);
-        }
-        for (sx = [-1, 1]) translate([sx * clamp_x, 0, -1]) cylinder(d = M3_CLEAR, h = 10);
-    }
-}
-
 // =====================================================================
 //  TESTTEIL – Passungen prüfen, bevor die grossen Teile gedruckt werden (ca. 20 min)
 //  links:  MX-Ausschnitt in 1,5 mm (Schalter muss einrasten)
@@ -398,7 +399,7 @@ module testteil() {
 // =====================================================================
 module assembly() {
     // Frontteil: Front nach vorne (−z), Unterteil dahinter
-    color("#3a3d42") translate([0, 0, D]) mirror([0, 0, 1]) front();
+    color("#3a3d42") translate([0, 0, D]) rotate([0, 180, 0]) front();   // gedreht, nicht gespiegelt: Seiten wie in echt
     color("#2f3236") tray();
     // Kabelverschraubungen (Vorschau): 4 oben, 1 unten
     color("#1c1d1f") {
@@ -408,7 +409,7 @@ module assembly() {
     color("#f2f2f2", 0.85) translate([0, 0, D - DIFF_T]) diffusor();
     // Display
     color("#0b0d10") translate([mod_c[0] - MOD_W/2, mod_c[1] - MOD_H/2, D - FRONT_T - MOD_T]) cube([MOD_W, MOD_H, MOD_T]);
-    color("#1b4fa0") translate([act_c[0] - ACT_W/2, act_c[1] - ACT_H/2, D - FRONT_T - 0.3]) cube([ACT_W, ACT_H, 0.3]);
+    color("#1b4fa0") translate([-act_c[0] - ACT_W/2, act_c[1] - ACT_H/2, D - FRONT_T - 0.3]) cube([ACT_W, ACT_H, 0.3]);
     // Platine (Platzhalter) im Unterteil mit den 4 Taster-LEDs unter den Lichtschächten
     color("#1f7a3a") translate([PCB_U0, PCB_V0, FLOOR + STANDOFF]) cube([80, 110, PCB_T]);
     color("#ffffff") for (s = shaft_pos) translate([s[0], s[1], FLOOR + STANDOFF + PCB_T + 0.45]) cube([2, 2.2, 0.9], center = true);
@@ -431,7 +432,6 @@ if (PART == "tray")     tray();
 if (PART == "diffusor") diffusor();
 if (PART == "platte")   platte();
 if (PART == "kappen")   kappen();
-if (PART == "klemme")   klemme();
 if (PART == "symbole")  symbole();
 if (PART == "test")     testteil();
 if (PART == "testkappe") kappe(0);
