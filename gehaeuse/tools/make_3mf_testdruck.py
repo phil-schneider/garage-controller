@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Testdruck (3 Platten) für den Bambu Lab P2S – abgeleitet von make_3mf.py.
 
-  1 Testteil (PLA Schwarz), 2 Tastenkappen (PETG Translucent + Symbole PETG Matte Schwarz),
+  1 Testteil (PLA Schwarz), 2 vier Tastenkappen (PETG Translucent + Symbole PETG Matte Schwarz; eine davon als Testkappe),
   3 Schalterplatte (PLA Schwarz). PLA und PETG getrennt, weil sie schlecht aneinander haften
   und andere Betttemperaturen brauchen.
 
@@ -86,11 +86,10 @@ def build_objects(stl_dir):
     plates.append(("1 Testteil – PLA (zuerst drucken)", [
         obj("Testteil", [("Testteil", load(stl_dir, "test"), 1)], (128, 150)),
     ]))
-    p2 = [obj("Testkappe", [("Kappe", load(stl_dir, "testkappe"), 2), ("Symbol", load(stl_dir, "testsymbol"), 3)],
-              (128, 175), SOLID)]
+    p2 = []   # eine der 4 Kappen dient als Testkappe im Testteil
     for k in range(4):
         p2.append(obj(f"Kappe {CAP_NAMES[k]}", [("Kappe", caps[k], 2), ("Symbol", syms[k], 3)],
-                      (100 + (k % 2) * 56, 140 - (k // 2) * 30), SOLID))
+                      (100 + (k % 2) * 56, 143 - (k // 2) * 30), SOLID))
     plates.append(("2 Tastenkappen – PETG", p2))
     plates.append(("3 Schalterplatte – PLA", [
         obj("Schalterplatte", [("Schalterplatte", load(stl_dir, "platte"), 1)], (128, 150)),
@@ -251,7 +250,7 @@ def write_3mf(plates, out_path, thumbs=None):
         "Title": "Garage-Controller v1.2 – Testdruck",
         "Designer": "phil-schneider",
         "Origin": "https://github.com/phil-schneider/garage-controller",
-        "Description": "Testdruck vor dem Gehäuse: Platte 1 Testteil (PLA Schwarz), Platte 2 Testkappe + 4 Tastenkappen "
+        "Description": "Testdruck vor dem Gehäuse: Platte 1 Testteil (PLA Schwarz), Platte 2 vier Tastenkappen "
                        "(PETG Translucent, Symbole PETG Matte Schwarz), Platte 3 Schalterplatte (PLA Schwarz). Keine Stützen.",
                 "CreationDate": today,
         "ModificationDate": today,
