@@ -31,10 +31,12 @@ HOLE_DU = 54.8;     // Lochabstand quer (Mitte–Mitte)
 HOLE_DV = 102.2;    // Lochabstand längs (Mitte–Mitte)
 
 // ---------------- Rahmen ----------------
-FRONT_T  = 3;       // Frontplatte (wie Frontteil)
-MARGIN   = 4;       // Rand um die Leiterplatte
+// Sparversion (20.12.2026): Platte nur 1,2 mm statt 3 mm wie im Frontteil, schmaler Rand, keine Fase,
+// Einsatzbohrung durchgehend. Die Lage von Fenster, Domen und Glas ist dieselbe wie im Frontteil.
+FRONT_T  = 1.2;     // Platte (Frontteil: 3)
+MARGIN   = 2;       // Rand um die Leiterplatte
 WIN_CLR  = 0.5;     // Fenster grösser als die Bildfläche, je Seite
-WIN_CH   = 1;       // Fase vorne am Fenster
+WIN_CH   = 0;       // Fase vorne am Fenster (Frontteil: 1)
 GLASS_CLR = 0.3;    // Abstand Dom <-> Glaskante
 INSERT_D = 4.0;  INSERT_L = 5.7;  INSERT_HOLE = INSERT_L + 1;
 INSERT_BOSS = 7.5;
@@ -52,7 +54,7 @@ win = [GLASS_V*0 + ACT_U - WIN_CLR, GLASS_V + ACT_V - WIN_CLR,
 module at(u, v) translate([u, -v, 0]) children();
 module rr(w, h, r) offset(r) offset(-r) square([w, h]);
 
-module plate2d() translate([-MARGIN, -(PCB_H + MARGIN)]) rr(PCB_W + 2*MARGIN, PCB_H + 2*MARGIN, 3);
+module plate2d() translate([-MARGIN, -(PCB_H + MARGIN)]) rr(PCB_W + 2*MARGIN, PCB_H + 2*MARGIN, 2);
 module window2d(grow = 0) translate([win[0] - grow, -(win[1] + win[3]) - grow]) square([win[2] + 2*grow, win[3] + 2*grow]);
 
 module boss(h) {
@@ -69,8 +71,8 @@ module boss(h) {
 module passrahmen() {
     difference() {
         mirror([1, 0, 0]) rahmen_koerper();
-        // Kennzeichnung oben auf der Rückseite (zeigt, wo die Stiftleiste hin muss), von hinten lesbar
-        translate([-PCB_W/2, MARGIN/2 - 0.2, FRONT_T - 0.6])
+        // Kennzeichnung im oberen Rand auf der Rückseite (Seite der Stiftleiste), von hinten lesbar
+        translate([-PCB_W/2, -(GLASS_V + ACT_V/2), FRONT_T - 0.4])
             linear_extrude(1) text("OBEN / Stiftleiste", size = 2.6, halign = "center", valign = "center");
     }
 }
@@ -83,13 +85,17 @@ module rahmen_koerper() {
         }
         // Fenster mit Fase vorne (z = 0 ist die Vorderseite = Druckbett)
         translate([0, 0, -1]) linear_extrude(FRONT_T + 2) window2d();
-        hull() {
+        // Sparversion: Platte über und unter dem Glas zwischen den Domen weglassen
+        if (FRONT_T < 3) for (r = [[-MARGIN - 1, GLASS_V - 0.8], [glass_v1 + 0.8, PCB_H + MARGIN + 1]])
+            at(hole_u0 + INSERT_BOSS/2 + 1, r[1]) translate([0, 0, -1])
+                cube([HOLE_DU - INSERT_BOSS - 2, r[1] - r[0], FRONT_T + 2]);
+        if (WIN_CH > 0) hull() {
             translate([0, 0, -0.01]) linear_extrude(0.01) window2d(WIN_CH);
             translate([0, 0, WIN_CH]) linear_extrude(0.01) window2d();
         }
         // Bohrungen für die Einsätze
-        for (h = holes) at(h[0], h[1]) translate([0, 0, FRONT_T + BOSS_H - INSERT_HOLE])
-            cylinder(d = INSERT_D, h = INSERT_HOLE + 1);
+        for (h = holes) at(h[0], h[1]) translate([0, 0, max(-1, FRONT_T + BOSS_H - INSERT_HOLE)])
+            cylinder(d = INSERT_D, h = INSERT_HOLE + 2);   // bei 1,2 mm Platte durchgehend
     }
 }
 

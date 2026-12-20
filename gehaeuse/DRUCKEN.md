@@ -53,9 +53,9 @@ Jede Kappe besteht aus zwei Teilen: **Kappe** (Filament 2, transluzent) und **Sy
 
 ## Passrahmen fürs Display (vor dem Frontteil)
 
-[`garage-passrahmen-PLA-P2S.3mf`](garage-passrahmen-PLA-P2S.3mf), Quelle `passrahmen.scad`: Ausschnitt der Frontplatte (3 mm) mit dem Display-Fenster und 4 Domen. PLA Basic Schwarz, Vorderseite nach unten, ca. 10 cm³.
+[`garage-passrahmen-PLA-P2S.3mf`](garage-passrahmen-PLA-P2S.3mf), Quelle `passrahmen.scad`: nur zum Prüfen, kommt nicht ins Gerät. Dünner Rahmen (1,2 mm, im Frontteil 3 mm) mit dem Display-Fenster und 4 Domen, Lage wie im Frontteil. PLA Basic Schwarz, Vorderseite nach unten, ca. 2,7 cm³.
 
-1. 4 Ruthex-Einsätze M3 × 5,7 in die Dome einschmelzen.
+1. 4 Ruthex-Einsätze M3 × 5,7 in die Dome einschmelzen. Die Bohrungen gehen durch: Rahmen dabei mit der Vorderseite auf eine flache, hitzefeste Unterlage legen, dann stoppt der Einsatz bündig.
 2. Display mit dem Glas nach vorne einlegen, Stiftleiste an der Seite mit „OBEN / Stiftleiste“.
 3. Mit 4 × M3 × 6 von hinten durch die Löcher der Display-Leiterplatte festschrauben, nur leicht anziehen.
 4. Prüfen: Liegt das Glas satt an der Platte? Sitzt das Bild ringsum gleichmässig im Fenster (ca. 0,5 mm schwarzer Rand)? Display einschalten und ein Testbild ansehen.
