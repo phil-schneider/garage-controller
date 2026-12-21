@@ -214,7 +214,7 @@ Quelle: `gehaeuse/garage-gehaeuse.scad` (OpenSCAD, alle Masse oben als Parameter
 |---|---|---|
 | Frontteil (Display-Fenster, Tastenführungen, LED-Nut, Steckrand mit Fase) | `gehaeuse-front.stl` | PETG/ASA dunkel, Front nach unten |
 | Unterteil (Wandteil mit Platine, 4 × M12 oben, 1 × M12 unten im Sockel, Lüftung + USB-C unten, RP-SMA-Bohrung links oben, 2 Schlüssellöcher) | `gehaeuse-tray.stl` | PETG/ASA, Rückseite nach unten |
-| LED-Abdeckung für die Nut | `gehaeuse-diffusor.stl` | PETG natur/milchig, 2 mm |
+| LED-Abdeckung für die Nut | `gehaeuse-diffusor.stl` | PETG Translucent, 1,2 mm |
 | Schalterplatte für 4 × MX (1,5 mm) mit 4 Lichtschächten | `gehaeuse-platte.stl` | PETG deckend (Gehäusefarbe), Vorderseite nach unten |
 | 4 Tastenkappen 26 × 14 mm mit Symbolen | `gehaeuse-kappen.stl` (+ `gehaeuse-symbole.stl` für eingelegte Symbole) | transluzent (PETG natur oder Resin), Oberseite nach unten, 100 % Füllung |
 | Testteil für Passungen | `gehaeuse-test.stl`, `gehaeuse-testkappe.stl` | zuerst drucken |
@@ -222,7 +222,7 @@ Quelle: `gehaeuse/garage-gehaeuse.scad` (OpenSCAD, alle Masse oben als Parameter
 **Aufbau:**
 - Unterteil mit 2 Schrauben (Schlüssellöcher) an die Wand neben dem Tor. Platine auf 4 Dome (M3-Gewindeeinsätze, 5 mm Abstand), Bauteile nach vorne.
 - Frontteil trägt Display, Taster und LED-Rahmen. Es steckt mit einem 5-mm-Rand im Unterteil und wird seitlich mit 4 × M3 × 8 (Zylinderkopf, Kopf liegt aussen auf) in Gewindeeinsätze verschraubt. Die Verbindung zur Platine läuft über das Display-Flachbandkabel (J19) und das Tasterkabel (J15), also lange genug lassen, damit sich die Front aufklappen lässt.
-- LED-Band (WS2815, 10 mm) in die Nut kleben, Kabel durch die Bohrung unten links nach innen, Diffusor einkleben oder einclipsen.
+- LED-Band (12-V-COB WS2812B, 5 mm) in die Nut kleben, Kabel durch den Schlitz unten links nach innen. Nach dem Leuchttest den Diffusor bündig einkleben.
 - MX-Schalter von vorne in die Schalterplatte, auf der Rückseite verdrahten (gemeinsame Masse + je ein Draht, XH-5-Pigtail an J15). Platte mit 4 × M3 × 6 in die Gewindeeinsätze der Dome hinter den Tastenführungen. Die Lichtschächte zeigen nach hinten und stehen beim Schliessen des Gehäuses 2 mm über den Taster-LEDs der Platine. Kappen: Die Führungsstege an den Schmalseiten gleiten in der Führung, darum ist kein Stabilisator nötig.
 - WLAN-Antenne: RP-SMA-Buchse des Pigtails in die Bohrung links oben, Pigtail auf U1 stecken (siehe „WLAN-Antenne“).
 - Lichtfenster (3 mm) mittig zwischen den Tasten. Das BH1750-Modul wird hinten auf die Schalterplatte geklebt, Sensor auf das 5-mm-Loch. SHT40 unten links bei den Lüftungsschlitzen, Radar LD2410C im freien Raum über der Platine mit Blick nach vorne (Kunststoff stört das Radar nicht).

@@ -9,6 +9,7 @@
 //    front      Frontteil (Display, Taster-Führungen, LED-Nut)  – mit der Front nach unten drucken
 //    tray       Unterteil / Wandteil (Platine, Kabel oben, Lüftung + USB + Lichtschranke unten, Antennenbuchse links)
 //    diffusor   LED-Abdeckung für die Nut – transparent/milchig drucken (PETG natur)
+//    difftest   Teststück zur Abdeckung: 3 Dicken nebeneinander (DIFF_TEST), über den leuchtenden Streifen halten
 //    platte     Schalterplatte für 4 × MX-Schalter (1,5 mm) mit 4 Lichtschächten – deckend drucken,
 //               Front nach unten (Schächte zeigen nach oben)
 //    kappen     4 Tastenkappen 26 × 14 mm mit Symbolen – transluzent drucken
@@ -44,10 +45,11 @@ LIP_T = 2;
 // ---------------- LED-Nut (Rahmen) ----------------
 GR_IN    = 2;   // Abstand Nut zur Aussenkante
 GR_W     = 5.5; // Nutbreite (12-V-COB WS2812B, gemessen 4,7 × 2,4 mm, 20.12.2026)
-GR_D     = 7;   // Nuttiefe (Streifen 2 + Lichtweg 3 + Diffusor 2)
+GR_D     = 7;   // Nuttiefe (Streifen 2,4 + Lichtweg 3,4 + Diffusor 1,2)
 GR_WALL  = 1.6; // Innenwand der Nut
 GR_FLOOR = 1.2; // Boden der Nut
-DIFF_T   = 2;   // Stärke Diffusor
+DIFF_T   = 1.2; // Stärke Diffusor (COB leuchtet schon gleichmässig, darum dünn; bis 21.12.2026: 2 mm)
+DIFF_TEST = [0.8, 1.2, 2.0];  // Dicken im Teststück, je 25 mm lang
 
 // ---------------- Display-Modul (4", ST7796S, kapazitiv) ----------------
 // Gemessen am 20.12.2026 (Projekt-Doc display-masse.md), mit dem Passrahmen (passrahmen.scad) geprüft.
@@ -304,6 +306,12 @@ module diffusor() {
                                 W - 2*gr_inner + 0.4, H - 2*gr_inner + 0.4, max(1, R - gr_inner));
 }
 
+// Teststück: gleiche Breite wie der Diffusor, flache Seite = Sichtseite
+module difftest() {
+    for (i = [0 : len(DIFF_TEST) - 1])
+        translate([i * 25, 0, 0]) cube([25.01, GR_W - 0.4, DIFF_TEST[i]]);
+}
+
 // Schalterplatte in Einbaulage: z = 0 Rückseite, z = PLATE_T Vorderseite (Schalter von vorne einrasten),
 // Lichtschächte ragen von der Rückseite SHAFT_L nach hinten zur Platine.
 module platte_einbau() {
@@ -430,6 +438,7 @@ module assembly() {
 if (PART == "front")    front();
 if (PART == "tray")     tray();
 if (PART == "diffusor") diffusor();
+if (PART == "difftest") difftest();
 if (PART == "platte")   platte();
 if (PART == "kappen")   kappen();
 if (PART == "symbole")  symbole();

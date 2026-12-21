@@ -93,6 +93,16 @@ Benötigt OpenSCAD und Python 3 mit `numpy`, `trimesh` und `matplotlib`. `build.
 - Offene PETG-Spulen vorher trocknen (das AMS 2 Pro kann das).
 - Andere Drucker: die STL-Dateien unten nehmen, 0,2 mm Schichthöhe, 3 Wände, 20 % Füllung, Diffusor und Kappen 100 %.
 
+
+## LED-Abdeckung (Diffusor)
+
+[`garage-diffusor-PETG-P2S.3mf`](garage-diffusor-PETG-P2S.3mf): Filament Bambu PETG Translucent (32101), 0,2 mm Schichthöhe, 100 % Füllung, keine Stützen.
+
+1. **Platte 1 – Teststück:** drei Stufen à 25 mm mit 0,8 / 1,2 / 2,0 mm. Mit der flachen Seite nach aussen vor den leuchtenden Streifen halten, Abstand ca. 3 mm, und vergleichen.
+2. **Platte 2 – LED-Abdeckung:** 1,2 mm dick, weil der COB-Streifen schon gleichmässig leuchtet. Gefällt eine andere Dicke besser, `DIFF_T` in `garage-gehaeuse.scad` ändern und `./build.sh` starten.
+
+Die Abdeckung hat keine Clips. Bündig mit der Front einkleben, erst nach dem Leuchttest des Streifens.
+
 ## STL-Dateien
 
 | Datei | Teil | Anzahl |
@@ -100,7 +110,8 @@ Benötigt OpenSCAD und Python 3 mit `numpy`, `trimesh` und `matplotlib`. `build.
 | [`gehaeuse-front.stl`](gehaeuse-front.stl) | Frontteil | 1 |
 | [`gehaeuse-tray.stl`](gehaeuse-tray.stl) | Unterteil | 1 |
 | [`gehaeuse-platte.stl`](gehaeuse-platte.stl) | Schalterplatte mit 4 Lichtschächten (Vorderseite unten) | 1 |
-| [`gehaeuse-diffusor.stl`](gehaeuse-diffusor.stl) | LED-Abdeckung | 1 |
+| [`gehaeuse-diffusor.stl`](gehaeuse-diffusor.stl) | LED-Abdeckung, 1,2 mm | 1 |
+| [`gehaeuse-difftest.stl`](gehaeuse-difftest.stl) | Teststück zur LED-Abdeckung (0,8 / 1,2 / 2,0 mm) | 1 |
 | [`gehaeuse-kappen.stl`](gehaeuse-kappen.stl) | 4 Tastenkappen | 1 Satz |
 | [`gehaeuse-symbole.stl`](gehaeuse-symbole.stl) | Symbol-Einlagen zu den Kappen (nur Mehrfarbdruck, gleiche Position wie die Kappen) | 1 Satz |
 | [`gehaeuse-test.stl`](gehaeuse-test.stl), [`gehaeuse-testkappe.stl`](gehaeuse-testkappe.stl), [`gehaeuse-testsymbol.stl`](gehaeuse-testsymbol.stl) | Testteil | 1 |
@@ -113,7 +124,7 @@ Kaufteile: 16 × Ruthex-Einsatz M3 × 5,7, 8 × M3 × 8 Zylinderkopf (4 × Plati
 
 1. **Gewindeeinsätze** mit dem Lötkolben (ca. 220 °C) einsetzen: 4 in die Platinen-Dome des Unterteils, 4 von aussen in den Steckrand des Frontteils (seitlich), 4 in die Dome der Schalterplatte und 4 in die Display-Dome (beide Frontteil innen) – zusammen 16.
 2. **Verschraubung unten** direkt in den Sockel eindrehen, sie schneidet ihr Gewinde selbst (oder mit einem M12 × 1,5-Gewindebohrer vorschneiden).
-3. LED-Band (12-V-COB, 5 mm) in die Nut kleben, Anfang mit den Adern unten links (von vorne gesehen): dort ist eine Tasche für den Schrumpfschlauch und ein Schlitz durch den Nutboden nach innen. Die Adern an J3 (1 = +12 V, 2 = Daten, 3 = GND). Dann den **Diffusor** einsetzen.
+3. LED-Band (12-V-COB, 5 mm) in die Nut kleben, Anfang mit den Adern unten links (von vorne gesehen): dort ist eine Tasche für den Schrumpfschlauch und ein Schlitz durch den Nutboden nach innen. Die Adern an J3 (1 = +12 V, 2 = Daten, 3 = GND). Nach dem Leuchttest den **Diffusor** bündig einkleben.
 4. **MX-Schalter** von vorne in die Schalterplatte drücken, bis sie einrasten (die Lichtschächte zeigen nach hinten). Auf der Rückseite verdrahten: ein Draht als gemeinsame Masse von Schalter zu Schalter, dazu je ein Draht pro Schalter, alles an einen **XH-5-Pigtail** für J15 (1 = GND, 2 = Tor auf, 3 = Tor zu, 4 = Stopp, 5 = Licht). BH1750-Modul mit dem Sensor auf das 5-mm-Loch in der Mitte kleben. Platte mit 4 × M3 × 6 in die Einsätze der Dome hinter den Tastenführungen schrauben, dann die **Kappen** aufstecken.
 5. **Display** mit dem Glas nach vorne einlegen (Stiftleiste oben) und von hinten mit 4 × M3 × 6 in die Einsätze der Display-Dome schrauben, nur leicht anziehen.
 

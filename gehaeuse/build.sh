@@ -7,13 +7,14 @@
 #   garage-kappen-PETG-P2S.3mf     nur die 4 Tastenkappen, alles PETG
 #   garage-passrahmen-PLA-P2S.3mf  Passrahmen fürs Display (aus passrahmen.scad)
 #   garage-front-PETG-P2S.3mf      nur das Frontteil, PETG Matte Schwarz
+#   garage-diffusor-PETG-P2S.3mf   Teststück + LED-Abdeckung, PETG Translucent
 #
 # Voraussetzungen: OpenSCAD (2021.01 oder neuer), Python 3 mit numpy, trimesh, matplotlib
 #   pip install numpy trimesh matplotlib
 set -euo pipefail
 cd "$(dirname "$0")"
 
-PARTS="front tray diffusor platte kappen symbole test testkappe testsymbol"
+PARTS="front tray diffusor difftest platte kappen symbole test testkappe testsymbol"
 for p in $PARTS; do
   echo "STL: $p"
   openscad -q -o "gehaeuse-$p.stl" -D "PART=\"$p\"" garage-gehaeuse.scad &
@@ -53,3 +54,8 @@ echo "Frontteil PETG"
 mkdir -p vorschau/front
 python3 tools/plate_previews_front.py . vorschau/front
 python3 tools/make_3mf_front.py . garage-front-PETG-P2S.3mf vorschau/front
+
+echo "LED-Abdeckung PETG"
+mkdir -p vorschau/diffusor
+python3 tools/plate_previews_diffusor.py . vorschau/diffusor
+python3 tools/make_3mf_diffusor.py . garage-diffusor-PETG-P2S.3mf vorschau/diffusor
