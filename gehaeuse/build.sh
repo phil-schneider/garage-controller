@@ -7,7 +7,7 @@
 #   garage-kappen-PETG-P2S.3mf     nur die 4 Tastenkappen, alles PETG
 #   garage-passrahmen-PLA-P2S.3mf  Passrahmen fürs Display (aus passrahmen.scad)
 #   garage-front-PETG-P2S.3mf      nur das Frontteil, PETG Matte Schwarz
-#   garage-diffusor-PETG-P2S.3mf   Teststück + LED-Abdeckung, PETG Translucent
+#   garage-diffusor-PETG-P2S.3mf   nur die LED-Abdeckung, PETG Translucent
 #
 # Voraussetzungen: OpenSCAD (2021.01 oder neuer), Python 3 mit numpy, trimesh, matplotlib
 #   pip install numpy trimesh matplotlib

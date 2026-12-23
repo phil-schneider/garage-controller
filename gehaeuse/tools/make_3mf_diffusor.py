@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """LED-Abdeckung (Diffusor) für den Bambu Lab P2S – abgeleitet von make_3mf_front.py.
 
-  Platte 1: Teststück mit 3 Dicken, Platte 2: LED-Abdeckung.
+  Eine Platte mit der LED-Abdeckung.
   Bambu PETG Translucent, 0,2 mm Schichthöhe, 100 % Füllung, keine Stützen.
 
 Aufruf: python3 make_3mf_diffusor.py <stl-ordner> <ausgabe.3mf> [<vorschau-ordner>]
@@ -66,9 +66,7 @@ def build_objects(stl_dir):
         return (name, [(p[0], m, p[2]) for p, m in zip(parts, meshes)], xy, cfg or {})
 
     plates = [
-        ("1 Teststück 0,8 - 1,2 - 2,0 mm", [
-            obj("Teststück", [("Teststück", load(stl_dir, "difftest"), 1)], (128, 128), SOLID)]),
-        ("2 LED-Abdeckung 1,2 mm", [
+        ("LED-Abdeckung 0,8 mm", [
             obj("LED-Abdeckung", [("LED-Abdeckung", load(stl_dir, "diffusor"), 1)], (128, 128), SOLID)]),
     ]
     return plates
@@ -227,7 +225,7 @@ def write_3mf(plates, out_path, thumbs=None):
         "Title": "Garage-Controller – LED-Abdeckung",
         "Designer": "phil-schneider",
         "Origin": "https://github.com/phil-schneider/garage-controller",
-        "Description": "Teststück mit 3 Dicken und LED-Abdeckung 1,2 mm. PETG Translucent, 100 % Füllung, keine Stützen.",
+        "Description": "LED-Abdeckung 0,8 mm. PETG Translucent, 100 % Füllung, keine Stützen.",
                 "CreationDate": today,
         "ModificationDate": today,
     }

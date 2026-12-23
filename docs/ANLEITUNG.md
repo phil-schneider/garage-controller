@@ -214,7 +214,7 @@ Quelle: `gehaeuse/garage-gehaeuse.scad` (OpenSCAD, alle Masse oben als Parameter
 |---|---|---|
 | Frontteil (Display-Fenster, Tastenführungen, LED-Nut, Steckrand mit Fase) | `gehaeuse-front.stl` | PETG/ASA dunkel, Front nach unten |
 | Unterteil (Wandteil mit Platine, 4 × M12 oben, 1 × M12 unten im Sockel, Lüftung + USB-C unten, RP-SMA-Bohrung links oben, 2 Schlüssellöcher) | `gehaeuse-tray.stl` | PETG/ASA, Rückseite nach unten |
-| LED-Abdeckung für die Nut | `gehaeuse-diffusor.stl` | PETG Translucent, 1,2 mm |
+| LED-Abdeckung für die Nut | `gehaeuse-diffusor.stl` | PETG Translucent, 0,8 mm |
 | Schalterplatte für 4 × MX (1,5 mm) mit 4 Lichtschächten | `gehaeuse-platte.stl` | PETG deckend (Gehäusefarbe), Vorderseite nach unten |
 | 4 Tastenkappen 26 × 14 mm mit Symbolen | `gehaeuse-kappen.stl` (+ `gehaeuse-symbole.stl` für eingelegte Symbole) | transluzent (PETG natur oder Resin), Oberseite nach unten, 100 % Füllung |
 | Testteil für Passungen | `gehaeuse-test.stl`, `gehaeuse-testkappe.stl` | zuerst drucken |

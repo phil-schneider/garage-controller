@@ -45,10 +45,10 @@ LIP_T = 2;
 // ---------------- LED-Nut (Rahmen) ----------------
 GR_IN    = 2;   // Abstand Nut zur Aussenkante
 GR_W     = 5.5; // Nutbreite (12-V-COB WS2812B, gemessen 4,7 × 2,4 mm, 20.12.2026)
-GR_D     = 7;   // Nuttiefe (Streifen 2,4 + Lichtweg 3,4 + Diffusor 1,2)
+GR_D     = 7;   // Nuttiefe (Streifen 2,4 + Lichtweg 3,8 + Diffusor 0,8)
 GR_WALL  = 1.6; // Innenwand der Nut
 GR_FLOOR = 1.2; // Boden der Nut
-DIFF_T   = 1.2; // Stärke Diffusor (COB leuchtet schon gleichmässig, darum dünn; bis 21.12.2026: 2 mm)
+DIFF_T   = 0.8; // Stärke Diffusor (COB leuchtet schon gleichmässig, darum dünn; Entscheid Philipp 23.12.2026)
 DIFF_TEST = [0.8, 1.2, 2.0];  // Dicken im Teststück, je 25 mm lang
 
 // ---------------- Display-Modul (4", ST7796S, kapazitiv) ----------------

@@ -98,8 +98,9 @@ Benötigt OpenSCAD und Python 3 mit `numpy`, `trimesh` und `matplotlib`. `build.
 
 [`garage-diffusor-PETG-P2S.3mf`](garage-diffusor-PETG-P2S.3mf): Filament Bambu PETG Translucent (32101), 0,2 mm Schichthöhe, 100 % Füllung, keine Stützen.
 
-1. **Platte 1 – Teststück:** drei Stufen à 25 mm mit 0,8 / 1,2 / 2,0 mm. Mit der flachen Seite nach aussen vor den leuchtenden Streifen halten, Abstand ca. 3 mm, und vergleichen.
-2. **Platte 2 – LED-Abdeckung:** 1,2 mm dick, weil der COB-Streifen schon gleichmässig leuchtet. Gefällt eine andere Dicke besser, `DIFF_T` in `garage-gehaeuse.scad` ändern und `./build.sh` starten.
+0,8 mm dick (4 Schichten), weil der COB-Streifen schon gleichmässig leuchtet. Der Rahmen ist dünn und biegsam: Platte ganz abkühlen lassen und ihn rundum vorsichtig lösen.
+
+Andere Dicke: `DIFF_T` in `garage-gehaeuse.scad` ändern und `./build.sh` starten. Zum Vergleichen gibt es das Teststück `gehaeuse-difftest.stl` mit 0,8 / 1,2 / 2,0 mm.
 
 Die Abdeckung hat keine Clips. Bündig mit der Front einkleben, erst nach dem Leuchttest des Streifens.
 
@@ -110,7 +111,7 @@ Die Abdeckung hat keine Clips. Bündig mit der Front einkleben, erst nach dem Le
 | [`gehaeuse-front.stl`](gehaeuse-front.stl) | Frontteil | 1 |
 | [`gehaeuse-tray.stl`](gehaeuse-tray.stl) | Unterteil | 1 |
 | [`gehaeuse-platte.stl`](gehaeuse-platte.stl) | Schalterplatte mit 4 Lichtschächten (Vorderseite unten) | 1 |
-| [`gehaeuse-diffusor.stl`](gehaeuse-diffusor.stl) | LED-Abdeckung, 1,2 mm | 1 |
+| [`gehaeuse-diffusor.stl`](gehaeuse-diffusor.stl) | LED-Abdeckung, 0,8 mm | 1 |
 | [`gehaeuse-difftest.stl`](gehaeuse-difftest.stl) | Teststück zur LED-Abdeckung (0,8 / 1,2 / 2,0 mm) | 1 |
 | [`gehaeuse-kappen.stl`](gehaeuse-kappen.stl) | 4 Tastenkappen | 1 Satz |
 | [`gehaeuse-symbole.stl`](gehaeuse-symbole.stl) | Symbol-Einlagen zu den Kappen (nur Mehrfarbdruck, gleiche Position wie die Kappen) | 1 Satz |
