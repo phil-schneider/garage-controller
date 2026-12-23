@@ -66,7 +66,7 @@ def build_objects(stl_dir):
         return (name, [(p[0], m, p[2]) for p, m in zip(parts, meshes)], xy, cfg or {})
 
     plates = [
-        ("1 Teststück 0,8 / 1,2 / 2,0 mm", [
+        ("1 Teststück 0,8 - 1,2 - 2,0 mm", [
             obj("Teststück", [("Teststück", load(stl_dir, "difftest"), 1)], (128, 128), SOLID)]),
         ("2 LED-Abdeckung 1,2 mm", [
             obj("LED-Abdeckung", [("LED-Abdeckung", load(stl_dir, "diffusor"), 1)], (128, 128), SOLID)]),
