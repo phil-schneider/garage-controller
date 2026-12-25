@@ -12,7 +12,8 @@
  *  Steuerung: dasselbe wie das Touch-Display (Torstatus, Klima, Auto,
  *           Lichtschranke, Tasten "Tor" und "Licht"), Einpark- und
  *           Hindernis-Ansicht schalten automatisch um.
- *  Einstellungen: alle Einstellungen.  Info: Firmware, Netz, System, Log.
+ *  Einstellungen: alle Einstellungen, Simulation, Sicherung, Firmware-Update.
+ *  Info: Übersicht (Version, neueste Version, Zustand der Bauteile), Netz, System, Log.
  *
  *  Demo:    Adresse mit ?demo öffnen (oder Datei lokal) -> Beispielwerte.
  *  Die Entitäts-NAMEN unten müssen zur YAML passen.
@@ -20,7 +21,8 @@
 (() => {
   'use strict';
 
-  const UI_VERSION = '1.1.1';
+  const UI_VERSION = '1.2.0';
+  const REPO_YAML = 'https://raw.githubusercontent.com/phil-schneider/garage-controller/main/firmware/garage-controller.yaml';
   const DEMO = !!window.GARAGE_DEMO || /[?&]demo\b/.test(location.search) || location.protocol === 'file:';
 
   // ---------------------------------------------------------------------
@@ -44,6 +46,9 @@
     rssi: 'sensor/WLAN Signal',
     evGarage: 'event/Garage Ereignis',
     evKeys: 'event/Taster',
+    sim: 'switch/Simulation',
+    parts: 'text_sensor/Bauteile',
+    fw: 'text_sensor/Firmware Version',
   };
 
   // Einstellungen (unten auf der Startseite). label = optionaler Anzeigename.
@@ -51,6 +56,7 @@
     { title: 'Tor', icon: 'door', items: [
       { id: E.door, label: 'Tor fahren' },
       { id: 'select/Reaktion bei Hindernis' },
+      { id: 'switch/Bei Laser-Ausfall wieder öffnen', hint: 'Fällt der Laser beim Schliessen aus, öffnet das Tor wieder.' },
       { id: 'switch/Warnton vor Schliessen' },
       { id: 'number/Lichtschranke Schwelle', hint: 'Freier Abstand quer durchs Tor. Kürzer = belegt.' },
       { id: 'button/Tor Impuls (wie Wandtaster)', label: 'Impuls wie Wandtaster', confirm: true },
@@ -65,6 +71,7 @@
       { id: E.parkFar, hint: 'Ab diesem Abstand zur Rückwand startet die Anzeige.' },
       { id: E.parkStop, hint: 'Hier soll das Heck stehen bleiben.' },
       { id: 'number/Auto erkannt unter', hint: 'Laser an der Rückwand: kürzer = Auto steht in der Garage.' },
+      { id: 'number/Motorhaube erkannt unter', hint: 'Nur mit Autosensor (VL53L1X) an der Torschiene. Er hat dann Vorrang.' },
     ] },
     { title: 'Beleuchtung', icon: 'sun', items: [
       { id: 'light/Display Beleuchtung' },
@@ -76,14 +83,23 @@
       { id: 'sensor/Temperatur' }, { id: 'sensor/Luftfeuchtigkeit' }, { id: 'sensor/Helligkeit' },
       { id: 'binary_sensor/Tor geschlossen' }, { id: 'binary_sensor/Tor ganz offen' },
       { id: 'binary_sensor/Antrieb fährt' }, { id: 'binary_sensor/Lichtschranke unterbrochen' },
-      { id: 'sensor/Lichtschranke Distanz' }, { id: 'binary_sensor/Auto in Garage' },
+      { id: 'sensor/Lichtschranke Distanz' }, { id: 'sensor/Abstand Motorhaube' }, { id: 'binary_sensor/Auto in Garage' },
       { id: 'sensor/Abstand Auto Rückwand' },
       { id: 'binary_sensor/Präsenz' }, { id: 'binary_sensor/Bewegung' },
       { id: 'binary_sensor/Stillstehende Person' }, { id: 'sensor/Radar Distanz' },
-      { id: 'sensor/Radar Distanz Bewegung' },
+      { id: 'sensor/Radar Distanz Bewegung' }, { id: 'sensor/Radar Distanz Stillstand' },
     ] },
     { title: 'Ereignisse', icon: 'bell', items: [
       { id: E.evGarage, kind: 'events' }, { id: E.evKeys, kind: 'events' },
+    ] },
+    { title: 'Simulation', icon: 'play', items: [
+      { id: E.sim, label: 'Simulation ein', hint: 'Relais sind gesperrt, das echte Tor bewegt sich nicht. Tor und Sensoren werden nachgespielt.' },
+      { id: 'button/Sim Einparken abspielen', label: 'Einparken abspielen' },
+      { id: 'button/Sim Funksender', label: 'Funksender drücken' },
+      { id: 'switch/Sim Lichtschranke belegt', label: 'Lichtschranke belegt' },
+      { id: 'switch/Sim Laser-Ausfall', label: 'Laser-Ausfall' },
+      { id: 'switch/Sim Person', label: 'Person in der Garage' },
+      { id: 'number/Sim Abstand Auto', label: 'Abstand Auto', hint: '0 = kein Auto' },
     ] },
     { title: 'Gerät', icon: 'chip', items: [
       { id: 'button/Neustart', label: 'Controller neu starten', confirm: true },
@@ -93,7 +109,6 @@
   // Info-Seite
   const INFO = [
     { title: 'Firmware', icon: 'chip', items: [
-      { id: 'text_sensor/Firmware Version' },
       { id: 'text_sensor/Build-Zeit' },
       { id: 'text_sensor/ESPHome Version' },
       { id: '#ui', label: 'Weboberfläche' },
@@ -117,7 +132,11 @@
       { id: 'text_sensor/Geräteinfo', wide: true },
     ] },
     { title: 'Diagnose', icon: 'bell', items: [
-      { id: 'binary_sensor/Laser Fehler' },
+      { id: 'binary_sensor/Laser Fehler', label: 'Laser vorne' },
+      { id: 'sensor/Lichtschranke Signal' },
+      { id: 'binary_sensor/Laser hinten Fehler', label: 'Laser hinten' },
+      { id: 'sensor/Laser hinten Signal' },
+      { id: 'text_sensor/Radar Firmware' },
       { id: 'sensor/Hindernisse gesamt' },
       { id: 'binary_sensor/Radar OUT' },
       { id: E.park },
@@ -131,13 +150,14 @@
     'Antrieb fährt': ['fährt', 'steht'], 'Lichtschranke unterbrochen': ['belegt', 'frei'],
     'Auto in Garage': ['da', 'weg'], 'Präsenz': ['erkannt', 'niemand'], 'Bewegung': ['ja', 'nein'],
     'Stillstehende Person': ['ja', 'nein'],
-    'Laser Fehler': ['FEHLER', 'ok'], 'Radar OUT': ['an', 'aus'], 'Hindernis-Anzeige': ['aktiv', '–'],
+    'Laser Fehler': ['FEHLER', 'ok'], 'Laser hinten Fehler': ['FEHLER', 'ok'], 'Radar OUT': ['an', 'aus'], 'Hindernis-Anzeige': ['aktiv', '–'],
   };
-  const BIN_BAD = new Set(['Laser Fehler', 'Hindernis-Anzeige']);
+  const BIN_BAD = new Set(['Laser Fehler', 'Laser hinten Fehler', 'Hindernis-Anzeige']);
 
   const EV_TXT = {
     hindernis: 'Hindernis beim Schliessen – Tor öffnet wieder',
     schliessen_blockiert: 'Schliessen abgebrochen (Schranke belegt / Laser-Fehler)',
+    laser_ausfall: 'Laser beim Schliessen ausgefallen – Tor öffnet wieder',
     fehler: 'Fehler: Tor trotz Hindernis geschlossen!',
   };
   const evText = (t) => EV_TXT[t] || t.replace(/^taste(\d)_(kurz|doppelt|lang)$/, (_, n, k) =>
@@ -161,6 +181,10 @@
     for (const c of kids.flat()) if (c != null && c !== false) el.append(c.nodeType ? c : document.createTextNode(c));
     return el;
   }
+  // Eigene Geräte (Laser, Bewegungsmelder …): ESPHome liefert „domain/Gerät/Name“. Die Seite rechnet
+  // überall mit „domain/Name“ und merkt sich den vollen Pfad für Befehle.
+  const PATH = new Map();
+  function shortId(id) { const a = id.split('/'); if (a.length < 3) return id; const k = a[0] + '/' + a.slice(2).join('/'); PATH.set(k, a); return k; }
   const split = (id) => { const i = id.indexOf('/'); return [id.slice(0, i), id.slice(i + 1)]; };
   const num = (v) => (v === null || v === undefined || v === '' || v === 'NA' || v === 'NaN') ? NaN : Number(v);
   const decimalsOf = (s) => { const m = /^-?\d+\.(\d+)/.exec(String(s || '')); return m ? m[1].length : 0; };
@@ -205,7 +229,7 @@
   function on(id, fn) { if (!subs.has(id)) subs.set(id, new Set()); subs.get(id).add(fn); if (S.has(id)) fn(S.get(id), null); }
   function apply(msg) {
     if (!msg || !msg.id) return;
-    const id = msg.id;
+    const id = msg.id = shortId(msg.id);
     const prev = S.get(id);
     const cur = Object.assign({}, prev || {}, msg);
     // Neues Ereignis = Zustandsmeldung ohne "domain" (die Komplettliste beim Verbinden hat eine)
@@ -223,13 +247,15 @@
   // ---------------------------------------------------------------------
   async function act(id, action, params) {
     if (DEMO) return demoAct(id, action, params || {});
-    const [domain, name] = split(id);
+    const name = split(id)[1];
     const qs = params ? '?' + new URLSearchParams(params).toString() : '';
     try {
-      const r = await fetch(`/${domain}/${encodeURIComponent(name)}/${action}${qs}`, { method: 'POST' });
+      const r = await fetch('/' + (PATH.get(id) || split(id)).map(encodeURIComponent).join('/') + `/${action}${qs}`, { method: 'POST' });
       if (!r.ok) throw new Error('HTTP ' + r.status);
+      return true;
     } catch (e) {
       toast(`„${name}“ hat nicht geklappt (${e.message})`, true);
+      return false;
     }
   }
 
@@ -250,7 +276,7 @@
     document.head.append(h('style', null, CSS));
   }
 
-  let screenEl, settingsEl, infoEl, connEl, parkOv, obstOv, toastEl, logEl;
+  let simBar, screenEl, settingsEl, infoEl, connEl, parkOv, obstOv, toastEl, logEl;
 
   function build() {
     const app = h('div', { class: 'app' },
@@ -260,6 +286,7 @@
           h('a', { href: '#' + pg.hash, 'data-page': pg.id }, icon(pg.icon), h('span', null, pg.label)))),
         h('button', { class: 'wake', id: 'wake', title: 'Bildschirm anlassen', onclick: toggleWake }, icon('sun')),
         connEl = h('div', { class: 'conn', title: 'Verbindung zum Controller' }, h('i'), h('span', null, 'verbinde…'))),
+      simBar = h('button', { class: 'simbar', hidden: true, onclick: () => act(E.sim, 'turn_off') }, 'SIMULATION – das echte Tor bewegt sich nicht. Tippen zum Beenden.'),
       h('main', null,
         h('section', { id: 'page-home' },
           screenEl = buildScreen()),
@@ -274,7 +301,10 @@
       DEMO ? buildDemoBar() : null);
     document.body.append(app);
     if (DEMO) document.body.classList.add('demo');
+    on(E.sim, (o) => { simBar.hidden = !o.value; });
+    infoEl.append(buildOverview());
     SETTINGS.forEach((c) => settingsEl.append(buildCard(c)));
+    settingsEl.append(buildBackupCard(), buildUpdateCard());
     INFO.forEach((c) => infoEl.append(buildCard(c, true)));
     settingsEl.append(extraCard('Weitere', 'extra-set'));
     infoEl.append(extraCard('Weitere Werte', 'extra-info'));
@@ -294,6 +324,7 @@
     PAGES.forEach((pg) => { $('#page-' + pg.id).hidden = pg.id !== cur; });
     document.querySelectorAll('.tabs a').forEach((a) => a.classList.toggle('active', a.dataset.page === cur));
     document.body.dataset.page = cur;
+    if (cur === 'info') checkLatest();
     window.scrollTo(0, 0);
   }
 
@@ -364,18 +395,20 @@
 
   // ---------- Hindernis (wie LVGL obstacle_page) ----------
   function buildObstacle() {
+    let obTitle;
     const ov = h('div', { class: 'overlay obst', hidden: true },
-      h('div', { class: 'obst-mark' }, '!'), h('div', { class: 'obst-title' }, 'HINDERNIS'), h('div', { class: 'obst-sub' }, 'Tor öffnet wieder'));
+      h('div', { class: 'obst-mark' }, '!'), obTitle = h('div', { class: 'obst-title' }, 'HINDERNIS'), h('div', { class: 'obst-sub' }, 'Tor öffnet wieder'));
     let timer;
     const show = (ms) => { ov.hidden = false; haptic([200, 100, 200]); clearTimeout(timer); if (ms) timer = setTimeout(() => { ov.hidden = true; }, ms); };
-    on(E.obstacle, (o) => { if (o.value) show(0); else { clearTimeout(timer); ov.hidden = true; } });
+    on(E.obstacle, (o) => { if (o.value) show(0); else { clearTimeout(timer); ov.hidden = true; obTitle.textContent = 'HINDERNIS'; } });
+    on(E.evGarage, (o) => { if (o._fresh && o.event_type === 'laser_ausfall') obTitle.textContent = 'LASER-AUSFALL'; });
     on(E.evGarage, (o) => { if (o._fresh && o.event_type === 'hindernis' && !get(E.obstacle)) show(10000); });
     ov.addEventListener('click', () => { ov.hidden = true; });
     return ov;
   }
 
   // ---------- Karten / Steuerelemente ----------
-  const placed = new Set([E.status, E.temp, E.hum, E.car, E.beam, E.fault, E.doorBtn, E.park, E.obstacle]);
+  const placed = new Set([E.status, E.temp, E.hum, E.car, E.beam, E.fault, E.doorBtn, E.park, E.obstacle, E.parts, E.fw]);
   const extraIgnore = new Set();
 
   function buildCard(c, isInfo) {
@@ -408,6 +441,161 @@
       slot.append(control(o, { id: o.id }, diag));
     });
     return card;
+  }
+
+  // ---------- Info: Übersicht (Version, Aktualität, Zustand der Bauteile) ----------
+  let latestEl, latest = null, latestBusy = false, latestAt = 0;
+  const verNum = (v) => { const m = /(\d+)\.(\d+)\.(\d+)/.exec(String(v || '')); return m ? m[1] * 1e6 + m[2] * 1e3 + +m[3] : 0; };
+  function showLatest() {
+    if (!latestEl) return;
+    const have = get(E.fw) ? String(get(E.fw).value || '') : '';
+    let cls = '', t = 'wird geprüft …';
+    if (latest === false) t = 'nicht prüfbar (kein Internet)';
+    else if (latest && have) {
+      const a = verNum(have), b = verNum(latest);
+      if (a === b) { t = latest + ' · aktuell'; cls = 'good'; }
+      else if (a < b) { t = latest + ' · Update verfügbar'; cls = 'upd'; }
+      else { t = latest + ' · installiert ist neuer'; cls = 'good'; }
+    }
+    latestEl.textContent = t; latestEl.className = 'val ' + cls;
+  }
+  async function checkLatest() {
+    if (latestBusy || (latest && Date.now() - latestAt < 600000)) return;
+    latestBusy = true;
+    try {
+      if (DEMO) latest = UI_VERSION;
+      else {
+        const r = await fetch(REPO_YAML, { cache: 'no-store' });
+        const m = r.ok && /^\s*fw_version:\s*"([\d.]+)"/m.exec(await r.text());
+        latest = m ? m[1] : false;
+      }
+    } catch (e) { latest = false; }
+    latestAt = Date.now(); latestBusy = false; showLatest();
+  }
+  function buildOverview() {
+    const have = h('span', { class: 'val' }, '–');
+    latestEl = h('span', { class: 'val' }, '–');
+    const sum = h('span', { class: 'val' }, '–');
+    const list = h('div', { class: 'parts' });
+    on(E.fw, (o) => { have.textContent = o.value || '–'; showLatest(); });
+    on(E.parts, (o) => {
+      const it = String(o.value || '').split(';').filter(Boolean).map((x) => { const i = x.indexOf('='); return [x.slice(0, i), x.slice(i + 1)]; });
+      const bad = it.filter(([, z]) => z !== 'ok' && !/optional/.test(z)).length;
+      sum.textContent = !it.length ? '–' : bad ? `${bad} ohne Signal` : 'alle ok';
+      sum.className = 'val ' + (bad ? 'bad' : it.length ? 'good' : '');
+      list.replaceChildren(...it.map(([n, z]) => h('div', { class: 'part ' + (z === 'ok' ? 'ok' : /optional/.test(z) ? 'opt' : 'no') }, h('i'), h('span', null, n), h('b', null, z))));
+    });
+    return h('div', { class: 'card' }, h('h3', null, icon('info'), 'Übersicht'),
+      h('div', { class: 'card-body' },
+        h('div', { class: 'slot' }, row('Installierte Firmware', have)),
+        h('div', { class: 'slot' }, row('Neueste Firmware (GitHub)', latestEl)),
+        h('div', { class: 'slot' }, row('Bauteile', sum)), list));
+  }
+
+  // ---------- Einstellungen sichern und laden ----------
+  const BACKUP_TYPE = 'garage-einstellungen', BACKUP_KEY = 'garage.sicherung';
+  const BACKUP = [
+    'select/Reaktion bei Hindernis', 'switch/Bei Laser-Ausfall wieder öffnen', 'switch/Warnton vor Schliessen',
+    'number/Lichtschranke Schwelle', 'switch/Licht automatisch per Radar', 'number/Licht aus nach',
+    'switch/Parkanzeige automatisch', E.parkFar, E.parkStop, 'number/Auto erkannt unter', 'number/Motorhaube erkannt unter',
+  ];
+  let offerEl;
+  function curVal(id) {
+    const o = get(id); if (!o) return undefined;
+    const d = split(id)[0];
+    if (d === 'switch') return isOn(id);
+    if (d === 'number') { const v = num(o.value); return isNaN(v) ? undefined : v; }
+    return o.value == null ? undefined : String(o.value);
+  }
+  function makeBackup() {
+    const werte = {};
+    BACKUP.forEach((id) => { const v = curVal(id); if (v !== undefined) werte[id] = v; });
+    if (!Object.keys(werte).length) return null;
+    return { typ: BACKUP_TYPE, version: 1, erstellt: new Date().toISOString(), firmware: get(E.fw) ? String(get(E.fw).value) : '', werte };
+  }
+  const lsGet = () => { try { return JSON.parse(localStorage.getItem(BACKUP_KEY) || 'null'); } catch (e) { return null; } };
+  const lsSet = (b) => { try { localStorage.setItem(BACKUP_KEY, JSON.stringify(b)); } catch (e) { /* privat */ } };
+  function saveFile(b) {
+    const a = h('a', { href: URL.createObjectURL(new Blob([JSON.stringify(b, null, 2)], { type: 'application/json' })), download: `garage-einstellungen-${b.erstellt.slice(0, 16).replace('T', '_').replace(':', '')}.json` });
+    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  }
+  function diffBackup(b) {
+    return BACKUP.filter((id) => {
+      const v = b.werte[id], c = curVal(id);
+      return c !== undefined && typeof v === typeof c && (typeof v === 'number' ? Math.abs(v - c) > 1e-6 : v !== c);
+    });
+  }
+  async function loadBackup(b, ask) {
+    if (!b || b.typ !== BACKUP_TYPE || !b.werte) { toast('Das ist keine Sicherung der Garage', true); return; }
+    const d = diffBackup(b);
+    if (!d.length) { toast('Alles ist schon so eingestellt'); return; }
+    if (ask && !confirm(`Sicherung laden? ${d.length} Einstellung(en) ändern sich:\n` + d.map((id) => '· ' + split(id)[1]).join('\n'))) return;
+    let ok = 0;
+    for (const id of d) {
+      const v = b.werte[id], dom = split(id)[0];
+      const res = await (dom === 'switch' ? act(id, v ? 'turn_on' : 'turn_off') : act(id, 'set', dom === 'number' ? { value: v } : { option: v }));
+      if (res !== false) ok++;
+    }
+    toast(`${ok} von ${d.length} Einstellungen übernommen`, ok < d.length);
+  }
+  // Nach einem Update: weichen Einstellungen von der Sicherung ab, Wiederherstellen anbieten
+  function checkAfterUpdate() {
+    const b = lsGet();
+    if (!b || !b.vorUpdate || fwBusy || !BACKUP.every((id) => !(id in b.werte) || curVal(id) !== undefined)) return;
+    const d = diffBackup(b);
+    delete b.vorUpdate; lsSet(b);
+    if (d.length && offerEl) {
+      offerEl.replaceChildren(h('div', { class: 'offer' }, `Nach dem Update weichen ${d.length} Einstellung(en) von der Sicherung ab.`,
+        h('button', { class: 'btn', onclick: () => { offerEl.replaceChildren(); loadBackup(b, true); } }, 'Wiederherstellen')));
+      location.hash = '#einstellungen';
+    }
+  }
+  function filePick(accept, fn) {
+    const i = h('input', { type: 'file', accept, class: 'filein' });
+    i.addEventListener('change', () => { const f = i.files[0]; i.value = ''; if (f) fn(f); });
+    return i;
+  }
+  function buildBackupCard() {
+    const pick = filePick('.json,application/json', async (f) => {
+      let b; try { b = JSON.parse(await f.text()); } catch (e) { toast('Die Datei ist keine gültige Sicherung', true); return; }
+      loadBackup(b, true);
+    });
+    return h('div', { class: 'card' }, h('h3', null, icon('sliders'), 'Einstellungen sichern'), h('div', { class: 'card-body' },
+      offerEl = h('div'),
+      h('div', { class: 'slot' }, row('Als Datei speichern', h('button', { class: 'btn', onclick: () => { const b = makeBackup(); if (!b) return toast('Noch keine Daten vom Gerät', true); lsSet(b); saveFile(b); } }, 'Sichern'))),
+      h('div', { class: 'slot' }, row('Aus Datei laden', h('button', { class: 'btn', onclick: () => pick.click() }, 'Laden')), pick)));
+  }
+
+  // ---------- Firmware-Update im Browser (ESPHome web_server OTA, POST /update) ----------
+  let fwBusy = false;
+  function buildUpdateCard() {
+    const bar = h('div', { class: 'park-bar fwbar', hidden: true }, h('i'));
+    const pick = filePick('.bin', upload);
+    function upload(f) {
+      if (fwBusy) return;
+      if (!/\.bin$/i.test(f.name)) { toast('Bitte eine .bin-Datei wählen', true); return; }
+      if (/factory/i.test(f.name)) { alert('Das ist das „Factory format“ für das erste Flashen per USB.\n\nFür das Update hier in ESPHome „OTA format“ herunterladen (Datei …ota.bin).'); return; }
+      const st = get(E.status) ? String(get(E.status).value) : '';
+      if (st === 'öffnet' || st === 'schliesst') { toast('Das Tor fährt gerade – Update danach starten', true); return; }
+      if (!confirm(`Firmware „${f.name}“ (${Math.round(f.size / 1024)} KB) hochladen?\n\nDie Einstellungen werden vorher gesichert. Der Controller startet danach neu. Während des Updates das Tor nicht fahren und den Strom nicht trennen.`)) return;
+      const b = makeBackup();
+      if (b) { b.vorUpdate = true; lsSet(b); saveFile(b); }
+      if (DEMO) { toast('Demo: Update würde jetzt starten'); return; }
+      fwBusy = true; bar.hidden = false; bar.firstChild.style.width = '0%';
+      const fd = new FormData(); fd.append('update', f, f.name);
+      const x = new XMLHttpRequest();
+      const done = (msg, bad) => { fwBusy = false; bar.hidden = true; toast(msg, bad); };
+      x.open('POST', '/update');
+      x.upload.onprogress = (e) => { if (e.lengthComputable) bar.firstChild.style.width = (100 * e.loaded / e.total) + '%'; };
+      x.onload = () => {
+        if (x.status === 200 && /Successful/i.test(x.responseText)) { S.clear(); done('Update erfolgreich – Controller startet neu …'); }
+        else done('Update fehlgeschlagen: ' + (x.responseText || 'HTTP ' + x.status), true);
+      };
+      x.onerror = () => done('Update fehlgeschlagen: keine Verbindung', true);
+      x.send(fd);
+    }
+    return h('div', { class: 'card' }, h('h3', null, icon('chip'), 'Firmware-Update'), h('div', { class: 'card-body' },
+      h('div', { class: 'slot' }, row('Datei im OTA-Format (…ota.bin)', h('button', { class: 'btn', onclick: () => pick.click() }, 'Auswählen'), 'In ESPHome: Installieren → Manueller Download → OTA format'), pick, bar)));
   }
 
   const row = (label, right, hint) => h('div', { class: 'row' }, h('div', { class: 'lbl' }, label, hint ? h('small', null, hint) : null), right);
@@ -654,7 +842,7 @@
     setConn('wait', 'verbinde…');
     es = new EventSource('/events');
     const alive = () => { lastMsg = Date.now(); if (connEl.dataset.s !== 'ok') { setConn('ok', 'verbunden'); retryMs = 1000; } };
-    es.addEventListener('open', alive);
+    es.addEventListener('open', () => { alive(); setTimeout(checkAfterUpdate, 4000); });
     es.addEventListener('ping', (e) => {
       alive();
       if (!e.data) return;
@@ -701,10 +889,15 @@
     sw('AUX Relais', false);
     sens('Einparken Restabstand', NaN, 'cm', 0, 2); bin('Hindernis-Anzeige', false, 2);
     ent('select', 'Reaktion bei Hindernis', { value: 'Doppelimpuls (Stopp, dann Auf)', state: 'Doppelimpuls (Stopp, dann Auf)', option: ['Impuls (Antrieb reversiert)', 'Doppelimpuls (Stopp, dann Auf)', 'Stopp-Kontakt + Impuls'], entity_category: 1 });
-    sw('Warnton vor Schliessen', true, 1); sw('Licht automatisch per Radar', true, 1); sw('Parkanzeige automatisch', true, 1);
+    sw('Bei Laser-Ausfall wieder öffnen', true, 1); sw('Warnton vor Schliessen', true, 1); sw('Licht automatisch per Radar', true, 1); sw('Parkanzeige automatisch', true, 1);
     nb('Lichtschranke Schwelle', 280, 50, 800, 5, 'cm'); nb('Licht aus nach', 120, 10, 1800, 10, 's');
     nb('Parkanzeige Start', 400, 100, 800, 10, 'cm'); nb('Parkanzeige Stopp', 60, 10, 300, 5, 'cm');
-    nb('Auto erkannt unter', 300, 50, 600, 10, 'cm');
+    nb('Auto erkannt unter', 300, 50, 600, 10, 'cm'); nb('Motorhaube erkannt unter', 230, 50, 350, 5, 'cm');
+    sw('Simulation', false); sw('Sim Lichtschranke belegt', false); sw('Sim Laser-Ausfall', false); sw('Sim Person', false);
+    nb('Sim Abstand Auto', 0, 0, 650, 1, 'cm'); ent('button', 'Sim Einparken abspielen', {}); ent('button', 'Sim Funksender', {});
+    sens('Abstand Motorhaube', 312, 'cm'); sens('Radar Distanz Stillstand', 0, 'cm'); bin('Laser hinten Fehler', false, 2);
+    sens('Lichtschranke Signal', 1840, '', 0, 2); sens('Laser hinten Signal', 960, '', 0, 2); txt('Radar Firmware', 'V2.44.24073110', 2);
+    txt('Bauteile', 'Laser vorne=ok;Laser hinten=ok;Bewegungsmelder=ok;Autosensor=kein Wert (optional);Klima=ok;Lichtsensor=ok;Touch=ok;Port-Expander=ok;', 2);
     ent('button', 'Tor Impuls (wie Wandtaster)', { entity_category: 1 }); ent('button', 'Neustart', { entity_category: 1 });
     li('Display Beleuchtung', true, 153, 'brightness', null, ['None'], 1);
     li('Taster Beleuchtung', true, 255, 'rgb', { r: 0, g: 255, b: 40 }, ['None', 'Status', 'Rainbow']);
@@ -720,12 +913,12 @@
     sens('WLAN Signal', -63, 'dBm', 0, 2); sens('Laufzeit', 273845, 's', 0, 2); sens('ESP Temperatur', 41.3, '°C', 1, 2);
     sens('Freier Speicher', 182344, 'B', 0, 2); sens('Freies PSRAM', 8123456, 'B', 0, 2); sens('Loop-Zeit', 9, 'ms', 0, 2);
     sens('Hindernisse gesamt', 3, '', 0, 2);
-    txt('Firmware Version', '1.1.1', 2); txt('Build-Zeit', '2026-11-30 20:41:12 +0100', 2); txt('ESPHome Version', '2026.11.1 (config hash 0x5d1c2e7a)', 2);
+    txt('Firmware Version', '1.2.0', 2); txt('Build-Zeit', '2026-12-25 10:00:00 +0100', 2); txt('ESPHome Version', '2026.12.2 (config hash 0x5d1c2e7a)', 2);
     txt('Hostname', 'garage-controller.local', 2); txt('IP-Adresse', '192.168.1.57', 2); txt('WLAN Name', 'Schneider-Home', 2);
     txt('WLAN Access Point', 'A4:2B:B0:11:7C:E2', 2); txt('MAC-Adresse', '7C:DF:A1:E3:40:18', 2);
     txt('Neustart-Grund', 'Power on reset', 2);
     txt('Geräteinfo', '16384KB Flash|PSRAM: 8192KB|Chip: ESP32-S3 Features:WIFI_BGN,BLE, Cores:2 Revision:0.2|CPU Frequency: 240 MHz|ESP-IDF: v5.5.1|EFuse MAC: 7C:DF:A1:E3:40:18|Reset: Power On', 2);
-    if (metaComment) metaComment.textContent = 'Garage-Controller v1.1.1 – Chamberlain ML1000EV';
+    if (metaComment) metaComment.textContent = 'Garage-Controller v1.2.0 – Chamberlain ML1000EV';
     setConn('ok', 'Demo');
     D.door = 'geschlossen';
   }
@@ -829,6 +1022,13 @@
 --ok:#2fbf71;--warn:#f2b83a;--bad:#ff5a52;color-scheme:dark}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
+.simbar{display:block;width:100%;border:0;padding:10px 14px;background:#f2b83a;color:#1a1300;font-weight:700;text-align:center}
+.val.good{color:var(--ok)}.val.upd{color:var(--warn)}
+.parts{padding:6px 0 4px}.part{display:flex;align-items:center;gap:10px;padding:5px 0}
+.part i{width:10px;height:10px;border-radius:50%;background:var(--bad);flex:none}.part span{flex:1}.part b{font-weight:400;color:var(--dim)}
+.part.ok i{background:var(--ok)}.part.opt i{background:var(--line)}.part.no b{color:var(--bad)}
+.filein{display:none}.park-bar.fwbar{position:static;margin:10px 0 4px;background:var(--line)}.fwbar i{background:var(--acc2)}
+.offer{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 0;color:var(--warn)}
 html,body{margin:0;background:var(--bg);color:var(--txt)}
 body{font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
 esp-app{display:none}
