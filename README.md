@@ -10,7 +10,7 @@ Laser-Lichtschranke, Einparkhilfe, Radar-Präsenz, Klimasensor, 4"-Touch-Display
 </p>
 
 > [!WARNING]
-> **Prototyp – nicht physisch getestet.** Platine und Firmware sind geprüft (DRC sauber, `esphome config` fehlerfrei), aber noch nicht gebaut. Erst 5 Stück als Prototyp bestellen.
+> **Prototyp – nicht physisch getestet.** Platine und Firmware sind geprüft (DRC sauber, Firmware 1.2.0 kompiliert, Tor-Logik am PC simuliert), aber noch nicht auf der Hardware gelaufen. Erst 5 Stück als Prototyp bestellen.
 > Die Laser-Lichtschranke ist eine **Komfortfunktion, keine zertifizierte Sicherheitseinrichtung** – die Kraftabschaltung des Antriebs bleibt die eigentliche Sicherung.
 
 ---
@@ -20718,8 +20718,8 @@ Quellen der Simulation: [`3d-modell/`](3d-modell/) – [beleuchtet](https://phil
 Der Controller hat eine eigene Webseite (`http://garage-controller.local`), die komplett auf dem ESP läuft. Die Demo zeigt genau diese Seite mit Beispielwerten – unten die Knöpfe **Einparken**, **Hindernis** und **Laser-Fehler** spielen die Situationen durch.
 
 - **Steuerung:** wie das Display – Torstatus, Klima, Auto, Lichtschranke, Tasten **Tor** und **Licht**. Beim Einparken grosse Abstandsanzeige (grün → gelb → rot → STOP), bei einem Hindernis roter Vollbild-Hinweis.
-- **Einstellungen:** alles, was sonst in Home Assistant einstellbar ist, plus Lichter mit Farbe und Effekt.
-- **Info:** Firmware-Version, Build-Zeit, IP, lokaler Name, WLAN, Speicher, Live-Log.
+- **Einstellungen:** alles, was sonst in Home Assistant einstellbar ist, plus Lichter mit Farbe und Effekt, **Simulation**, Einstellungen sichern/laden und **Firmware-Update** im Browser.
+- **Info:** installierte und neueste Firmware-Version, Zustand aller Bauteile, Build-Zeit, IP, lokaler Name, WLAN, Speicher, Live-Log.
 
 Quelle: [`firmware/garage-web.js`](firmware/garage-web.js) – wird per `js_include` in die Firmware eingebettet. Die Demo baut der Workflow bei jeder Änderung neu.
 
@@ -20749,8 +20749,9 @@ Quelle: [`firmware/garage-web.js`](firmware/garage-web.js) – wird per `js_incl
 **3. Firmware flashen**
 - In Home Assistant → ESPHome → neues Gerät → Inhalt von `firmware/garage-controller.yaml` einfügen.
 - `firmware/garage-web.js` daneben legen (eigene Webseite).
-- In `secrets.yaml`: `wifi_ssid`, `wifi_password`, `ap_password`, `api_key`, `web_username`, `web_password`.
-- Erstes Flashen per USB-C, danach OTA.
+- In `secrets.yaml`: `wifi_ssid`, `wifi_password`, `ap_password`, `api_key`, `web_username`, `web_password` (Vorlage: `firmware/secrets.example.yaml`).
+- Erstes Flashen per USB-C („Factory format“), danach über ESPHome oder im Browser („OTA format“).
+- Zuerst **Simulation** einschalten und die Abläufe durchspielen, erst danach den Antrieb anschliessen.
 
 **4. Anschliessen**
 - J1 = 12 V, J4 → Chamberlain Klemme 1 + 2, J6 ← Klemme 6 + 7 (Blinklicht).
@@ -20825,7 +20826,7 @@ Es kommen genau **5 Kabel** aus dem Gehäuse: 4 oben, die alle im selben Kabelka
 | 3D-Druckteile | 6 Teile + Testteil, Schalterplatte mit Lichtschächten | Gehäuse, siehe [`gehaeuse/DRUCKEN.md`](gehaeuse/DRUCKEN.md) | – |
 
 > [!NOTE]
-> **Kein Wassersensor und kein VL53L1X vorgesehen.** J14 (Aufdruck „RESERVE“) ist ein freier Reserve-Eingang für einen Kontakt gegen GND, J11 (Aufdruck „I2C VL53L1X“) ist ein freier I²C-Anschluss. J10 trägt ab v1.1.4 den BH1750. Diese Stecker können unbestückt bleiben. Ein Beispiel für J14 steht auskommentiert in der Firmware.
+> **Kein Wassersensor vorgesehen.** J14 (Aufdruck „RESERVE“) ist ein freier Reserve-Eingang für einen Kontakt gegen GND, an J11 (Aufdruck „I2C VL53L1X“) kann der Autosensor VL53L1X (ab Firmware 1.2.0 unterstützt, optional). J10 trägt ab v1.1.4 den BH1750. Diese Stecker können unbestückt bleiben. Ein Beispiel für J14 steht auskommentiert in der Firmware.
 
 ### Hauptplatine (110 × 80 mm)
 
@@ -20892,7 +20893,7 @@ Alle LCSC-Nummern am 01.12.2026 bei JLCPCB live geprüft (lieferbar), WS2812B-20
 | TASTER | J15 | 1 | ab v1.2 JST-XH 5: 1 = GND, 2–5 = Taste 1–4, Drähte direkt an die MX-Schalter |
 | I2C BH1750 | J10 | 1 | BH1750 (Lichtsensor), eigener Stecker |
 | TF-LUNA 2 | J17 | 1 | ab FW 1.1.3: TF-Luna ① Lichtschranke (Kabel von unten) |
-| I2C VL53L1X | J11 | 1 | freier I2C-Anschluss (VL53L1X entfällt) – Stecker optional |
+| I2C VL53L1X | J11 | 1 | Autosensor VL53L1X (optional, ab FW 1.2.0) |
 | I2C SHT40 | J12 | 1 | SHT40 |
 | REED | J13 | 1 | ab v1.1.4 JST-XH 4 (Pin 4 frei), damit alle kleinen Stecker gleich sind |
 | WASSER | J14 | 1 | Reserve-Eingang (Kontakt gegen GND), kein Sensor vorgesehen – Stecker optional |
@@ -20937,7 +20938,7 @@ Das Autorouting ist nicht deterministisch – bleibt eine Verbindung offen („U
 
 - ✅ Hauptplatine: geroutet, KiCad-DRC 0 unverbundene Pads, 0 Abstandsfehler (nur Hinweise zu Beschriftung/Footprint-Bibliotheken)
 - ✅ Tastenbeleuchtung v1.2: LEDs auf der Hauptplatine, Lichtschächte an der Schalterplatte; Bauteile unter den Schachtwänden geprüft (nur flache SMD-Teile). Helligkeit erst am Prototyp prüfbar
-- ✅ Firmware: `esphome config` (2026.11.1) fehlerfrei – **noch nicht kompiliert**, beim ersten Build auf LVGL-Fehler achten
+- ✅ Firmware 1.2.0: kompiliert mit ESPHome 2026.12.2, Tor-Logik und Display am PC getestet (`firmware/test/`) – **noch nicht auf der Hardware**
 - ✅ Gehäuse: STL und Bambu-Studio-Projekt (P2S) aus der `.scad` erzeugt, automatisch auf schwebende Teile und Überhänge geprüft. Masse von Display und MX-Schalter sind Annahmen – Testteil zuerst drucken
 - ⏳ Offen: Ansicht „Tor fährt“ mit Prozentanzeige, Prototyp bauen und testen
 

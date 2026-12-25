@@ -6,6 +6,10 @@
 #  4 Taster, Reed, Radar-OUT, Status-LED über PCA9555 (I2C 0x20), J14 als Reserve-Eingang
 #  LED-Streifen (WS2812/WS2815)
 #
+#  Neu in 1.2.0: lässt sich kompilieren (io_exp), läuft ohne Home Assistant normal weiter,
+#  Simulation, Update im Browser, Laser-Ausfall-Schutz, erster Tipp weckt nur das Display,
+#  Laser und Bewegungsmelder als eigene Geräte in Home Assistant, VL53L1X (optional, J11).
+#
 #  WICHTIG: Die Laser-Lichtschranke ist eine Komfort-/Zusatzfunktion und
 #  KEINE zertifizierte Sicherheitseinrichtung. Die Kraftabschaltung des
 #  Antriebs bleibt die eigentliche Sicherung. Erst mit einem Karton testen!
@@ -14,15 +18,15 @@
 substitutions:
   name: garage-controller
   friendly_name: Garage
-  fw_version: "1.1.3"      # eigene Firmware-Version (Webseite → Info, Home Assistant)
+  fw_version: "1.2.0"      # eigene Firmware-Version (Webseite → Info, Home Assistant)
   # WLAN-Sendeleistung. Externe Antenne am U.FL des WROOM-1U (Pigtail -> RP-SMA am Gehäuse).
   # Grenzwert CH/EU 2,4 GHz: 20 dBm (100 mW) EIRP = Sendeleistung + Antennengewinn - Kabelverlust.
   # 2-3-dBi-Antenne: 17dB. Bei 5 dBi: 15dB. Ohne Antennengewinn wären bis 20dB möglich.
   wifi_power: "17dB"
-  led1_count: "30"         # LEDs am Gehäuse-Band
+  led1_count: "76"         # LEDs am Gehäuse-Band (COB 160/m, 38 Abschnitte zu 2 LEDs)
   # Kette am Datenausgang LED 1: zuerst 4 Taster-LEDs (WS2812B-2020 auf der Hauptplatine, ab Platine v1.2), dann das Gehäuse-Band
-  led_chain_count: "34"    # = 4 + led1_count
-  led_band_last: "33"      # = 3 + led1_count
+  led_chain_count: "80"    # = 4 + led1_count
+  led_band_last: "79"      # = 3 + led1_count
   led2_count: "90"         # LEDs am Tor-Streifen (Parkanzeige)
 
   # ---------- Pinbelegung (passt zur Platine v1.1) ----------
@@ -70,10 +74,31 @@ esphome:
   name: ${name}
   friendly_name: ${friendly_name}
   comment: "Garage-Controller v${fw_version} – Chamberlain ML1000EV"
-  min_version: 2026.11.0   # Webseite nutzt die Entitäts-URLs nach Namen (/sensor/Temperatur)
+  min_version: 2026.12.0   # Webseite nutzt die Entitäts-URLs nach Namen (/sensor/Temperatur)
   project:
     name: phil-schneider.garage-controller
     version: ${fw_version}
+  # Eigene Geräte in Home Assistant (die Webseite sucht weiter nur nach Domain + Name,
+  # darum muss jeder Entitätsname auf dem ganzen Controller eindeutig sein)
+  devices:
+    - id: dev_beam
+      name: "Garage Laser vorne"
+      relation: via
+    - id: dev_park
+      name: "Garage Laser hinten"
+      relation: via
+    - id: dev_hood
+      name: "Garage Autosensor"
+      relation: via
+    - id: dev_radar
+      name: "Garage Bewegungsmelder"
+      relation: via
+    - id: dev_env
+      name: "Garage Umgebung"
+      relation: via
+    - id: dev_sim
+      name: "Garage Simulation"
+      relation: via
   on_boot:
     priority: -100
     then:
@@ -113,15 +138,19 @@ logger:
   level: INFO
 
 api:
+  reboot_timeout: 0s       # ohne Home Assistant normal weiterlaufen (Standard wäre Neustart nach 15 min)
   encryption:
     key: !secret api_key
 
 ota:
-  - platform: esphome
+  - platform: esphome          # Update aus ESPHome / Home Assistant
     encryption:
       key: !secret api_key
+  - platform: web_server       # Update im Browser: Webseite -> Einstellungen -> Firmware-Update
+                               # (Datei im „OTA format“, geschützt durch den Web-Login)
 
 wifi:
+  reboot_timeout: 0s       # ohne WLAN laufen Taster, Display und Laser weiter, es verbindet sich von selbst neu
   ssid: !secret wifi_ssid
   password: !secret wifi_password
   output_power: ${wifi_power}   # externe Antenne, siehe substitutions
@@ -144,7 +173,6 @@ web_server:
   js_url: ""               # Standard-Oberfläche von ESPHome nicht laden …
   js_include: garage-web.js  # … sondern unsere eigene
   log: true
-  ota: false               # Updates nur über Home Assistant / ESPHome (verschlüsselt)
   auth:                    # Pflicht: ohne Passwort könnte jeder im WLAN das Tor öffnen
     username: !secret web_username
     password: !secret web_password
@@ -172,7 +200,7 @@ i2c:
 
 # 16-Bit-I/O-Expander: Taster, Reed, Reserve-Eingang J14, Radar-OUT, Status-LED, Touch-Reset
 pca9554:
-  - id: exp
+  - id: io_exp             # nicht „exp“ nennen, das ist eine C-Funktion
     device: PCA9555
     address: 0x20
     interrupt_pin: ${pin_exp_int}
@@ -210,7 +238,48 @@ globals:
   - id: door_dir
     type: int
     initial_value: "0"
-  - id: last_dir
+  - id: last_dir             # letzte Fahrtrichtung; der Antrieb wechselt bei jedem Start die Richtung
+    type: int
+    initial_value: "2"
+    restore_value: true
+  - id: door_dir_ms          # seit wann door_dir != 0 (Zeitüberwachung)
+    type: uint32_t
+    initial_value: "0"
+  - id: cmd_ms               # letzter eigener Fahrbefehl (kurz danach zählt das Blinklicht nicht)
+    type: uint32_t
+    initial_value: "0"
+  - id: motor_seen           # Blinklicht-Eingang hat seit dem Start schon einmal gemeldet
+    type: bool
+    initial_value: "false"
+  - id: luna_armed           # Laser war während dieses Schliessens schon in Ordnung
+    type: bool
+    initial_value: "false"
+  - id: luna2_frame_ms       # letztes Datenpaket vom Laser hinten (auch ohne gültige Distanz)
+    type: uint32_t
+    initial_value: "0"
+  - id: luna_strength
+    type: int
+    initial_value: "0"
+  - id: luna2_strength
+    type: int
+    initial_value: "0"
+  - id: touch_is_wake        # aktuelle Berührung begann auf dunklem Display -> löst keine Taste aus
+    type: bool
+    initial_value: "false"
+  # ---- Simulation (Schalter „Simulation“) ----
+  - id: sim_on
+    type: bool
+    initial_value: "false"
+  - id: sim_change_ms
+    type: uint32_t
+    initial_value: "0"
+  - id: sim_pos              # simuliertes Tor: 0 = zu, 1 = offen
+    type: float
+    initial_value: "0"
+  - id: sim_dir              # 0 = steht, 1 = öffnet, 2 = schliesst
+    type: int
+    initial_value: "0"
+  - id: sim_last
     type: int
     initial_value: "2"
   - id: luna_dist_cm
@@ -249,7 +318,7 @@ output:
   - platform: gpio
     id: status_led
     pin:
-      pca9554: exp
+      pca9554: io_exp
       number: ${exp_status_led}
       mode: output
       inverted: true       # LED gegen 3,3 V, Expander zieht nach GND
@@ -279,9 +348,67 @@ switch:
     internal: true
     restore_mode: ALWAYS_OFF
   - platform: gpio
+    id: relay_aux_hw
+    pin: ${pin_rel_aux}
+    internal: true
+    restore_mode: ALWAYS_OFF
+  - platform: template
     id: relay_aux
     name: "AUX Relais"
-    pin: ${pin_rel_aux}
+    optimistic: true
+    restore_mode: ALWAYS_OFF
+    turn_on_action:
+      - lambda: 'if (!id(sim_on)) id(relay_aux_hw).turn_on();'
+    turn_off_action:
+      - lambda: 'if (!id(sim_on)) id(relay_aux_hw).turn_off();'
+  # Fällt der Laser mitten im Schliessen aus: wie Hindernis behandeln (Tor wieder auf).
+  # War er schon vorher defekt, bleibt das Tor mit Funksender/Wandtaster schliessbar.
+  - platform: template
+    id: fault_reopen
+    name: "Bei Laser-Ausfall wieder öffnen"
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    entity_category: config
+
+  # ---- Simulation: Relais gesperrt, Tor und Sensoren kommen aus der Firmware ----
+  - platform: template
+    id: sim_switch
+    name: "Simulation"
+    icon: mdi:test-tube
+    device_id: dev_sim
+    lambda: 'return id(sim_on);'
+    turn_on_action:
+      - lambda: |-
+          if (id(sim_on)) return;
+          if (id(door_dir) != 0 || id(motor_running).state) {
+            ESP_LOGW("sim", "Simulation nicht gestartet: Tor fährt gerade");
+            return;
+          }
+          id(sim_pos) = 0; id(sim_dir) = 0; id(sim_last) = 2;
+          id(sim_on) = true;
+      - script.execute: sim_reset
+    turn_off_action:
+      - lambda: |-
+          if (!id(sim_on)) return;
+          id(sim_on) = false;
+      - script.execute: sim_reset
+  - platform: template
+    id: sim_beam
+    name: "Sim Lichtschranke belegt"
+    device_id: dev_sim
+    optimistic: true
+    restore_mode: ALWAYS_OFF
+  - platform: template
+    id: sim_fault
+    name: "Sim Laser-Ausfall"
+    device_id: dev_sim
+    optimistic: true
+    restore_mode: ALWAYS_OFF
+  - platform: template
+    id: sim_person
+    name: "Sim Person"
+    device_id: dev_sim
+    optimistic: true
     restore_mode: ALWAYS_OFF
   - platform: template
     id: auto_light
@@ -438,6 +565,27 @@ light:
 # ---------------------------------------------------------------------
 number:
   - platform: template
+    id: sim_car_cm
+    name: "Sim Abstand Auto"
+    device_id: dev_sim
+    unit_of_measurement: cm
+    min_value: 0             # 0 = kein Auto
+    max_value: 650
+    step: 1
+    initial_value: 0
+    optimistic: true
+  - platform: template
+    id: hood_threshold_cm
+    name: "Motorhaube erkannt unter"
+    unit_of_measurement: cm
+    min_value: 50
+    max_value: 350
+    step: 5
+    initial_value: 230       # mit Auto ca. 165 cm, leer über 300 cm (Boden)
+    optimistic: true
+    restore_value: true
+    entity_category: config
+  - platform: template
     id: luna_threshold
     name: "Lichtschranke Schwelle"
     unit_of_measurement: cm
@@ -512,27 +660,57 @@ select:
 #  Skripte
 # ---------------------------------------------------------------------
 script:
-  # 500 ms Tastendruck auf Klemme 1+2
+  # 500 ms Tastendruck auf Klemme 1+2 (in der Simulation: nur das simulierte Tor)
   - id: pulse_impuls
     mode: queued
     then:
-      - switch.turn_on: relay_impuls
+      - lambda: |-
+          if (!id(sim_on)) { id(relay_impuls).turn_on(); return; }
+          // ML1000EV: fährt -> Stopp, steht -> immer Gegenrichtung
+          if (id(sim_dir) != 0) { id(sim_dir) = 0; }
+          else { id(sim_dir) = id(sim_pos) <= 0 ? 1 : (id(sim_pos) >= 1 ? 2 : (id(sim_last) == 2 ? 1 : 2)); id(sim_last) = id(sim_dir); }
+          ESP_LOGI("sim", "Impuls -> %s", id(sim_dir) == 0 ? "steht" : (id(sim_dir) == 1 ? "öffnet" : "schliesst"));
       - delay: 500ms
       - switch.turn_off: relay_impuls
       - delay: 300ms
 
-  # Hindernis während Schliessen -> Tor wieder öffnen
-  - id: obstacle_reaction
+  # Stehendes Tor in die gewünschte Richtung fahren (1 = auf, 2 = zu). Der Antrieb wechselt bei
+  # jedem Start die Richtung: fuhr er zuletzt schon dorthin und steht halb offen, kommt zuerst
+  # ein kurzer Start in Gegenrichtung (Start, Stopp, Start).
+  - id: drive_to
+    mode: single
+    parameters:
+      target: int
+    then:
+      - if:
+          condition:
+            lambda: 'return !id(reed_open).state && !id(reed_closed).state && id(last_dir) == target;'
+          then:
+            # Kurz in Gegenrichtung: door_dir zeigt die echte Richtung, damit die Schranke wirkt
+            - lambda: 'id(door_dir) = target == 1 ? 2 : 1; id(cmd_ms) = millis();'
+            - script.execute: pulse_impuls
+            - script.wait: pulse_impuls
+            - delay: 200ms
+            - lambda: 'id(door_dir) = 0;'      # ab hier steht das Tor; „Stopp“ löst dann keinen Impuls aus
+            - script.execute: pulse_impuls
+            - script.wait: pulse_impuls
+            - delay: 700ms
+      - lambda: 'id(door_dir) = target; id(last_dir) = target; id(cmd_ms) = millis();'
+      - script.execute: pulse_impuls
+
+  # Schliessendes Tor anhalten und wieder öffnen
+  - id: reverse_open
     mode: single
     then:
-      - lambda: |-
-          id(obstacle_count) += 1;
-          ESP_LOGW("garage", "HINDERNIS beim Schliessen (%d cm) -> Reaktion", id(luna_dist_cm));
+      - script.stop: drive_to
+      - lambda: 'id(cmd_ms) = millis(); id(door_dir) = 0;'   # hält jetzt an; „Stopp“ bricht nur noch ab
       - if:
           condition:
             lambda: 'return id(obstacle_mode).current_option() == "Stopp-Kontakt + Impuls";'
           then:
-            - switch.turn_on: relay_stop
+            - lambda: |-
+                if (id(sim_on)) id(sim_dir) = 0;
+                else id(relay_stop).turn_on();
             - delay: 1500ms
             - switch.turn_off: relay_stop
             - delay: 500ms
@@ -546,15 +724,31 @@ script:
                   - script.wait: pulse_impuls
                   - delay: 700ms
                   - script.execute: pulse_impuls
-      - lambda: 'id(door_dir) = 1; id(last_dir) = 1; id(obstacle_ms) = millis(); id(cur_page) = 2;'
+      - lambda: 'id(door_dir) = 1; id(last_dir) = 1; id(cmd_ms) = millis();'
+
+  # Hindernis (oder Laser-Ausfall) während Schliessen -> Tor wieder öffnen
+  - id: obstacle_reaction
+    mode: single
+    then:
+      - lambda: |-
+          id(obstacle_count) += 1;
+          ESP_LOGW("garage", "HINDERNIS beim Schliessen (%d cm) -> Reaktion", id(luna_dist_cm));
+      - script.execute: reverse_open
+      - lambda: 'id(obstacle_ms) = millis(); id(cur_page) = 2;'
       - lvgl.page.show: obstacle_page
       - script.execute: display_wake
       - event.trigger:
           id: garage_event
           event_type: "hindernis"
       - rtttl.play: "alarm:d=8,o=6,b=200:c,p,c,p,c"
-      # Kontrolle: öffnet das Tor wirklich? (Reedkontakt "zu" darf nicht kommen)
-      - delay: 8s
+      - script.execute: obstacle_check
+      - script.wait: reverse_open
+
+  # Kontrolle: öffnet das Tor wirklich? (Reedkontakt "zu" darf nicht kommen)
+  - id: obstacle_check
+    mode: restart
+    then:
+      - delay: 10s
       - if:
           condition:
             binary_sensor.is_on: reed_closed
@@ -565,6 +759,70 @@ script:
             - event.trigger:
                 id: garage_event
                 event_type: "fehler"
+
+  # Vorwarnung abbrechen (Stopp oder Auf gedrückt, bevor das Tor schliesst)
+  - id: cancel_warning
+    then:
+      - if:
+          condition:
+            script.is_running: close_with_warning
+          then:
+            - script.stop: close_with_warning
+            - rtttl.stop:
+            - light.turn_off: led_strip
+
+  # Simulation ein/aus: alles anhalten, damit kein halber Ablauf auf das andere Tor wirkt
+  - id: sim_reset
+    then:
+      - script.stop: sim_parken
+      - script.stop: close_with_warning
+      - script.stop: obstacle_reaction
+      - script.stop: obstacle_check
+      - script.stop: reverse_open
+      - script.stop: drive_to
+      - script.stop: pulse_impuls
+      - switch.turn_off: relay_impuls
+      - switch.turn_off: relay_stop
+      - light.turn_off: led_tor
+      - light.turn_off: led_strip
+      - switch.turn_off: sim_beam
+      - switch.turn_off: sim_fault
+      - switch.turn_off: sim_person
+      - number.set: {id: sim_car_cm, value: 0}
+      - lambda: |-
+          id(sim_change_ms) = millis();
+          id(door_dir) = 0; id(luna_armed) = false; id(luna_block_cnt) = 0; id(luna_last_ms) = millis();
+          if (!id(sim_on)) { if (id(relay_aux).state) id(relay_aux_hw).turn_on(); else id(relay_aux_hw).turn_off(); }
+          ESP_LOGW("sim", "Simulation %s", id(sim_on) ? "EIN - Relais gesperrt" : "AUS");
+
+  # Einparken durchspielen: Tor auf, Auto fährt bis kurz vor den Stopp-Punkt
+  - id: sim_parken
+    mode: restart
+    then:
+      - if:
+          condition:
+            lambda: 'return id(sim_on);'
+          then:
+            - switch.turn_on: sim_person
+            - number.set: {id: sim_car_cm, value: 0}
+            - cover.open: garage_door
+            - wait_until:
+                condition:
+                  binary_sensor.is_on: reed_open
+                timeout: 25s
+            - number.set: {id: sim_car_cm, value: 390}
+            - while:
+                condition:
+                  lambda: 'return id(sim_on) && id(sim_car_cm).state > id(park_stop_cm).state;'
+                then:
+                  - number.set:
+                      id: sim_car_cm
+                      value: !lambda |-
+                        float d = id(sim_car_cm).state, rest = d - id(park_stop_cm).state;
+                        return std::max(1.0f, roundf(d - (rest > 100 ? 8 : 3)));
+                  - delay: 200ms
+            - delay: 5s
+            - switch.turn_off: sim_person
 
   # Schliessen mit Vorwarnung
   - id: close_with_warning
@@ -586,13 +844,14 @@ script:
             and:
               - binary_sensor.is_off: beam_blocked
               - binary_sensor.is_off: laser_fault
+              - binary_sensor.is_off: reed_closed
+              - lambda: 'return id(door_dir) == 0;'   # inzwischen mit dem Funksender gestartet?
           then:
-            - lambda: 'id(door_dir) = 2; id(last_dir) = 2;'
-            - script.execute: pulse_impuls
+            - script.execute: {id: drive_to, target: 2}
           else:
             - logger.log:
                 level: WARN
-                format: "Schliessen abgebrochen: Lichtschranke blockiert oder Laser-Fehler"
+                format: "Schliessen abgebrochen: Lichtschranke blockiert, Laser-Fehler oder Tor fährt schon"
             - event.trigger:
                 id: garage_event
                 event_type: "schliessen_blockiert"
@@ -633,7 +892,7 @@ script:
           else:
             - if:
                 condition:
-                  lambda: 'return id(door_dir) != 0;'
+                  lambda: 'return id(door_dir) != 0 || id(close_with_warning).is_running() || id(drive_to).is_running() || id(reverse_open).is_running();'
                 then:
                   - cover.stop: garage_door
                 else:
@@ -649,32 +908,41 @@ cover:
     device_class: garage
     has_position: false
     open_action:
+      - script.execute: cancel_warning
       - if:
           condition:
-            binary_sensor.is_off: reed_open
+            and:
+              - binary_sensor.is_off: reed_open
+              - not: {script.is_running: drive_to}
+              - not: {script.is_running: reverse_open}
           then:
             - if:
                 condition:
                   lambda: 'return id(door_dir) == 2;'
                 then:
-                  # schliesst gerade -> wie Hindernis behandeln (zuverlässig wieder auf)
-                  - script.execute: obstacle_reaction
+                  # schliesst gerade -> anhalten und wieder öffnen
+                  - script.execute: reverse_open
                 else:
                   - if:
                       condition:
                         lambda: 'return id(door_dir) == 0;'
                       then:
-                        - lambda: 'id(door_dir) = 1; id(last_dir) = 1;'
-                        - script.execute: pulse_impuls
+                        - script.execute: {id: drive_to, target: 1}
     close_action:
       - if:
           condition:
             and:
               - binary_sensor.is_off: reed_closed
               - lambda: 'return id(door_dir) == 0;'
+              - not: {script.is_running: drive_to}
+              - not: {script.is_running: reverse_open}
           then:
             - script.execute: close_with_warning
     stop_action:
+      - script.execute: cancel_warning
+      - script.stop: drive_to
+      - script.stop: reverse_open
+      - switch.turn_off: relay_stop
       - if:
           condition:
             lambda: 'return id(door_dir) != 0;'
@@ -697,6 +965,21 @@ button:
       - script.execute: pulse_impuls
   - platform: restart
     name: "Neustart"
+  - platform: template
+    name: "Sim Einparken abspielen"
+    device_id: dev_sim
+    on_press:
+      - script.execute: sim_parken
+  # Wie der Funksender: Impuls direkt an den Antrieb, die Firmware weiss nichts davon
+  - platform: template
+    name: "Sim Funksender"
+    device_id: dev_sim
+    on_press:
+      - if:
+          condition:
+            lambda: 'return id(sim_on);'
+          then:
+            - script.execute: pulse_impuls
 
 event:
   - platform: template
@@ -705,6 +988,7 @@ event:
     event_types:
       - "hindernis"
       - "schliessen_blockiert"
+      - "laser_ausfall"
       - "fehler"
   - platform: template
     id: btn_event
@@ -732,6 +1016,17 @@ interval:
       - lambda: |-
           static uint8_t buf[9];
           static uint8_t idx = 0;
+          static uint32_t sim_t = 0;
+          auto messwert = [](int dist, int strength) {
+            id(luna_last_ms) = millis();
+            id(luna_strength) = strength;
+            // Zu schwaches/übersteuertes Signal = ungültig -> fail-safe als "blockiert"
+            if (strength < 100 || strength == 65535) dist = -1;
+            id(luna_dist_cm) = dist;
+            bool blocked = (dist < 0) || (dist < (int) id(luna_threshold).state);
+            if (blocked) { if (id(luna_block_cnt) < 1000) id(luna_block_cnt)++; }
+            else id(luna_block_cnt) = 0;
+          };
           uint8_t b;
           while (id(uart_luna).available()) {
             if (!id(uart_luna).read_byte(&b)) break;
@@ -742,20 +1037,24 @@ interval:
             idx = 0;
             uint8_t sum = 0;
             for (int i = 0; i < 8; i++) sum += buf[i];
-            if (sum != buf[8]) continue;
-            int dist = buf[2] | (buf[3] << 8);
-            int strength = buf[4] | (buf[5] << 8);
-            id(luna_last_ms) = millis();
-            // Zu schwaches/übersteuertes Signal = ungültig -> fail-safe als "blockiert"
-            if (strength < 100 || strength == 65535) dist = -1;
-            id(luna_dist_cm) = dist;
-            bool blocked = (dist < 0) || (dist < (int) id(luna_threshold).state);
-            if (blocked) { if (id(luna_block_cnt) < 1000) id(luna_block_cnt)++; }
-            else id(luna_block_cnt) = 0;
-            // 3 Messungen in Folge (~30 ms) blockiert während Schliessen -> reagieren
-            if (id(door_dir) == 2 && id(luna_block_cnt) == 3) {
-              id(obstacle_reaction).execute();
-            }
+            if (sum != buf[8] || id(sim_on)) continue;
+            messwert(buf[2] | (buf[3] << 8), buf[4] | (buf[5] << 8));
+          }
+          if (id(sim_on) && !id(sim_fault).state && millis() - sim_t >= 10) {
+            sim_t = millis();
+            messwert(id(sim_beam).state ? 120 : 310, 1500);
+          }
+          if (id(door_dir) != 2) { id(luna_armed) = false; return; }
+          if (id(obstacle_reaction).is_running() || id(reverse_open).is_running()) return;
+          // 3 Messungen in Folge (~30 ms) blockiert während Schliessen -> reagieren
+          if (id(luna_block_cnt) >= 3) { id(obstacle_reaction).execute(); return; }
+          // Laser war bei diesem Schliessen in Ordnung und liefert seit 0,5 s nichts mehr
+          if (millis() - id(luna_last_ms) < 500) { id(luna_armed) = true; return; }
+          if (id(luna_armed) && id(fault_reopen).state) {
+            id(luna_armed) = false;
+            ESP_LOGW("garage", "Laser beim Schliessen ausgefallen -> Tor wieder auf");
+            id(garage_event).trigger("laser_ausfall");
+            id(obstacle_reaction).execute();
           }
 
   # TF-Luna 2 (Rückwand, Parkposition)
@@ -775,11 +1074,42 @@ interval:
             uint8_t sum = 0;
             for (int i = 0; i < 8; i++) sum += buf[i];
             if (sum != buf[8]) continue;
+            id(luna2_frame_ms) = millis();
+            if (id(sim_on)) continue;
             int dist = buf[2] | (buf[3] << 8);
             int strength = buf[4] | (buf[5] << 8);
+            id(luna2_strength) = strength;
             if (strength < 100 || strength == 65535) continue;
             id(luna2_dist_cm) = dist;
             id(luna2_last_ms) = millis();
+          }
+          if (id(sim_on) && id(sim_car_cm).state > 0) {
+            id(luna2_dist_cm) = (int) id(sim_car_cm).state;
+            id(luna2_last_ms) = millis();
+          }
+
+  # Simuliertes Tor: 15 s für den ganzen Weg
+  - interval: 50ms
+    then:
+      - lambda: |-
+          static uint32_t t = 0;
+          float dt = (millis() - t) / 1000.0f;
+          t = millis();
+          if (!id(sim_on) || id(sim_dir) == 0) return;
+          id(sim_pos) += (id(sim_dir) == 1 ? dt : -dt) / 15.0f;
+          if (id(sim_pos) >= 1) { id(sim_pos) = 1; id(sim_dir) = 0; }
+          if (id(sim_pos) <= 0) { id(sim_pos) = 0; id(sim_dir) = 0; }
+
+  # Zeitüberwachung: länger als 60 s fährt kein Tor. Sonst bliebe „öffnet/schliesst“ hängen,
+  # z. B. wenn der Antrieb stromlos ist oder unterwegs mit dem Funksender gestoppt wurde.
+  - interval: 1s
+    then:
+      - lambda: |-
+          static int alt = 0;
+          if (id(door_dir) != alt) { alt = id(door_dir); id(door_dir_ms) = millis(); }
+          if (id(door_dir) != 0 && millis() - id(door_dir_ms) > 60000) {
+            ESP_LOGW("garage", "Tor meldet nach 60 s kein Ende - Zustand zurückgesetzt");
+            id(door_dir) = 0;
           }
 
   # Torzustand an Home Assistant melden
@@ -870,7 +1200,7 @@ interval:
                 text: !lambda 'return std::string(id(beam_blocked).state ? "Schranke: belegt" : "Schranke: frei");'
             - lvgl.label.update:
                 id: lbl_fault
-                text: !lambda 'return std::string(id(laser_fault).state ? "LASER FEHLER!" : "");'
+                text: !lambda 'return std::string(id(laser_fault).state ? "LASER FEHLER!" : (id(sim_on) ? "SIMULATION" : ""));'
             - lvgl.label.update:
                 id: lbl_light
                 text: !lambda 'return std::string(id(relay_aux).state ? "Licht aus" : "Licht an");'
@@ -884,6 +1214,7 @@ sensor:
   - platform: template
     id: park_rest
     name: "Einparken Restabstand"
+    device_id: dev_park
     icon: mdi:car-arrow-right
     unit_of_measurement: cm
     accuracy_decimals: 0
@@ -901,6 +1232,7 @@ sensor:
   - platform: template
     id: luna_distance
     name: "Lichtschranke Distanz"
+    device_id: dev_beam
     unit_of_measurement: cm
     accuracy_decimals: 0
     update_interval: 1s
@@ -913,6 +1245,7 @@ sensor:
   - platform: template
     id: park_distance
     name: "Abstand Auto Rückwand"
+    device_id: dev_park
     unit_of_measurement: cm
     accuracy_decimals: 0
     update_interval: 1s
@@ -922,18 +1255,64 @@ sensor:
     filters:
       - delta: 2
 
+  # Signalstärke der Laser: hilft beim Ausrichten (unter 100 = ungültig)
+  - platform: template
+    name: "Lichtschranke Signal"
+    device_id: dev_beam
+    icon: mdi:signal
+    accuracy_decimals: 0
+    entity_category: diagnostic
+    update_interval: 2s
+    lambda: 'return id(luna_strength);'
+    filters:
+      - delta: 20
+  - platform: template
+    name: "Laser hinten Signal"
+    device_id: dev_park
+    icon: mdi:signal
+    accuracy_decimals: 0
+    entity_category: diagnostic
+    update_interval: 2s
+    lambda: 'return id(luna2_strength);'
+    filters:
+      - delta: 20
+
+  # VL53L1X an J11 (0x29): schräg auf die Motorhaube. Optional – ohne Sensor bleibt der Wert leer.
+  - platform: vl53l1x
+    id: hood_raw
+    internal: true
+    distance_mode: long
+    timing_budget: 100ms
+    update_interval: 1s
+  - platform: template
+    id: hood_cm
+    name: "Abstand Motorhaube"
+    device_id: dev_hood
+    unit_of_measurement: cm
+    accuracy_decimals: 0
+    update_interval: 1s
+    lambda: |-
+      if (id(sim_on)) return id(sim_car_cm).state <= 0 ? NAN : (id(sim_car_cm).state < id(car_threshold_cm).state ? 165 : 310);
+      return id(hood_raw).has_state() ? id(hood_raw).state * 100.0f : NAN;
+    filters:
+      - delta: 2
+
   - platform: sht4x
+    id: sht
     update_interval: 30s
     temperature:
       id: temp
       name: "Temperatur"
+      device_id: dev_env
     humidity:
       id: hum
       name: "Luftfeuchtigkeit"
+      device_id: dev_env
 
   - platform: bh1750
     id: lux
     name: "Helligkeit"
+    device_id: dev_env
     update_interval: 10s
     on_value:
       - lambda: |-
@@ -949,8 +1328,13 @@ sensor:
   - platform: ld2410
     moving_distance:
       name: "Radar Distanz Bewegung"
+      device_id: dev_radar
+    still_distance:
+      name: "Radar Distanz Stillstand"
+      device_id: dev_radar
     detection_distance:
       name: "Radar Distanz"
+      device_id: dev_radar
 
   - platform: wifi_signal
     name: "WLAN Signal"
@@ -986,28 +1370,40 @@ sensor:
 binary_sensor:
   # ---- Torkontakte (Reed schliesst gegen GND) ----
   - platform: gpio
-    id: reed_open
-    name: "Tor ganz offen"
+    id: reed_open_raw
+    internal: true
     pin:
-      pca9554: exp
+      pca9554: io_exp
       number: ${exp_reed_open}
       mode: input
       inverted: true   # externer 10k-Pull-up
+  - platform: template
+    id: reed_open
+    name: "Tor ganz offen"
+    lambda: 'return id(sim_on) ? id(sim_pos) >= 1 : id(reed_open_raw).state;'
     filters:
       - delayed_on_off: 100ms
     on_press:
       - lambda: 'id(door_dir) = 0;'
     on_release:
-      - lambda: 'id(door_dir) = 2; id(last_dir) = 2;'
+      - lambda: |-
+          if (millis() - id(sim_change_ms) < 1000) return;       // Umschalten der Simulation
+          // Bekannter Blinklicht-Eingang, aber der Antrieb steht: nur ein wackelnder Kontakt
+          if (id(motor_seen) && !id(motor_running).state && id(door_dir) == 0) return;
+          id(door_dir) = 2; id(last_dir) = 2;
 
   - platform: gpio
-    id: reed_closed
-    name: "Tor geschlossen"
+    id: reed_closed_raw
+    internal: true
     pin:
-      pca9554: exp
+      pca9554: io_exp
       number: ${exp_reed_closed}
       mode: input
       inverted: true   # externer 10k-Pull-up
+  - platform: template
+    id: reed_closed
+    name: "Tor geschlossen"
+    lambda: 'return id(sim_on) ? id(sim_pos) <= 0 : id(reed_closed_raw).state;'
     filters:
       - delayed_on_off: 100ms
     on_press:
@@ -1018,7 +1414,11 @@ binary_sensor:
           then:
             - light.turn_off: led_tor
     on_release:
-      - lambda: 'id(door_dir) = 1; id(last_dir) = 1;'
+      - lambda: |-
+          if (millis() - id(sim_change_ms) < 1000) return;       // Umschalten der Simulation
+          // Bekannter Blinklicht-Eingang, aber der Antrieb steht: nur ein wackelnder Kontakt
+          if (id(motor_seen) && !id(motor_running).state && id(door_dir) == 0) return;
+          id(door_dir) = 1; id(last_dir) = 1;
       - if:
           condition:
             switch.is_on: park_auto
@@ -1031,22 +1431,29 @@ binary_sensor:
 
   # ---- Blinklicht-Ausgang des Antriebs = "Antrieb fährt" ----
   - platform: gpio
-    id: motor_running
-    name: "Antrieb fährt"
+    id: motor_raw
+    internal: true
     pin:
       number: ${pin_blink_in}
       inverted: true
       mode:
         input: true
         pullup: true
+  - platform: template
+    id: motor_running
+    name: "Antrieb fährt"
+    lambda: |-
+      if (id(sim_on)) return id(sim_dir) != 0 && (millis() / 500) % 2 == 0;   // blinkt wie die echte Lampe
+      return id(motor_raw).state;
     filters:
       - delayed_off: 1500ms
     on_press:
+      - lambda: 'id(motor_seen) = true;'
       # Start aus Zwischenposition: Chamberlain fährt dann in Gegenrichtung
       - if:
           condition:
             and:
-              - lambda: 'return id(door_dir) == 0;'
+              - lambda: 'return id(door_dir) == 0 && millis() - id(cmd_ms) > 4000;'
               - binary_sensor.is_off: reed_open
               - binary_sensor.is_off: reed_closed
           then:
@@ -1054,12 +1461,14 @@ binary_sensor:
                 id(door_dir) = (id(last_dir) == 2) ? 1 : 2;
                 id(last_dir) = id(door_dir);
     on_release:
-      - lambda: 'id(door_dir) = 0;'
+      # Kurz nach einem eigenen Fahrbefehl kann das noch die alte Fahrt sein
+      - lambda: 'if (millis() - id(cmd_ms) > 4000) id(door_dir) = 0;'
 
   # ---- Lichtschranke ----
   - platform: template
     id: beam_blocked
     name: "Lichtschranke unterbrochen"
+    device_id: dev_beam
     device_class: occupancy
     lambda: 'return id(luna_block_cnt) >= 3;'
     filters:
@@ -1068,9 +1477,20 @@ binary_sensor:
   - platform: template
     id: laser_fault
     name: "Laser Fehler"
+    device_id: dev_beam
     device_class: problem
     entity_category: diagnostic
     lambda: 'return (millis() - id(luna_last_ms)) > 500;'
+    filters:
+      - delayed_on: 2s
+
+  - platform: template
+    id: laser2_fault
+    name: "Laser hinten Fehler"
+    device_id: dev_park
+    device_class: problem
+    entity_category: diagnostic
+    lambda: 'return !id(sim_on) && (id(luna2_frame_ms) == 0 || (millis() - id(luna2_frame_ms)) > 1000);'
     filters:
       - delayed_on: 2s
 
@@ -1088,6 +1508,9 @@ binary_sensor:
     name: "Auto in Garage"
     device_class: occupancy
     lambda: |-
+      // VL53L1X über der Motorhaube hat Vorrang, wenn er etwas misst (geht auch bei offenem Tor).
+      float haube = id(hood_cm).has_state() ? id(hood_cm).state : NAN;
+      if (!isnan(haube) && haube > 0) return haube < id(hood_threshold_cm).state;
       // TF-Luna 2: gültiger Messwert (< 1 s alt) und kürzer als die Schwelle = Auto steht da.
       // Leere Garage: Abstand bis zum Tor, bei offenem Tor meist gar kein Messwert.
       bool l2 = id(luna2_dist_cm) > 0 && (millis() - id(luna2_last_ms)) < 1000;
@@ -1098,31 +1521,40 @@ binary_sensor:
   # ---- Radar ----
   - platform: ld2410
     has_target:
-      id: radar_presence
-      name: "Präsenz"
-      on_press:
-        - script.execute: display_wake
-        - if:
-            condition:
-              switch.is_on: auto_light
-            then:
-              - switch.turn_on: relay_aux
-              - script.stop: light_timer
-      on_release:
-        - if:
-            condition:
-              switch.is_on: auto_light
-            then:
-              - script.execute: light_timer
+      id: radar_raw
+      internal: true
     has_moving_target:
       name: "Bewegung"
+      device_id: dev_radar
     has_still_target:
       name: "Stillstehende Person"
+      device_id: dev_radar
+  - platform: template
+    id: radar_presence
+    name: "Präsenz"
+    device_id: dev_radar
+    device_class: occupancy
+    lambda: 'return id(sim_on) ? id(sim_person).state : id(radar_raw).state;'
+    on_press:
+      - script.execute: display_wake
+      - if:
+          condition:
+            switch.is_on: auto_light
+          then:
+            - switch.turn_on: relay_aux
+            - script.stop: light_timer
+    on_release:
+      - if:
+          condition:
+            switch.is_on: auto_light
+          then:
+            - script.execute: light_timer
 
   - platform: gpio
     name: "Radar OUT"
+    device_id: dev_radar
     pin:
-      pca9554: exp
+      pca9554: io_exp
       number: ${exp_ld_out}
       mode: input
     device_class: motion
@@ -1133,7 +1565,7 @@ binary_sensor:
   # - platform: gpio
   #   name: "Eingang J14"
   #   pin:
-  #     pca9554: exp
+  #     pca9554: io_exp
   #     number: ${exp_j14}
   #     mode: input
   #     inverted: true   # externer 10k-Pull-up
@@ -1146,7 +1578,7 @@ binary_sensor:
     name: "Taste 1"
     internal: true
     pin:
-      pca9554: exp
+      pca9554: io_exp
       number: ${exp_btn1}
       mode: input
       inverted: true
@@ -1170,7 +1602,7 @@ binary_sensor:
     name: "Taste 2"
     internal: true
     pin:
-      pca9554: exp
+      pca9554: io_exp
       number: ${exp_btn2}
       mode: input
       inverted: true
@@ -1194,7 +1626,7 @@ binary_sensor:
     name: "Taste 3"
     internal: true
     pin:
-      pca9554: exp
+      pca9554: io_exp
       number: ${exp_btn3}
       mode: input
       inverted: true
@@ -1204,12 +1636,6 @@ binary_sensor:
         then:
           # Taste 3 kurz (rot): Stopp
           - script.execute: display_wake
-          - if:
-              condition:
-                script.is_running: close_with_warning
-              then:
-                - script.stop: close_with_warning
-                - light.turn_off: led_strip
           - cover.stop: garage_door
           - event.trigger: {id: btn_event, event_type: "taste3_kurz"}
       - timing: [ON for at most 0.5s, OFF for at most 0.4s, ON for at most 0.5s, OFF for at least 0.2s]
@@ -1224,7 +1650,7 @@ binary_sensor:
     name: "Taste 4"
     internal: true
     pin:
-      pca9554: exp
+      pca9554: io_exp
       number: ${exp_btn4}
       mode: input
       inverted: true
@@ -1244,6 +1670,35 @@ binary_sensor:
           - event.trigger: {id: btn_event, event_type: "taste4_lang"}
 
 text_sensor:
+  # Zustand aller angeschlossenen Teile für die Info-Seite: „Name=Zustand;…“
+  - platform: template
+    id: part_state
+    name: "Bauteile"
+    icon: mdi:list-status
+    entity_category: diagnostic
+    update_interval: 10s
+    lambda: |-
+      auto wert = [](sensor::Sensor *x) { return x->has_state() && !std::isnan(x->state); };
+      uint8_t b;
+      bool tp = id(touch).read_register(0xA3, &b, 1) == i2c::ERROR_OK;
+      bool ex = id(io_exp).read_register(0x00, &b, 1) == i2c::ERROR_OK;
+      std::string t;
+      auto add = [&t](const char *n, bool ok, const char *nein) { t += n; t += "="; t += ok ? "ok" : nein; t += ";"; };
+      add("Laser vorne", !id(laser_fault).state, "kein Signal");
+      add("Laser hinten", !id(laser2_fault).state, "kein Signal");
+      add("Bewegungsmelder", id(radar_fw).has_state(), "kein Signal");
+      add("Autosensor", wert(id(hood_raw)), "kein Wert (optional)");
+      add("Klima", wert(id(temp)), "kein Signal");
+      add("Lichtsensor", wert(id(lux)), "kein Signal");
+      add("Touch", tp, "kein Signal");
+      add("Port-Expander", ex, "kein Signal");
+      return t;
+  - platform: ld2410
+    version:
+      id: radar_fw
+      name: "Radar Firmware"
+      device_id: dev_radar
+      entity_category: diagnostic
   - platform: template
     name: "Torstatus"
     update_interval: 1s
@@ -1335,10 +1790,13 @@ touchscreen:
     id: touch
     interrupt_pin: ${pin_tp_int}
     reset_pin:
-      pca9554: exp
+      pca9554: io_exp
       number: ${exp_tp_rst}
       mode: output
+    # Erste Berührung auf dunklem Display weckt nur. Das Merkmal gilt bis zur nächsten Berührung,
+    # weil LVGL den Klick erst beim Loslassen meldet.
     on_touch:
+      - lambda: 'id(touch_is_wake) = !id(backlight).remote_values.is_on();'
       - script.execute: display_wake
 
 
@@ -1411,7 +1869,11 @@ lvgl:
                   text_font: f_title
                   text: "Tor"
             on_click:
-              - script.execute: door_button   # gleiche Logik wie "Tor Taste" auf der Webseite
+              - if:
+                  condition:
+                    lambda: 'return !id(touch_is_wake);'
+                  then:
+                    - script.execute: door_button   # gleiche Logik wie "Tor Taste" auf der Webseite
         - button:
             id: btn_light
             align: BOTTOM_MID
@@ -1427,8 +1889,12 @@ lvgl:
                   align: CENTER
                   text: "Licht"
             on_click:
-              - script.execute: display_wake
-              - switch.toggle: relay_aux
+              - if:
+                  condition:
+                    lambda: 'return !id(touch_is_wake);'
+                  then:
+                    - script.execute: display_wake
+                    - switch.toggle: relay_aux
 
     - id: park_page
       widgets:

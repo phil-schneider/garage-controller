@@ -122,9 +122,9 @@ Seit dem 30.11.2026 sitzt auf der Platine das **ESP32-S3-WROOM-1U-N16R8** (LCSC 
 ## Firmware
 
 1. In Home Assistant → ESPHome → neues Gerät → YAML einfügen.
-2. In `secrets.yaml` ergänzen: `wifi_ssid`, `wifi_password`, `ap_password`, `api_key` (32 Byte Base64, ESPHome erzeugt einen), `web_username`, `web_password` (Login der Webseite).
+2. In `secrets.yaml` ergänzen: `wifi_ssid`, `wifi_password`, `ap_password`, `api_key` (32 Byte Base64, ESPHome erzeugt einen), `web_username`, `web_password` (Login der Webseite). Vorlage: `firmware/secrets.example.yaml`.
    `garage-web.js` in denselben Ordner wie die YAML legen (in Home Assistant: `/config/esphome/`).
-3. Erstes Flashen per USB-C. Falls nötig, BOOT halten und RESET drücken. Danach Updates per WLAN.
+3. Erstes Flashen per USB-C. Falls nötig, BOOT halten und RESET drücken. Danach Updates per WLAN, über ESPHome oder im Browser (Webseite → Einstellungen → Firmware-Update, Datei im „OTA format“).
 4. Anzahl LEDs oben bei `led1_count` / `led2_count` eintragen. **Achtung:** `led_chain_count` (= 4 + led1_count) und `led_band_last` (= 3 + led1_count) mit anpassen.
 5. Display: Falls Farben vertauscht oder invertiert sind, `color_order` (RGB/BGR) bzw. `invert_colors` ändern. Hochformat mit Kabel oben = `rotation: 0` (ST7796 ist nativ 320 × 480).
 
@@ -137,7 +137,23 @@ Seit dem 30.11.2026 sitzt auf der Platine das **ESP32-S3-WROOM-1U-N16R8** (LCSC 
 - **Info-Seite:** Firmware-Version (`fw_version` oben in der YAML), Build-Zeit, ESPHome-Version, lokaler Name, IP, WLAN, Signal, MAC, Laufzeit, Neustart-Grund, Speicher, ESP-Temperatur, Live-Log.
 - Vorschau ohne Controller: Seite mit `?demo` öffnen.
 - Neue Entitäten dafür (auch in Home Assistant, meist als Diagnose): „Tor Taste“, „Einparken Restabstand“, „Hindernis-Anzeige“, Info-Sensoren. Die Webseite sucht Entitäten **nach Namen** – wer einen Namen in der YAML ändert, muss ihn oben in `garage-web.js` mitändern.
-- Firmware-Updates über die Webseite sind aus (`ota: false`), Updates weiter über ESPHome.
+- **Firmware-Update im Browser (ab 1.2.0):** Einstellungen → Firmware-Update. Die Seite sichert vorher die Einstellungen und bietet danach „Wiederherstellen“ an, falls etwas abweicht.
+- **Übersicht (ab 1.2.0):** Info zeigt installierte und neueste Version (aus `fw_version` auf GitHub `main`, braucht Internet auf dem Handy) und den Zustand der Bauteile.
+
+**Neu in 1.2.0**
+- **Kompiliert:** Bis 1.1.3 brach der Bau ab (`id: exp` kollidiert mit einer C-Funktion).
+- **Ohne Home Assistant / WLAN** läuft der Controller normal weiter (kein Neustart nach 15 Minuten).
+- **Display:** Der erste Tipp auf das dunkle Display weckt nur, erst der nächste löst eine Taste aus.
+- **Laser-Ausfall:** Fällt der Laser während des Schliessens aus, öffnet das Tor wieder (abschaltbar: „Bei Laser-Ausfall wieder öffnen“). War er schon vorher defekt, sperrt der Controller das Schliessen; Funksender und Wandtaster am Antrieb gehen weiter.
+- **Richtung:** Eigene Fahrbefehle werden nicht mehr mit dem Blinklicht verwechselt. Steht das Tor halb offen und soll in dieselbe Richtung weiter, fährt es kurz in die Gegenrichtung (der Antrieb wechselt bei jedem Start die Richtung).
+- **Schranke schon belegt**, wenn jemand mit dem Funksender schliesst: Das Tor öffnet wieder.
+- **Home Assistant:** Laser vorne, Laser hinten, Autosensor, Bewegungsmelder, Umgebung und Simulation sind eigene Geräte.
+- **VL53L1X an J11** (optional): „Abstand Motorhaube“, hat bei „Auto in Garage“ Vorrang, solange er etwas misst.
+- **Gehäuse-LED:** 76 LEDs (COB 160/m).
+
+**Simulation (ab 1.2.0):** Schalter „Simulation“ (Webseite oder Home Assistant). Alle Relais sind gesperrt, das Tor (15 s Fahrt) und die Sensoren werden nachgespielt: Lichtschranke, Laser-Ausfall, Person, Abstand Auto, Funksender, komplettes Einparken. Startet nur bei stehendem Tor, ist nach einem Neustart immer aus. **Solange sie an ist, bedient der Controller das echte Tor nicht und überwacht es nicht.**
+
+**Tests am PC (`firmware/test/`):** `pc_firmware.py` macht aus der YAML ein PC-Programm mit derselben Logik, `logik_test.py` spielt damit die kritischen Abläufe durch, `mock_geraet.py` ist ein simuliertes Gerät für die Weboberfläche.
 
 **Display (LVGL):** Ruhe-Seite mit Torstatus, Temperatur, Feuchte, Auto, Lichtschranke und zwei Touch-Tasten (Tor, Licht). Beim Einparken schaltet es automatisch auf die Abstandsanzeige (grosse Zahl, Hintergrund grün → gelb → rot, „STOP“). Bei einem Hindernis 10 s roter Bildschirm. Beleuchtung geht bei Radar-Präsenz, Touch oder Tastendruck an, nach 2 min aus; Helligkeit nach BH1750.
 
@@ -260,6 +276,11 @@ Quelle: `gehaeuse/garage-gehaeuse.scad` (OpenSCAD, alle Masse oben als Parameter
 - **Platine v1.2:** neu generiert und geroutet (Freerouting 1.9, KiCad 7.0.11). DRC: 0 unverbundene Pads, keine Abstands- oder Kurzschlussfehler; übrig 176 Hinweise (Bibliotheks-Footprints, Bestückungsdruck). Netze der Taster-LEDs, J3 und J15 in der fertigen Platine kontrolliert. Unter den Schachtwänden liegen nur flache SMD-Teile (≤ 1,5 mm, Luft 2 mm); ESP-Modul 1,3 mm neben dem Schacht oben links.
 - **Gehäuse v1.2:** Schalterplatte mit Schächten erzeugt, Druckprüfung OK (`build.sh`), 3MF neu.
 - Drehung von D10–D13 in der JLC-Vorschau geprüft (08.12.2026, 0° passt). **Noch offen:** Helligkeit/Gleichmässigkeit der Kappen am Prototyp.
+
+## Stand der Prüfung (Firmware 1.2.0, 25.12.2026)
+
+- Kompiliert mit ESPHome 2026.12.2 (Flash 20 %, RAM 47 %). 20 Abläufe am PC bestanden: Öffnen/Schliessen, Hindernis, zweite Unterbrechung, Laser-Ausfall, Stopp und weiter, Funksender, Vorwarnung abbrechen, Einparken, Touch, Relaissperre.
+- **Nicht geprüft:** echte Hardware, also Pins, Farben des Displays, Blinktakt des Antriebs, Laser und Radar, Update auf dem Gerät.
 
 ## Stand der Prüfung (v1.1, 30.11.2026)
 
