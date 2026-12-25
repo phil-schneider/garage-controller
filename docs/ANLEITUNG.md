@@ -256,8 +256,8 @@ Quelle: `gehaeuse/garage-gehaeuse.scad` (OpenSCAD, alle Masse oben als Parameter
 
 ### Verkabelung vom Bedienteil
 
-- 5 Kabel: oben 12 V (LiYY 2 × 0,75), Motor + Reed (ein Cat-Kabel), TF-Luna 2 (LiYCY 4 × 0,25), LED Tor (LiYY 3 × 0,75), alle im selben Kabelkanal zur Decke; unten TF-Luna 1 (LiYCY 4 × 0,25). Für alle Sensorkabel dieselbe geschirmte Leitung LiYCY 4 × 0,25 (Schirm nur am Controller an GND).
-- TF-Luna 2: am Regalpfosten an der Rückwand auf Stossstangenhöhe (ca. 50 cm), misst auf die Heckstossstange und erkennt damit auch, ob das Auto in der Garage steht; Kabel ca. 5–6 m.
+- 5 Kabel: oben 12 V (2 × 0,82 mm² CCA, doppelt verlegt), Motor + Reed (Netzwerkkabel), TF-Luna 2 (Netzwerkkabel, 5 V und GND doppelt), LED Tor (3 × 0,75), alle im selben Kabelkanal zur Decke; unten TF-Luna 1 (Netzwerkkabel). Seit 25.12.2026 Netzwerkkabel statt LiYCY für alle Sensoren.
+- TF-Luna 2: in der Regalmitte an der Rückwand auf Stossstangenhöhe (ca. 55 cm), misst auf die Heckstossstange und erkennt damit auch, ob das Auto in der Garage steht; Kabel ca. 10 m, mit Reserve 12 m.
 - TF-Luna 1 (Lichtschranke): unten in der Torlaibung, kurzer Kabelweg.
 - Radar, Temperatur/Feuchte, Licht: im Gehäuse. Kein I²C-Kabel ausserhalb des Gehäuses.
 - **Alle externen Komponenten mit Steckern, Kabeltyp und Adernbelegung:** README, Abschnitt [Kabelanschlüsse](../README.md#-kabelanschlüsse).

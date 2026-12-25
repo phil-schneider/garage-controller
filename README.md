@@ -20767,11 +20767,11 @@ Es kommen genau **5 Kabel** aus dem Gehäuse: 4 oben, die alle im selben Kabelka
 
 | Komponente | Montageort | Anschluss an der Komponente | Anschluss Platine | Kabel (Empfehlung) | Durchführung | Länge ca. |
 |---|---|---|---|---|---|---|
-| **TF-Luna ②** Einparkhilfe + Auto-Erkennung | Regalpfosten Rückwand, ca. 50 cm hoch | Stecker 1,25 mm, 6-polig (Kabel liegt meist bei), Pin 5 + 6 frei | **J8** JST-XH 4 (Aufdruck „TF-LUNA“) | **LiYCY 4 × 0,25 mm²** (geschirmt) | oben, 1. von links | 5–6 m |
-| **Netzteil 12 V**, ≥ 5 A | Steckdose beim Motor (Decke) | je nach Netzteil: Hohlstecker (mit Adapter auf Schraubklemmen) oder Schraubklemmen | **J1** Schraubklemme: 1 = +12 V, 2 = GND | **LiYY 2 × 0,75 mm²**; ab ca. 4 m 2 × 1,5 mm² | oben, 2. von links | 2–3 m |
-| **Chamberlain ML1000EV** – Impuls + Blinklicht, dazu **2 Reedkontakte** | Motorkopf (Klemme 1 + 2, 6 + 7), Reedkontakte an der Laufschiene | Schraubklemmen am Antrieb; Reedkontakte mit 2-adrigem Kabelschwanz | **J4**, **J6** (Schraubklemmen), **J13** JST-XH 4 (Pin 4 frei) | **ein Cat-Kabel** (Patchkabel, 7 von 8 Adern belegt) | oben, 3. von links | 2–3 m bis zum Motor |
+| **TF-Luna ②** Einparkhilfe + Auto-Erkennung | Regalmitte an der Rückwand, ca. 55 cm hoch | Stecker 1,25 mm, 6-polig (Kabel liegt meist bei), Pin 5 + 6 frei | **J8** JST-XH 4 (Aufdruck „TF-LUNA“) | **Netzwerk-Patchkabel** (Litze, Ø ≤ 5,8 mm), 5 V und GND doppelt | oben, 1. von links | ca. 10 m, mit Reserve 12 m |
+| **Netzteil 12 V**, ≥ 5 A | Steckdose beim Motor (Decke) | je nach Netzteil: Hohlstecker (mit Adapter auf Schraubklemmen) oder Schraubklemmen | **J1** Schraubklemme: 1 = +12 V, 2 = GND | **2 × 0,82 mm² CCA, doppelt verlegt** (oder 1 × 2 × 1,5 mm² Kupfer) | oben, 2. von links | ca. 6 m |
+| **Chamberlain ML1000EV** – Impuls + Blinklicht, dazu **2 Reedkontakte** | Motorkopf (Klemme 1 + 2, 6 + 7), Reedkontakte an der Laufschiene | Schraubklemmen am Antrieb; Reedkontakte mit 2-adrigem Kabelschwanz | **J4**, **J6** (Schraubklemmen), **J13** JST-XH 4 (Pin 4 frei) | **ein Cat-Kabel** (Patchkabel, 7 von 8 Adern belegt) | oben, 3. von links | ca. 6 m bis zum Motor |
 | **LED-Streifen ② Tor** (WS2815, 90 LEDs) | Torlaibung Beifahrerseite | Einspeisekabel 4-adrig, meist JST-SM: +12 V, GND, DI, BI | **J18** Schraubklemme: 1 = +12 V, 2 = DATA, 3 = GND | **LiYY 3 × 0,75 mm²**; BI am Streifen mit GND verbinden | oben, 4. von links | 3–5 m (über 5 m Datenverstärker) |
-| **TF-Luna ①** Lichtschranke | Torlaibung unten, quer über die Einfahrt | wie TF-Luna ② | **J17** JST-XH 4 (Aufdruck „TF-LUNA 2“) | **LiYCY 4 × 0,25 mm²** (geschirmt) | **unten** | 1–2 m |
+| **TF-Luna ①** Lichtschranke | Torlaibung unten, quer über die Einfahrt | wie TF-Luna ② | **J17** JST-XH 4 (Aufdruck „TF-LUNA 2“) | **Netzwerk-Patchkabel** (Litze, Ø ≤ 5,8 mm) | **unten** | 1–2 m |
 | AUX-Relais (optional, frei) | – | je nach Verbraucher | J7 Schraubklemme: NO / COM / NC, max. 30 V DC / 1 A | – | – | – |
 
 > [!NOTE]
@@ -20781,17 +20781,20 @@ Es kommen genau **5 Kabel** aus dem Gehäuse: 4 oben, die alle im selben Kabelka
 
 | Kabel | Ader → Anschluss |
 |---|---|
-| TF-Luna ① / ② (LiYCY 4 × 0,25, Farben nach DIN 47100, Schirm nur am Controller an GND) | braun: 5 V (Sensor Pin 1) ← Pin 1 · weiss: GND (Sensor Pin 4) → Pin 2 · gelb: Luna-RX (Sensor Pin 2) ← Pin 3 · grün: Luna-TX (Sensor Pin 3) → Pin 4 |
-| 12 V (LiYY 2 × 0,75) | braun: +12 V → J1 Pin 1 · weiss: GND → J1 Pin 2 |
+| TF-Luna ② hinten, J8 (Netzwerkkabel, Farben nach T568B) | weiss-grün + braun: 5 V (Sensor Pin 1) ← Pin 1 · weiss-orange + weiss-braun: GND (Sensor Pin 4) → Pin 2 · grün: Luna-RX (Sensor Pin 2) ← Pin 3 · orange: Luna-TX (Sensor Pin 3) → Pin 4 · blau / weiss-blau: frei |
+| TF-Luna ① Lichtschranke, J17 (Netzwerkkabel) | wie TF-Luna ②, braun und weiss-braun bleiben frei |
+| VL53L1X, optional, J11 (Netzwerkkabel, max. ca. 3 m) | weiss-grün: 3,3 V → Pin 1 · weiss-orange: GND → Pin 2 · orange: SDA → Pin 3 · grün: SCL → Pin 4 · Rest frei |
+| 12 V (2 × 0,82 CCA, doppelt) | rot: +12 V → J1 Pin 1 · schwarz: GND → J1 Pin 2 |
 | LED-Streifen Tor (LiYY 3 × 0,75) | braun: +12 V → J18 Pin 1 · grün: DATA → J18 Pin 2 · weiss: GND → J18 Pin 3 |
 | Motor + Reed (Cat, Farben nach T568B) | orange / weiss-orange: Klemme 1 / 2 → J4 · grün: + (Klemme 6 oder 7, vorher messen) → J6 Pin 1 · weiss-grün: − → J6 Pin 2 · blau: Tor offen → J13 Pin 2 · braun: Tor zu → J13 Pin 3 · weiss-blau: GND → J13 Pin 1 (an beide Kontakte) · weiss-braun: frei |
 
 **Hinweise**
 - **Cat-Kabel:** Patchkabel U/UTP mit Litzenadern (AWG 26/27) nehmen und die Stecker abschneiden. Litze lässt sich in JST-XH crimpen, steifes Verlegekabel bricht dort. Ø bis ca. 6 mm passt in die M12-Verschraubung (Klemmbereich meist 3–6,5 mm). In den Schraubklemmen J4 und J6 Aderendhülsen 0,25 mm² verwenden.
 - **Reedkontakte:** Beim Motor das Cat-Kabel in einer kleinen Abzweigdose (z. B. WAGO 221) auf die Motorklemmen und die beiden Reedkontakte aufteilen. Die GND-Ader (weiss-blau) geht an beide Kontakte.
-- **TF-Luna ②:** UART mit 115200 Baud über 6 m ist unkritisch. Der Spannungsabfall bei max. ca. 150 mA liegt unter 0,2 V; der TF-Luna arbeitet ab 3,7 V. Der Sensor misst auch, ob ein Auto in der Garage steht (Einstellung „Auto erkannt unter“, Standard 300 cm).
+- **TF-Luna ②:** Das Kabel ist ca. 10–12 m lang. 5 V und GND laufen über je zwei Adern, weil dünne CCA-Adern sonst zu viel Spannung verlieren könnten; der TF-Luna arbeitet ab 3,7 V. Vor dem Einbau 5 V am Sensor messen. Bei Aussetzern Sensor und Firmware auf 19200 Baud stellen. Der Sensor misst auch, ob ein Auto in der Garage steht (Einstellung „Auto erkannt unter“, Standard 300 cm).
 - **LED-Streifen Tor:** DATA bis ca. 5 m ohne Verstärker. Strom max. 2 A (PTC F3). Fest in der Torlaibung montiert, darum ist kein Spiralkabel nötig.
-- **12 V:** Bei 4,5 A und 3 m mit 0,75 mm² fallen ca. 0,6 V ab, das ist noch in Ordnung.
+- **12 V:** Bei 3 A und 6 m fallen mit 2 × 0,82 mm² CCA einfach ca. 1,2 V ab, doppelt verlegt ca. 0,6 V (gerechnet). Rot mit rot und schwarz mit schwarz an beiden Enden mit WAGO 221 verbinden, von dort ein kurzes einzelnes Stück zu J1.
+- **Netzwerkkabel prüfen:** Farben am Kabel kontrollieren. Hat es einen Schirm, diesen nur am Controller an GND legen. Adern am besten an ein fertiges JST-XH-Kabel löten.
 - **Verschraubung unten:** Die Platine sitzt direkt an der Unterkante, darum hat sie innen keine Gegenmutter. Sie wird von aussen in einen Sockel am Unterteil eingedreht (Kernloch 10,5 mm, Gewinde mit einem M12 × 1,5-Gewindebohrer nachschneiden oder die Verschraubung vorsichtig direkt eindrehen). Die oberen vier werden wie gewohnt mit Gegenmutter montiert.
 - **Reihenfolge oben** (von vorne gesehen, links nach rechts): TF-Luna ②, 12 V, Motor + Reed, LED Tor. Sie folgt der Lage der Stecker auf der Platine (J8 links, Schraubklemmen rechts).
 
@@ -20817,11 +20820,10 @@ Es kommen genau **5 Kabel** aus dem Gehäuse: 4 oben, die alle im selben Kabelka
 | Ruthex-Einsätze M3 × 5,7 + Zylinderkopfschrauben M3 (DIN 912) | 16 Einsätze, 8 × M3 × 8, 8 × M3 × 6 | M3 × 8: Platine (4) + Seitenschrauben Front/Unterteil (4, Einsätze) · M3 × 6: Schalterplatte (4) + Display (4), je in Einsätze | – |
 | Flachbandkabel 14-polig + 2 IDC-Buchsen 2 × 7 | 1 | Display ↔ Hauptplatine | J19 |
 | JST-XH-5-Pigtail, ca. 15–20 cm (aus dem XH-5-Set) + etwas Schaltdraht | 1 | MX-Schalter direkt verdrahten: 1 = GND (an alle 4 Schalter), 2 = Tor auf, 3 = Tor zu, 4 = Stopp, 5 = Licht | J15 |
-| **Cat-5e/6-Patchkabel U/UTP** mit Litzenadern (AWG 26/27), Ø ≤ 6 mm, Stecker abschneiden | 1 (Länge bis zum Motor + Reserve) | Motor (Klemme 1 + 2, 6 + 7) und Reedkontakte – siehe [Kabelanschlüsse](#-kabelanschlüsse) | J4, J6, J13 |
-| Steuerleitung **LiYCY 4 × 0,25 mm²** (geschirmt), eine Sorte für alle Sensorkabel | ca. 20 m (eine Rolle) | TF-Luna ② (5–6 m), TF-Luna ① (1–2 m), später VL53L1X (ca. 2,5 m) | J8, J17, J11 |
+| **Cat-5e/6-Patchkabel U/UTP** mit Litzenadern (AWG 26/27), Ø ≤ 5,8 mm, Stecker abschneiden | 1 × 50 m (vorhanden, wird aufgeteilt) | TF-Luna ② (ca. 12 m), TF-Luna ① (ca. 2 m), VL53L1X (ca. 2,5 m), Motor (Klemme 1 + 2, 6 + 7) und Reedkontakte – siehe [Kabelanschlüsse](#-kabelanschlüsse) | J8, J17, J11, J4, J6, J13 |
 | Abzweigdose + WAGO 221 | 1 | beim Motor: Cat-Kabel auf Motorklemmen und Reedkontakte aufteilen | – |
-| Litze 2-adrig 0,75 mm² (z. B. LiYY 2 × 0,75) | 2–3 m | 12 V vom Netzteil | J1 |
-| Litze 3-adrig 0,75 mm² (z. B. LiYY 3 × 0,75) | 3–5 m | LED-Streifen am Tor | J18 |
+| Litze 2-adrig 0,82 mm² (18 AWG, CCA) | 15,3 m (vorhanden) | 12 V vom Netzteil, ca. 6 m doppelt verlegt | J1 |
+| Litze 3-adrig 0,75 mm² (18 AWG) | 5 m (vorhanden, Weg vorher messen) | LED-Streifen am Tor | J18 |
 | Aderendhülsen 0,25 mm² und 0,75 mm² | nach Bedarf | Cat-Adern bzw. Litze in den Schraubklemmen | J1, J4, J6, J18 |
 | 3D-Druckteile | 6 Teile + Testteil, Schalterplatte mit Lichtschächten | Gehäuse, siehe [`gehaeuse/DRUCKEN.md`](gehaeuse/DRUCKEN.md) | – |
 
