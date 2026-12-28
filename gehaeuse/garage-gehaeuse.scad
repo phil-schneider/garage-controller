@@ -10,6 +10,8 @@
 //    tray       Unterteil / Wandteil (Platine, Kabel oben, Lüftung + USB + Lichtschranke unten, Antennenbuchse links)
 //    diffusor   LED-Abdeckung für die Nut – transparent/milchig drucken (PETG natur)
 //    difftest   Teststück zur Abdeckung: 3 Dicken nebeneinander (DIFF_TEST), über den leuchtenden Streifen halten
+//    usbdeckel  Abdeckung zum Einstecken für den USB-Ausschnitt
+//    gewindetest  Teststück: 3 gedruckte M12-Gewinde (1/2/3 Stege), Sparversion
 //    platte     Schalterplatte für 4 × MX-Schalter (1,5 mm) mit 4 Lichtschächten – deckend drucken,
 //               Front nach unten (Schächte zeigen nach oben)
 //    kappen     4 Tastenkappen 26 × 14 mm mit Symbolen – transluzent drucken
@@ -92,6 +94,8 @@ LED_U      = 27.6;          // Schachtmitte ab Gehäusemitte (u)          -> gen
 LED_DV     = [-1.5, 3.0];   // Versatz der Schachtmitte in v (obere, untere Reihe) -> gen_board.py: LED_DV
 SHAFT_IN   = [4.0, 7.0];    // Innenmass (u, v)
 SHAFT_WALL = 1.0;
+SHAFT_CUT_R = 0.8;          // rechte Schächte aussen schmaler: Luft zu den Schraubklemmen J3/J18 (gemessen 28.12.2026: ca. 10,9 mm ab Platinenrand)
+function shaft_cut(s) = s[0] > 0 ? SHAFT_CUT_R : 0;
 SHAFT_GAP  = 2.0;           // Luft zwischen Schachtende und Platinenoberfläche (flache SMD-Teile darunter)
 
 // ---------------- Platine im Unterteil ----------------
@@ -105,7 +109,7 @@ USB_Y    = 16;    // USB-C (J2) bei y = 16 auf der Platine
 
 // ---------------- Kabel / Lüftung / Montage ----------------
 GLAND_D  = 12.5;                 // M12 × 1,5 Kabelverschraubung
-GLAND_X  = [-33, -11, 11, 33];
+GLAND_X  = [-38, -19, 0, 19, 38];   // 5 Stück (28.12.2026: VL53L1X dazu), ohne Gegenmutter (gemessen 19,1 mm über Ecken, passt nicht)
 GLAND_Z  = 12;                   // Höhe ab Rückseite
 // Verschraubung unten (TF-Luna 1 / Lichtschranke). Die Platine sitzt direkt an der Unterkante,
 // darum keine Gegenmutter innen: die M12-Verschraubung wird von aussen in einen Sockel
@@ -113,8 +117,17 @@ GLAND_Z  = 12;                   // Höhe ab Rückseite
 // Lage: rechts neben dem Befestigungsloch H3, innen darunter nur flache SMD-Teile (D1, F1).
 GLAND_B_X    = 9.5;    // Mitte ab Gehäusemitte (u)
 GLAND_B_Z    = 15;     // Höhe ab Rückseite: Kabel läuft innen knapp über den flachen Bauteilen
-GLAND_B_CORE = 10.5;   // Kernloch M12 × 1,5
-GLAND_B_BOSS = 6;      // Sockel aussen: 2,5 mm Wand + 6 mm = 8,5 mm Gewinde, nichts ragt nach innen
+// Mitgedrucktes Innengewinde M12 × 1,5 (oben und unten). GLAND_TH = Aussen-Ø des Gewindes im Druck,
+// drei Stufen im Teststück (PART = "gewindetest"), dann hier die passende eintragen.
+GLAND_TH_TEST = [12.2, 12.4, 12.6];
+GLAND_TH     = 12.7;   // Test 28.12.2026: nur 12,6 (3 Stege) liess sich eindrehen; +0,1, weil das Gewinde hier länger ist
+GLAND_TH_H   = 0.75;   // Gewindetiefe je Seite
+GLAND_P      = 1.5;    // Steigung
+GLAND_T_D    = 17.5;   // Sockel oben: Durchmesser
+GLAND_T_L    = 7;      // Sockel oben: Gewindelänge ab Aussenfläche
+USB_W = 16; USB_H = 10;  // USB-C-Ausschnitt: Steckergehäuse gemessen 11,8 × 6,0 mm, Reserve für andere Stecker
+USB_Z = 11.2;          // Mitte ab Rückseite (FLOOR + STANDOFF + PCB_T + 1,6)
+GLAND_B_BOSS = 4.5;    // Sockel aussen: 2,5 mm Wand + 4,5 mm = 7 mm Gewinde, nichts ragt nach innen
 GLAND_B_D    = 18;     // Sockel-Durchmesser
 INSERT_D = 4.0;  INSERT_L = 5.7; // M3-Gewindeeinsatz
 // v1.1.4: nur M3-Zylinderkopfschrauben (DIN 912, M3 × 6 / M3 × 8) und Ruthex-Einsätze M3 × 5,7
@@ -259,12 +272,32 @@ module keyhole() {
     translate([-4.25, 0, FLOOR - 1.2]) cube([8.5, 9, 2]);
     translate([0, 9, FLOOR - 1.2]) cylinder(d = 8.5, h = 2);
 }
+// Gewindeschneider, Achse z, rechtsgängig: Querschnitt mit Radius nach Gewindeprofil, verdreht extrudiert
+module m12_cut(L, d) {
+    N = 30; ro = d/2;
+    function prof(t) = let (a = abs(2*t - 1)) ro - GLAND_TH_H * min(1, max(0, (a - 0.12) / 0.70));
+    linear_extrude(L, twist = -360 * L / GLAND_P, slices = ceil(L / GLAND_P * 12), convexity = 10)
+        polygon([for (i = [0 : N - 1]) let (w = 360 * i / N) prof(i / N) * [cos(w), sin(w)]]);
+    cylinder(d1 = d + 0.8, d2 = d - 1.6, h = 1.2);   // Einlauffase
+}
+// Sockel mit Gewinde in der oberen Wand; Aussenfläche bei y = 0, Sockel nach innen (−y), bis z = 0 gefüllt
+module gland_boss_top() {
+    hull() {
+        rotate([90, 0, 0]) cylinder(d = GLAND_T_D, h = GLAND_T_L);
+        translate([-GLAND_T_D/2, -GLAND_T_L, -GLAND_Z]) cube([GLAND_T_D, GLAND_T_L, 1]);
+    }
+}
+module gland_cut_top(d = GLAND_TH) { translate([0, 0.01, 0]) rotate([90, 0, 0]) m12_cut(GLAND_T_L + 1, d); }
+module usb_window(w = USB_W, h = USB_H, r = 3) { offset(r) square([w - 2*r, h - 2*r], center = true); }
+
 module tray() {
     difference() {
         union() {
             linear_extrude(FLOOR) rrH(W, H, R);
             linear_extrude(DB) ring(W, H, R, W - 2*WALL, H - 2*WALL, R - WALL);
             for (p = PCB_HOLES) translate(concat(pcb_uv(p), [0])) cylinder(d = 7, h = FLOOR + STANDOFF);
+            // Gewindesockel für die 5 Verschraubungen oben (die äusseren füllen auch die runde Gehäuseecke aus)
+            for (x = GLAND_X) translate([x, H, GLAND_Z]) gland_boss_top();
             // Sockel für die Verschraubung unten (bis zur Rückseite verlängert: druckt ohne Stützen)
             hull() {
                 translate([GLAND_B_X, 0.01, GLAND_B_Z]) rotate([90, 0, 0]) cylinder(d = GLAND_B_D, h = GLAND_B_BOSS);
@@ -274,13 +307,11 @@ module tray() {
         // Platine: M3 × 8 (Bohrung 6,7 mm tief, 1,3 mm Rückwand bleibt)
         for (p = PCB_HOLES) translate(concat(pcb_uv(p), [FLOOR + STANDOFF - INSERT_HOLE])) cylinder(d = INSERT_D, h = INSERT_HOLE + 1);
         // Kabelverschraubungen oben
-        for (x = GLAND_X) translate([x, H - WALL - 1, GLAND_Z]) rotate([-90, 0, 0]) cylinder(d = GLAND_D, h = WALL + 2);
+        for (x = GLAND_X) translate([x, H, GLAND_Z]) gland_cut_top();
         // Verschraubung unten: Kernloch durch Sockel und Wand
-        translate([GLAND_B_X, -GLAND_B_BOSS - 1, GLAND_B_Z]) rotate([-90, 0, 0]) cylinder(d = GLAND_B_CORE, h = GLAND_B_BOSS + WALL + 2);
+        translate([GLAND_B_X, -GLAND_B_BOSS - 0.01, GLAND_B_Z]) rotate([-90, 0, 0]) m12_cut(GLAND_B_BOSS + WALL + 1, GLAND_TH);
         // USB-C unten (Service)
-        usb_z = FLOOR + STANDOFF + PCB_T + 1.6;
-        translate([PCB_U0 + USB_Y, -1, usb_z]) rotate([-90, 0, 0]) linear_extrude(WALL + 2)
-            offset(1.5) square([10 - 3, 4.6 - 3], center = true);
+        translate([PCB_U0 + USB_Y, -1, USB_Z]) rotate([-90, 0, 0]) linear_extrude(WALL + 1.5) usb_window();
         // WLAN-Antenne: Bohrung für RP-SMA-Einbaubuchse (linke Seitenwand)
         translate([-W/2 - 1, ANT_Y, ANT_Z]) rotate([0, 90, 0]) linear_extrude(WALL + 2) intersection() {
             circle(d = ANT_HOLE);
@@ -288,7 +319,7 @@ module tray() {
         }
         translate([-W/2 - 0.01, ANT_Y, ANT_Z]) rotate([0, 90, 0]) cylinder(d = ANT_PAD, h = 0.4);
         // Lüftungsschlitze unten (links beim SHT40, Mitte und rechts allgemein; Platz für USB-C und Verschraubung)
-        for (x = [for (a = [-43 : 4 : -31]) a, for (m = [-13 : 4 : -5]) m, for (b = [22 : 4 : 40]) b]) translate([x - 1, -1, 6]) cube([2, WALL + 2, 13]);
+        for (x = [for (a = [-43 : 4 : -35]) a, for (m = [-9 : 4 : -5]) m, for (b = [22 : 4 : 40]) b]) translate([x - 1, -1, 6]) cube([2, WALL + 2, 13]);
         // Schlüssellöcher für die Wandmontage
         for (y = [30, 150]) translate([0, y, 0]) keyhole();
         // Seitenschrauben M3 × 8 Zylinderkopf (Kopf liegt aussen auf) in die Gewindeeinsätze des Frontteils
@@ -312,21 +343,45 @@ module difftest() {
         translate([i * 25, 0, 0]) cube([25.01, GR_W - 0.4, DIFF_TEST[i]]);
 }
 
+// Abdeckung für den USB-Ausschnitt: von aussen einstecken, Druck mit der Aussenseite nach unten
+module usbdeckel() {
+    linear_extrude(1.6) usb_window(USB_W + 3, USB_H + 3, 3.5);
+    translate([0, (USB_H + 3)/2 - 1, 0]) linear_extrude(1.6) offset(1.5) square([5, 2.5], center = true);   // Lasche zum Herausziehen
+    translate([0, 0, 1.59]) linear_extrude(3.2) difference() { usb_window(USB_W - 0.3, USB_H - 0.3, 2.85); usb_window(USB_W - 3.1, USB_H - 3.1, 1.5); }
+}
+
+// Teststück Verschraubungen, Sparversion: 3 dünne Gewinderinge im Einbauabstand 19 mm auf einem Steg.
+// Stege oben auf dem Ring 1/2/3 = GLAND_TH_TEST. Einschrauben von der angefasten Seite.
+module gewindetest() {
+    RD = 14.8; RL = 5.5; zc = RD/2;
+    difference() {
+        union() {
+            translate([-5, -RL, 0]) cube([19 * (len(GLAND_TH_TEST) - 1) + 10, RL, 0.6]);
+            for (i = [0 : len(GLAND_TH_TEST) - 1]) translate([19 * i, 0, zc]) {
+                rotate([90, 0, 0]) cylinder(d = RD, h = RL);
+                translate([-4.5, -RL, -zc]) cube([9, RL, 2]);
+                for (k = [0 : i]) translate([(k - i/2) * 2.2 - 0.5, -RL, zc - 1]) cube([1, RL, 1.8]);
+            }
+        }
+        for (i = [0 : len(GLAND_TH_TEST) - 1]) translate([19 * i, 0.01, zc]) rotate([90, 0, 0]) m12_cut(RL + 1, GLAND_TH_TEST[i]);
+    }
+}
+
 // Schalterplatte in Einbaulage: z = 0 Rückseite, z = PLATE_T Vorderseite (Schalter von vorne einrasten),
 // Lichtschächte ragen von der Rückseite SHAFT_L nach hinten zur Platine.
 module platte_einbau() {
     difference() {
         union() {
             translate([plate_c[0], plate_c[1], 0]) linear_extrude(PLATE_T) rr(plate_w, plate_h, 3);
-            for (s = shaft_pos) translate([s[0], s[1], -SHAFT_L]) linear_extrude(SHAFT_L + 0.01)
-                square([SHAFT_IN[0] + 2*SHAFT_WALL, SHAFT_IN[1] + 2*SHAFT_WALL], center = true);
+            for (s = shaft_pos) translate([s[0] - shaft_cut(s)/2, s[1], -SHAFT_L]) linear_extrude(SHAFT_L + 0.01)
+                square([SHAFT_IN[0] - shaft_cut(s) + 2*SHAFT_WALL, SHAFT_IN[1] + 2*SHAFT_WALL], center = true);
         }
         for (p = btn_pos) translate([p[0], p[1], -1]) linear_extrude(PLATE_T + 2) square([MX_HOLE, MX_HOLE], center = true);
         for (b = plate_bosses) translate([b[0], b[1], -1]) cylinder(d = M3_CLEAR, h = PLATE_T + 2);
         translate([light_c[0], light_c[1], -1]) cylinder(d = 5, h = PLATE_T + 2);
         // Lichtfenster + Schacht (durchgehend)
-        for (s = shaft_pos) translate([s[0], s[1], -SHAFT_L - 1]) linear_extrude(SHAFT_L + PLATE_T + 2)
-            square(SHAFT_IN, center = true);
+        for (s = shaft_pos) translate([s[0] - shaft_cut(s)/2, s[1], -SHAFT_L - 1]) linear_extrude(SHAFT_L + PLATE_T + 2)
+            square([SHAFT_IN[0] - shaft_cut(s), SHAFT_IN[1]], center = true);
     }
 }
 // Druckorientierung: Vorderseite auf dem Bett, Schächte zeigen nach oben (ohne Stützen)
@@ -440,6 +495,8 @@ if (PART == "tray")     tray();
 if (PART == "diffusor") diffusor();
 if (PART == "difftest") difftest();
 if (PART == "platte")   platte();
+if (PART == "usbdeckel") usbdeckel();
+if (PART == "gewindetest") gewindetest();
 if (PART == "kappen")   kappen();
 if (PART == "symbole")  symbole();
 if (PART == "test")     testteil();

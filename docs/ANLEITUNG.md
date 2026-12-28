@@ -37,7 +37,7 @@ Steuerung für den Chamberlain ML1000EV mit Laser-Lichtschranke, Auto-Erkennung,
 | `pcb/JLCPCB_BOM.csv`, `pcb/JLCPCB_CPL.csv` | Stückliste + Bestückungsdatei (nur SMD) |
 | `pcb/Stueckliste_komplett.csv` | Alle Teile inkl. selbst zu lötender THT-Teile |
 | `pcb/top.png`, `pcb/bottom.png` | Vorschau |
-| `gehaeuse/garage-gehaeuse.scad` + `gehaeuse/*.stl` + `gehaeuse/garage-gehaeuse-P2S.3mf` | Gehäuse (parametrisch), druckbare Teile, Bambu-Studio-Projekt, Druckanleitung `gehaeuse/DRUCKEN.md` |
+| `gehaeuse/garage-gehaeuse.scad` + `gehaeuse/*.stl` + `gehaeuse/garage-gehaeuse-P2S-v2.3mf` | Gehäuse (parametrisch), druckbare Teile, Bambu-Studio-Projekt, Druckanleitung `gehaeuse/DRUCKEN.md` |
 | `archiv/v1.1-tasterplatine/` | entfallene Tasterplatine (nur Referenz, nicht bestellen) |
 | `pcb/scripts/` | Generator (`gen_board.py`), Routing (`build.sh`, Freerouting), Fertigungsdaten (`make_outputs.py`) |
 
@@ -209,7 +209,7 @@ Beide Modelle zeigen das Gehäuse im Hochformat mit 4"-Display, 4 rechteckigen T
 
 - Hochformat, ca. **96 × 172 × 42 mm** (v1.1, siehe unten; der erste Entwurf mit 158 mm reicht für das 4"-Modul mit 108 mm Leiterplatte plus zwei Tastenreihen nicht), Druck über Druckservice.
 - **Antenne links oben:** RP-SMA-Einbaubuchse für die externe WLAN-Antenne (Knickgelenk nach oben).
-- **Kabel oben** über 4 Kabelverschraubungen M12 (von links: TF-Luna 2, 12 V, Motor + Reed, LED Tor), jeweils mit Tropfschlaufe. **Unten** eine fünfte M12 für die Lichtschranke (TF-Luna 1), in einen Sockel eingedreht, weil die Platine innen direkt an der Unterkante sitzt.
+- **Kabel oben** über 5 Kabelverschraubungen M12 (von links: TF-Luna 2, 12 V, Motor + Reed, LED Tor, VL53L1X), jeweils mit Tropfschlaufe. **Unten** eine sechste M12 für die Lichtschranke (TF-Luna 1), in einen Sockel eingedreht, weil die Platine innen direkt an der Unterkante sitzt.
 - **Unten:** Lüftungsschlitze (Temperatur/Feuchte-Sensor dort platzieren, weg von ESP und Spannungswandler) und USB-C für Service.
 - **Front:** umlaufendes LED-Band unter milchiger Abdeckung in einer 10-mm-Nut (ca. 30 LEDs bei 60 LED/m), Display oben, 4 rechteckige Taster darunter (2 × 2), Lichtsensor-Fenster mittig zwischen den Tasten (neben dem Display ist kein Platz).
 
@@ -244,7 +244,7 @@ Quelle: `gehaeuse/garage-gehaeuse.scad` (OpenSCAD, alle Masse oben als Parameter
 | Teil | Datei | Material / Druck |
 |---|---|---|
 | Frontteil (Display-Fenster, Tastenführungen, LED-Nut, Steckrand mit Fase) | `gehaeuse-front.stl` | PETG/ASA dunkel, Front nach unten |
-| Unterteil (Wandteil mit Platine, 4 × M12 oben, 1 × M12 unten im Sockel, Lüftung + USB-C unten, RP-SMA-Bohrung links oben, 2 Schlüssellöcher) | `gehaeuse-tray.stl` | PETG/ASA, Rückseite nach unten |
+| Unterteil (Wandteil mit Platine, 5 × M12 oben und 1 × M12 unten mit gedrucktem Gewinde, Lüftung + USB-C unten, RP-SMA-Bohrung links oben, 2 Schlüssellöcher) | `gehaeuse-tray.stl` | PETG/ASA, Rückseite nach unten |
 | LED-Abdeckung für die Nut | `gehaeuse-diffusor.stl` | PETG Translucent, 0,8 mm |
 | Schalterplatte für 4 × MX (1,5 mm) mit 4 Lichtschächten | `gehaeuse-platte.stl` | PETG deckend (Gehäusefarbe), Vorderseite nach unten |
 | 4 Tastenkappen 26 × 14 mm mit Symbolen | `gehaeuse-kappen.stl` (+ `gehaeuse-symbole.stl` für eingelegte Symbole) | transluzent (PETG natur oder Resin), Oberseite nach unten, 100 % Füllung |
@@ -258,7 +258,7 @@ Quelle: `gehaeuse/garage-gehaeuse.scad` (OpenSCAD, alle Masse oben als Parameter
 - WLAN-Antenne: RP-SMA-Buchse des Pigtails in die Bohrung links oben, Pigtail auf U1 stecken (siehe „WLAN-Antenne“).
 - Lichtfenster (3 mm) mittig zwischen den Tasten. Das BH1750-Modul wird hinten auf die Schalterplatte geklebt, Sensor auf das 5-mm-Loch. SHT40 unten links bei den Lüftungsschlitzen, Radar LD2410C im freien Raum über der Platine mit Blick nach vorne (Kunststoff stört das Radar nicht).
 
-**Vor dem Druck nachmessen** und in der `.scad` anpassen: Display-Modul (`MOD_W`, `MOD_H`, `ACT_*`, `ACT_TOP`), MX-Schalter (`STEM_TOP`, Plattenausschnitt 14,0 mm), Kabelverschraubung (`GLAND_D`, unten `GLAND_B_CORE` = Kernloch für M12 × 1,5), Antennenbuchse (`ANT_HOLE`, bei Buchsen mit Abflachung zusätzlich `ANT_FLAT`). Dafür zuerst das Testteil drucken (Platte 1 im 3MF).
+**Vor dem Druck nachmessen** und in der `.scad` anpassen: Display-Modul (`MOD_W`, `MOD_H`, `ACT_*`, `ACT_TOP`), MX-Schalter (`STEM_TOP`, Plattenausschnitt 14,0 mm), Kabelverschraubung (`GLAND_TH` = Durchmesser des gedruckten Gewindes, mit dem Gewindetest prüfen), Antennenbuchse (`ANT_HOLE`, bei Buchsen mit Abflachung zusätzlich `ANT_FLAT`). Dafür zuerst das Testteil drucken (Platte 1 im 3MF).
 
 ### Tastenbeleuchtung (v1.2, ersetzt die Tasterplatine)
 

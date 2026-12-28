@@ -20742,7 +20742,7 @@ Quelle: [`firmware/garage-web.js`](firmware/garage-web.js) – wird per `js_incl
 - PCBA **Standard** (ESP32-Modul und WS2812B-2020 sind bei JLC „Standard Only“). LCSC-Nummern geprüft (01.12.2026, WS2812B-2020-V6 C52917434 am 08.12.2026 – C965555 nicht mehr lieferbar). Drehung der 4 Taster-LEDs D10–D13 am 08.12.2026 in der JLC-Bestückungsvorschau geprüft: passt mit 0° (DO oben links, GND unten links, DI unten rechts, VDD oben rechts). THT-Teile (Relais, Klemmen, JST) und die MX-Schalter selbst löten – siehe `pcb/Stueckliste_komplett.csv`.
 
 **2. Gehäuse drucken** – Anleitung: **[gehaeuse/DRUCKEN.md](gehaeuse/DRUCKEN.md)**
-- Bambu Lab (P2S, mit AMS): [`gehaeuse/garage-gehaeuse-P2S.3mf`](gehaeuse/garage-gehaeuse-P2S.3mf) in Bambu Studio öffnen – 5 Platten, Filamente zugeordnet, Tastenkappen mit eingelegten Symbolen.
+- Bambu Lab (P2S, mit AMS): [`gehaeuse/garage-gehaeuse-P2S-v2.3mf`](gehaeuse/garage-gehaeuse-P2S-v2.3mf) in Bambu Studio öffnen – 5 Platten, Filamente zugeordnet, Tastenkappen mit eingelegten Symbolen.
 - Andere Drucker: STL-Dateien aus [`gehaeuse/`](gehaeuse/). PETG (Gehäuse) und PETG transluzent (Diffusor, Kappen), keine Stützen.
 - Zuerst das Testteil drucken (Platte 1): prüft MX-Schalter, Tastenführung, Gewindeeinsätze, Kabelverschraubung und Antennenbuchse. Display-Modul nachmessen.
 
@@ -20763,7 +20763,7 @@ Quelle: [`firmware/garage-web.js`](firmware/garage-web.js) – wird per `js_incl
 
 Alle Komponenten, die **ausserhalb des Gehäuses** sitzen. Im Gehäuse verbaut sind Display, Taster, Gehäuse-LED-Band, Radar LD2410C, SHT40 und BH1750. Die WLAN-Antenne wird direkt aufs Gehäuse geschraubt (RP-SMA).
 
-Es kommen genau **5 Kabel** aus dem Gehäuse: 4 oben, die alle im selben Kabelkanal zur Decke laufen, und 1 unten zur Lichtschranke. Jedes Kabel hat eine eigene M12-Kabelverschraubung. Kein I²C-Kabel verlässt das Gehäuse, ein I²C-Verstärker ist darum nicht nötig.
+Es kommen bis zu **6 Kabel** aus dem Gehäuse: 5 oben, die alle im selben Kabelkanal zur Decke laufen, und 1 unten zur Lichtschranke. Jedes Kabel hat eine eigene M12-Kabelverschraubung. Das I²C-Kabel zum VL53L1X darf höchstens ca. 3 m lang sein. Ohne VL53L1X die fünfte Öffnung mit einer Verschraubung und einem kurzen Kabelrest oder Blindstopfen schliessen.
 
 | Komponente | Montageort | Anschluss an der Komponente | Anschluss Platine | Kabel (Empfehlung) | Durchführung | Länge ca. |
 |---|---|---|---|---|---|---|
@@ -20771,6 +20771,7 @@ Es kommen genau **5 Kabel** aus dem Gehäuse: 4 oben, die alle im selben Kabelka
 | **Netzteil 12 V**, ≥ 5 A | Steckdose beim Motor (Decke) | je nach Netzteil: Hohlstecker (mit Adapter auf Schraubklemmen) oder Schraubklemmen | **J1** Schraubklemme: 1 = +12 V, 2 = GND | **2 × 0,82 mm² CCA, doppelt verlegt** (oder 1 × 2 × 1,5 mm² Kupfer) | oben, 2. von links | ca. 6 m |
 | **Chamberlain ML1000EV** – Impuls + Blinklicht, dazu **2 Reedkontakte** | Motorkopf (Klemme 1 + 2, 6 + 7), Reedkontakte an der Laufschiene | Schraubklemmen am Antrieb; Reedkontakte mit 2-adrigem Kabelschwanz | **J4**, **J6** (Schraubklemmen), **J13** JST-XH 4 (Pin 4 frei) | **ein Cat-Kabel** (Patchkabel, 7 von 8 Adern belegt) | oben, 3. von links | ca. 6 m bis zum Motor |
 | **LED-Streifen ② Tor** (WS2815, 90 LEDs) | Torlaibung Beifahrerseite | Einspeisekabel 4-adrig, meist JST-SM: +12 V, GND, DI, BI | **J18** Schraubklemme: 1 = +12 V, 2 = DATA, 3 = GND | **LiYY 3 × 0,75 mm²**; BI am Streifen mit GND verbinden | oben, 4. von links | 3–5 m (über 5 m Datenverstärker) |
+| **VL53L1X** Auto-Erkennung (optional) | Halter am Ende der Torschiene, Fahrerseite | Lötpunkte am Modul | **J11** JST-XH 4 | **Netzwerk-Patchkabel** | oben, 5. von links | ca. 2,5 m, max. 3 m |
 | **TF-Luna ①** Lichtschranke | Torlaibung unten, quer über die Einfahrt | wie TF-Luna ② | **J17** JST-XH 4 (Aufdruck „TF-LUNA 2“) | **Netzwerk-Patchkabel** (Litze, Ø ≤ 5,8 mm) | **unten** | 1–2 m |
 | AUX-Relais (optional, frei) | – | je nach Verbraucher | J7 Schraubklemme: NO / COM / NC, max. 30 V DC / 1 A | – | – | – |
 
@@ -20795,8 +20796,8 @@ Es kommen genau **5 Kabel** aus dem Gehäuse: 4 oben, die alle im selben Kabelka
 - **LED-Streifen Tor:** DATA bis ca. 5 m ohne Verstärker. Strom max. 2 A (PTC F3). Fest in der Torlaibung montiert, darum ist kein Spiralkabel nötig.
 - **12 V:** Bei 3 A und 6 m fallen mit 2 × 0,82 mm² CCA einfach ca. 1,2 V ab, doppelt verlegt ca. 0,6 V (gerechnet). Rot mit rot und schwarz mit schwarz an beiden Enden mit WAGO 221 verbinden, von dort ein kurzes einzelnes Stück zu J1.
 - **Netzwerkkabel prüfen:** Farben am Kabel kontrollieren. Hat es einen Schirm, diesen nur am Controller an GND legen. Adern am besten an ein fertiges JST-XH-Kabel löten.
-- **Verschraubung unten:** Die Platine sitzt direkt an der Unterkante, darum hat sie innen keine Gegenmutter. Sie wird von aussen in einen Sockel am Unterteil eingedreht (Kernloch 10,5 mm, Gewinde mit einem M12 × 1,5-Gewindebohrer nachschneiden oder die Verschraubung vorsichtig direkt eindrehen). Die oberen vier werden wie gewohnt mit Gegenmutter montiert.
-- **Reihenfolge oben** (von vorne gesehen, links nach rechts): TF-Luna ②, 12 V, Motor + Reed, LED Tor. Sie folgt der Lage der Stecker auf der Platine (J8 links, Schraubklemmen rechts).
+- **Verschraubungen:** Alle 6 werden mit Gummiring, aber ohne Gegenmutter von aussen in das gedruckte M12 × 1,5-Gewinde im Unterteil gedreht (oben 5, unten 1).
+- **Reihenfolge oben** (von vorne gesehen, links nach rechts): TF-Luna ②, 12 V, Motor + Reed, LED Tor, VL53L1X. Sie folgt der Lage der Stecker auf der Platine (J8 links, Schraubklemmen rechts).
 
 ## 🔧 Hardware – alle Teile einzeln
 
@@ -20815,8 +20816,8 @@ Es kommen genau **5 Kabel** aus dem Gehäuse: 4 oben, die alle im selben Kabelka
 | **LED-Streifen WS2815**, 12 V, 60 LED/m | ca. 1,5 m (90 LEDs) | Torlaibung: Parkanzeige und Warnblinken | J18 |
 | **Netzteil 12 V**, mindestens 5 A | 1 | Versorgung von Controller und LED-Streifen | J1 |
 | **Pigtail U.FL (IPEX MHF I) → RP-SMA-Einbaubuchse**, ca. 15 cm, Kabel 1,13 mm | 1 | vom ESP-Modul zur Antennenbuchse in der linken Gehäusewand (Bohrung 6,5 mm) | U1 (U.FL) |
-| **WLAN-Antenne 2,4 GHz, RP-SMA-Stecker**, 2–3 dBi, mit Knickgelenk | 1 | externe Antenne, muss wie der Pigtail RP-SMA sein | Pigtail |
-| Kabelverschraubung M12 × 1,5 (Klemmbereich ca. 3–6,5 mm) | 5 | 4 oben (mit Gegenmutter), 1 unten (in den Sockel eingedreht) | – |
+| **WLAN-Antenne 2,4 GHz, RP-SMA-Stecker**, 2–3 dBi, mit Knickgelenk | 1 | externe Antenne, muss zum Pigtail passen: beide RP-SMA oder beide SMA (Gerät 1: SMA, Buchse mit Loch, Antenne mit Stift) | Pigtail |
+| Kabelverschraubung M12 × 1,5 (Klemmbereich ca. 3–6,5 mm) | 6 | 5 oben, 1 unten, alle ohne Gegenmutter in das gedruckte Gewinde eingedreht | – |
 | Ruthex-Einsätze M3 × 5,7 + Zylinderkopfschrauben M3 (DIN 912) | 16 Einsätze, 8 × M3 × 8, 8 × M3 × 6 | M3 × 8: Platine (4) + Seitenschrauben Front/Unterteil (4, Einsätze) · M3 × 6: Schalterplatte (4) + Display (4), je in Einsätze | – |
 | Flachbandkabel 14-polig + 2 IDC-Buchsen 2 × 7 | 1 | Display ↔ Hauptplatine | J19 |
 | JST-XH-5-Pigtail, ca. 15–20 cm (aus dem XH-5-Set) + etwas Schaltdraht | 1 | MX-Schalter direkt verdrahten: 1 = GND (an alle 4 Schalter), 2 = Tor auf, 3 = Tor zu, 4 = Stopp, 5 = Licht | J15 |

@@ -90,7 +90,8 @@ def build_objects(stl_dir):
         obj("Frontteil", [("Frontteil", load(stl_dir, "front"), 1)], (128, 128)),
     ]))
     plates.append(("4 Unterteil", [
-        obj("Unterteil", [("Unterteil", load(stl_dir, "tray"), 1)], (128, 128)),
+        obj("Unterteil", [("Unterteil", load(stl_dir, "tray"), 1)], (110, 128)),
+        obj("USB-Abdeckung", [("USB-Abdeckung", load(stl_dir, "usbdeckel"), 1)], (185, 128)),
     ]))
     p5 = [obj("Diffusor", [("Diffusor", load(stl_dir, "diffusor"), 2)], (72, 140), SOLID)]
     for k in range(4):
