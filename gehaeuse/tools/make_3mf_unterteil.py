@@ -62,8 +62,11 @@ def build_objects(stl_dir):
         meshes = centered([p[1] for p in parts])
         return (name, [(p[0], m, p[2]) for p, m in zip(parts, meshes)], xy, cfg or {})
 
-    plates = [("Unterteil v2 – PETG Matte Schwarz", [
-        obj("Unterteil v2", [("Unterteil v2", load(stl_dir, "tray"), 1)], (110, 128)),
+    plates = [("1 Kabel-Einschübe v3 (zuerst)", [
+        obj("Kabelleiste oben v3", [("Kabelleiste", load(stl_dir, "kabelleiste"), 1)], (128, 140)),
+        obj("Kabelstein unten v3", [("Kabelstein", load(stl_dir, "kabelstein"), 1)], (128, 110)),
+    ]), ("2 Unterteil v3", [
+        obj("Unterteil v3", [("Unterteil v3", load(stl_dir, "tray"), 1)], (110, 128)),
         obj("USB-Abdeckung", [("USB-Abdeckung", load(stl_dir, "usbdeckel"), 1)], (185, 128)),
     ])]
     return plates
@@ -219,10 +222,10 @@ def write_3mf(plates, out_path, thumbs=None):
     meta = {
         "Application": f"BambuStudio-{APP_VERSION}",
         "BambuStudio:3mfVersion": "1",
-        "Title": "Garage-Controller – Unterteil v2",
+        "Title": "Garage-Controller – Unterteil v3",
         "Designer": "phil-schneider",
         "Origin": "https://github.com/phil-schneider/garage-controller",
-        "Description": "Unterteil mit 5 + 1 gedruckten M12-Gewinden, USB-Ausschnitt 16 × 10 mm und Abdeckung. PETG Matte Schwarz, keine Stützen.",
+        "Description": "Unterteil mit herausnehmbaren Kabel-Einschüben (5 + 1 gedruckte M12-Gewinde), USB-Ausschnitt 16 × 10 mm und Abdeckung. PETG Matte Schwarz, keine Stützen.",
                 "CreationDate": today,
         "ModificationDate": today,
     }

@@ -9,20 +9,22 @@ Die Versionsnummer steht hinten im Namen. Gehäuse: **PETG Matte Schwarz**, Lich
 | Teil | Datei | Filament |
 |---|---|---|
 | Frontteil | [`garage-front-PETG-P2S-v1.3mf`](garage-front-PETG-P2S-v1.3mf) | PETG Matte Schwarz |
-| Unterteil + USB-Abdeckung | [`garage-unterteil-PETG-P2S-v2.3mf`](garage-unterteil-PETG-P2S-v2.3mf) | PETG Matte Schwarz |
+| Unterteil, 2 Kabel-Einschübe, USB-Abdeckung | [`garage-unterteil-PETG-P2S-v3.3mf`](garage-unterteil-PETG-P2S-v3.3mf) | PETG Matte Schwarz |
 | Schalterplatte | [`garage-schalterplatte-PETG-P2S-v2.3mf`](garage-schalterplatte-PETG-P2S-v2.3mf) | PETG Matte Schwarz |
 | 4 Tastenkappen (Knöpfe) mit Symbolen | [`garage-kappen-PETG-P2S-v1.3mf`](garage-kappen-PETG-P2S-v1.3mf) | PETG Translucent + PETG Matte Schwarz |
 | LED-Abdeckung | [`garage-diffusor-PETG-P2S-v1.3mf`](garage-diffusor-PETG-P2S-v1.3mf) | PETG Translucent |
-| Alles zusammen, 5 Platten | [`garage-gehaeuse-P2S-v2.3mf`](garage-gehaeuse-P2S-v2.3mf) | beide |
+| Alles zusammen, 5 Platten | [`garage-gehaeuse-P2S-v3.3mf`](garage-gehaeuse-P2S-v3.3mf) | beide |
 | Nur zum Testen: M12-Gewinde | [`garage-gewindetest-PETG-P2S-v2.3mf`](garage-gewindetest-PETG-P2S-v2.3mf) | PETG Matte Schwarz |
 
 **Änderungen v2 (28.12.2026), an der bestückten Platine und den Kaufteilen gemessen:**
 - Unterteil: oben 5 statt 4 Verschraubungen (VL53L1X dazu), oben und unten gedrucktes M12 × 1,5-Gewinde statt Gegenmutter (Mutter misst 19,1 mm über die Ecken und hat keinen Platz), USB-C-Ausschnitt 16 × 10 mm mit einsteckbarer Abdeckung.
 - Schalterplatte: rechte Lichtschächte aussen 0,8 mm schmaler, Luft zu den Schraubklemmen J3 / J18.
 
+**Änderung Unterteil v3 (28.12.2026):** Die Verschraubungen sitzen in zwei Einschüben (`kabelleiste` oben, `kabelstein` unten). Bei abgenommenem Frontteil nach vorne herausziehen: So kommt das Gehäuse weg, ohne die angelöteten JST-Stecker abzutrennen. Das Frontteil hält die Einschübe fest und ist unverändert. Platte 1 (Einschübe) zuerst drucken und das Gewinde prüfen.
+
 ## Schnellstart mit Bambu Studio
 
-1. [`garage-gehaeuse-P2S-v2.3mf`](garage-gehaeuse-P2S-v2.3mf) herunterladen und in Bambu Studio öffnen („Als Projekt öffnen“).
+1. [`garage-gehaeuse-P2S-v3.3mf`](garage-gehaeuse-P2S-v3.3mf) herunterladen und in Bambu Studio öffnen („Als Projekt öffnen“).
 2. Drucker **Bambu Lab P2S 0.4 nozzle**, Prozess **0.20mm Standard @BBL P2S** (geändert: 3 Wände, 20 % Füllung) und die beiden Filamente sind schon eingestellt:
    - **Filament 1 – Gehäusefarbe:** Bambu PETG HF (z. B. Dark Gray oder Black)
    - **Filament 2 – Licht:** Bambu PETG Translucent (Transparent 32101)
@@ -35,7 +37,7 @@ Die Datei enthält fünf Platten. In dieser Reihenfolge drucken:
 | 1 | Testteil + Testkappe | 1 + 2 | Passungen prüfen (siehe unten). Kurzer Druck mit wenig Material. |
 | 2 | Schalterplatte | 1 | Schalterplatte trägt die MX-Schalter – 1,5 mm, nicht skalieren. Liegt mit der Vorderseite auf dem Bett, die 4 Lichtschächte (18 mm) zeigen nach oben. **Deckend drucken** (Gehäusefarbe, nicht transluzent), sonst leuchten die Tasten ineinander |
 | 3 | Frontteil | 1 | Sichtseite liegt auf der Texturplatte und bekommt deren Struktur. Einzeln auch als [`garage-front-PETG-P2S-v1.3mf`](garage-front-PETG-P2S-v1.3mf) (nur PETG Matte Schwarz) |
-| 4 | Unterteil + USB-Abdeckung | 1 | Rückseite unten. Grösstes Teil |
+| 4 | Unterteil, 2 Kabel-Einschübe, USB-Abdeckung | 1 | Rückseite unten. Grösstes Teil |
 | 5 | Diffusor + 4 Tastenkappen | 2 (+ 1 für die Symbole) | 100 % Füllung, damit das Licht gleichmässig durchscheint |
 
 <p align="center">
@@ -128,6 +130,8 @@ Die Abdeckung hat keine Clips. Bündig mit der Front einkleben, erst nach dem Le
 |---|---|---|
 | [`gehaeuse-front.stl`](gehaeuse-front.stl) | Frontteil | 1 |
 | [`gehaeuse-tray.stl`](gehaeuse-tray.stl) | Unterteil | 1 |
+| [`gehaeuse-kabelleiste.stl`](gehaeuse-kabelleiste.stl) | Einschub oben, 5 Gewinde | 1 |
+| [`gehaeuse-kabelstein.stl`](gehaeuse-kabelstein.stl) | Einschub unten, 1 Gewinde | 1 |
 | [`gehaeuse-usbdeckel.stl`](gehaeuse-usbdeckel.stl) | Abdeckung für den USB-Ausschnitt | 1 |
 | [`gehaeuse-gewindetest.stl`](gehaeuse-gewindetest.stl) | Teststück M12-Gewinde (1 / 2 / 3 Stege = 12,2 / 12,4 / 12,6 mm) | – |
 | [`gehaeuse-platte.stl`](gehaeuse-platte.stl) | Schalterplatte mit 4 Lichtschächten (Vorderseite unten) | 1 |
@@ -144,7 +148,7 @@ Mehrfarbig in einem anderen Slicer: `kappen` und `symbole` zusammen laden und al
 Kaufteile: 16 × Ruthex-Einsatz M3 × 5,7, 8 × M3 × 8 Zylinderkopf (4 × Platine, 4 × Seite Front/Unterteil), 8 × M3 × 6 Zylinderkopf (4 × Schalterplatte, 4 × Display), 6 × Kabelverschraubung M12 × 1,5, 2 Wandschrauben Ø 4 mm (Kopf ≤ 8 mm) mit Dübel.
 
 1. **Gewindeeinsätze** mit dem Lötkolben (ca. 220 °C) einsetzen: 4 in die Platinen-Dome des Unterteils, 4 von aussen in den Steckrand des Frontteils (seitlich), 4 in die Dome der Schalterplatte und 4 in die Display-Dome (beide Frontteil innen) – zusammen 16.
-2. **Alle 6 Kabelverschraubungen** (5 oben, 1 unten) mit Gummiring, aber ohne Gegenmutter von aussen in die gedruckten Gewinde drehen. Geht es am Anfang streng, ein paarmal vor und zurück drehen.
+2. **Alle 6 Kabelverschraubungen** (5 oben, 1 unten) mit Gummiring, aber ohne Gegenmutter von aussen in die gedruckten Gewinde der beiden Einschübe drehen, dann die Einschübe von vorne ins Unterteil schieben. Geht es am Anfang streng, ein paarmal vor und zurück drehen.
 3. LED-Band (12-V-COB, 5 mm) in die Nut kleben, Anfang mit den Adern unten links (von vorne gesehen): dort ist eine Tasche für den Schrumpfschlauch und ein Schlitz durch den Nutboden nach innen. Die Adern an J3 (1 = +12 V, 2 = Daten, 3 = GND). Nach dem Leuchttest den **Diffusor** bündig einkleben.
 4. **MX-Schalter** von vorne in die Schalterplatte drücken, bis sie einrasten (die Lichtschächte zeigen nach hinten). Auf der Rückseite verdrahten: ein Draht als gemeinsame Masse von Schalter zu Schalter, dazu je ein Draht pro Schalter, alles an einen **XH-5-Pigtail** für J15 (1 = GND, 2 = Tor auf, 3 = Tor zu, 4 = Stopp, 5 = Licht). BH1750-Modul mit dem Sensor auf das 5-mm-Loch in der Mitte kleben. Platte mit 4 × M3 × 6 in die Einsätze der Dome hinter den Tastenführungen schrauben, dann die **Kappen** aufstecken.
 5. **Display** mit dem Glas nach vorne einlegen (Stiftleiste oben) und von hinten mit 4 × M3 × 6 in die Einsätze der Display-Dome schrauben, nur leicht anziehen.

@@ -37,7 +37,7 @@ Steuerung für den Chamberlain ML1000EV mit Laser-Lichtschranke, Auto-Erkennung,
 | `pcb/JLCPCB_BOM.csv`, `pcb/JLCPCB_CPL.csv` | Stückliste + Bestückungsdatei (nur SMD) |
 | `pcb/Stueckliste_komplett.csv` | Alle Teile inkl. selbst zu lötender THT-Teile |
 | `pcb/top.png`, `pcb/bottom.png` | Vorschau |
-| `gehaeuse/garage-gehaeuse.scad` + `gehaeuse/*.stl` + `gehaeuse/garage-gehaeuse-P2S-v2.3mf` | Gehäuse (parametrisch), druckbare Teile, Bambu-Studio-Projekt, Druckanleitung `gehaeuse/DRUCKEN.md` |
+| `gehaeuse/garage-gehaeuse.scad` + `gehaeuse/*.stl` + `gehaeuse/garage-gehaeuse-P2S-v3.3mf` | Gehäuse (parametrisch), druckbare Teile, Bambu-Studio-Projekt, Druckanleitung `gehaeuse/DRUCKEN.md` |
 | `archiv/v1.1-tasterplatine/` | entfallene Tasterplatine (nur Referenz, nicht bestellen) |
 | `pcb/scripts/` | Generator (`gen_board.py`), Routing (`build.sh`, Freerouting), Fertigungsdaten (`make_outputs.py`) |
 
@@ -244,7 +244,7 @@ Quelle: `gehaeuse/garage-gehaeuse.scad` (OpenSCAD, alle Masse oben als Parameter
 | Teil | Datei | Material / Druck |
 |---|---|---|
 | Frontteil (Display-Fenster, Tastenführungen, LED-Nut, Steckrand mit Fase) | `gehaeuse-front.stl` | PETG/ASA dunkel, Front nach unten |
-| Unterteil (Wandteil mit Platine, 5 × M12 oben und 1 × M12 unten mit gedrucktem Gewinde, Lüftung + USB-C unten, RP-SMA-Bohrung links oben, 2 Schlüssellöcher) | `gehaeuse-tray.stl` | PETG/ASA, Rückseite nach unten |
+| Unterteil (Wandteil mit Platine, 5 × M12 oben und 1 × M12 unten mit gedrucktem Gewinde in herausnehmbaren Einschüben `gehaeuse-kabelleiste.stl` / `gehaeuse-kabelstein.stl`, Lüftung + USB-C unten, RP-SMA-Bohrung links oben, 2 Schlüssellöcher) | `gehaeuse-tray.stl` | PETG/ASA, Rückseite nach unten |
 | LED-Abdeckung für die Nut | `gehaeuse-diffusor.stl` | PETG Translucent, 0,8 mm |
 | Schalterplatte für 4 × MX (1,5 mm) mit 4 Lichtschächten | `gehaeuse-platte.stl` | PETG deckend (Gehäusefarbe), Vorderseite nach unten |
 | 4 Tastenkappen 26 × 14 mm mit Symbolen | `gehaeuse-kappen.stl` (+ `gehaeuse-symbole.stl` für eingelegte Symbole) | transluzent (PETG natur oder Resin), Oberseite nach unten, 100 % Füllung |

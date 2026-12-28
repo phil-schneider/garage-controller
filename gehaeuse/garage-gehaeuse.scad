@@ -10,6 +10,8 @@
 //    tray       Unterteil / Wandteil (Platine, Kabel oben, Lüftung + USB + Lichtschranke unten, Antennenbuchse links)
 //    diffusor   LED-Abdeckung für die Nut – transparent/milchig drucken (PETG natur)
 //    difftest   Teststück zur Abdeckung: 3 Dicken nebeneinander (DIFF_TEST), über den leuchtenden Streifen halten
+//    kabelleiste  Einschub oben mit 5 Gewinden, samt Kabeln herausnehmbar
+//    kabelstein   Einschub unten mit 1 Gewinde (Lichtschranke)
 //    usbdeckel  Abdeckung zum Einstecken für den USB-Ausschnitt
 //    gewindetest  Teststück: 3 gedruckte M12-Gewinde (1/2/3 Stege), Sparversion
 //    platte     Schalterplatte für 4 × MX-Schalter (1,5 mm) mit 4 Lichtschächten – deckend drucken,
@@ -290,26 +292,72 @@ module gland_boss_top() {
 module gland_cut_top(d = GLAND_TH) { translate([0, 0.01, 0]) rotate([90, 0, 0]) m12_cut(GLAND_T_L + 1, d); }
 module usb_window(w = USB_W, h = USB_H, r = 3) { offset(r) square([w - 2*r, h - 2*r], center = true); }
 
+// ---- Herausnehmbare Kabeleinschübe (v3, 28.12.2026) ----
+// Die Verschraubungen sitzen in zwei Einschüben, die von vorne (bei offenem Gehäuse) eingeschoben werden:
+// kabelleiste (oben, 5 Stück) und kabelstein (unten, Lichtschranke). Das aufgesetzte Frontteil hält sie fest.
+// So lässt sich das Gehäuse abnehmen, ohne die angelöteten JST-Stecker abzutrennen.
+SL_CL   = 0.2;            // Spiel je Seite
+SL_TOP  = DB - 0.1;       // Oberkante der Einschübe, knapp unter dem Frontteil
+KEY_U   = [-28.5, 28.5];  // T-Nuten der Kabelleiste, zwischen den Verschraubungen
+KEY_Z   = 21;             // Höhe T-Nut (Steckrand des Frontteils beginnt bei DB - LIP_H = 22)
+ST_W    = 9.2;            // Kabelstein: halbe Breite aussen und in der Wand
+ST_T    = 11.3;           // Kabelstein: halbe Breite der Zunge
+ST_Z    = 24;             // Höhe von Zunge und Führungen
+module key2d(c) {         // T-Profil in u/y, y = 0 an der Aussenfläche oben, c = Spiel
+    translate([-1.5 - c, -11.4]) square([3 + 2*c, 5]);
+    translate([-3 - c, -13.2 - c]) square([6 + 2*c, 2 + 2*c]);
+}
+module kabelleiste() {
+    difference() {
+        union() {
+            intersection() {
+                union() {
+                    linear_extrude(SL_TOP) ring(W, H, R, W - 2*WALL, H - 2*WALL, R - WALL);
+                    for (x = GLAND_X) translate([x, H, GLAND_Z]) gland_boss_top();
+                }
+                translate([-W/2, H - GLAND_T_L + SL_CL, FLOOR]) cube([W, GLAND_T_L, DB]);
+            }
+            for (u = KEY_U) translate([u, H, FLOOR]) linear_extrude(KEY_Z - FLOOR) key2d(0);
+        }
+        for (x = GLAND_X) translate([x, H, GLAND_Z]) gland_cut_top();
+    }
+}
+module stein2d(c, dy = 0) {   // Profil in u/y: Aussenteil, Zunge, Wandteil
+    translate([GLAND_B_X, 0]) {
+        translate([-ST_W - c, -GLAND_B_BOSS - dy]) square([2*(ST_W + c), GLAND_B_BOSS + WALL + 2*dy]);
+        translate([-ST_T - c, -2.8 - c]) square([2*(ST_T + c), 2.6 + 2*c]);
+    }
+}
+module kabelstein() {
+    difference() {
+        intersection() {
+            union() {
+                translate([0, 0, FLOOR]) linear_extrude(ST_Z - FLOOR) stein2d(0);
+                translate([GLAND_B_X - ST_W, 0, FLOOR]) cube([2*ST_W, WALL, SL_TOP - FLOOR]);
+            }
+            translate([-W, -20, 0]) cube([2*W, 20 + WALL, DB]);
+        }
+        translate([GLAND_B_X, -GLAND_B_BOSS - 0.01, GLAND_B_Z]) rotate([-90, 0, 0]) m12_cut(GLAND_B_BOSS + WALL + 1, GLAND_TH);
+    }
+}
+
 module tray() {
     difference() {
         union() {
             linear_extrude(FLOOR) rrH(W, H, R);
             linear_extrude(DB) ring(W, H, R, W - 2*WALL, H - 2*WALL, R - WALL);
             for (p = PCB_HOLES) translate(concat(pcb_uv(p), [0])) cylinder(d = 7, h = FLOOR + STANDOFF);
-            // Gewindesockel für die 5 Verschraubungen oben (die äusseren füllen auch die runde Gehäuseecke aus)
-            for (x = GLAND_X) translate([x, H, GLAND_Z]) gland_boss_top();
-            // Sockel für die Verschraubung unten (bis zur Rückseite verlängert: druckt ohne Stützen)
-            hull() {
-                translate([GLAND_B_X, 0.01, GLAND_B_Z]) rotate([90, 0, 0]) cylinder(d = GLAND_B_D, h = GLAND_B_BOSS);
-                translate([GLAND_B_X - GLAND_B_D/2, -GLAND_B_BOSS, 0]) cube([GLAND_B_D, GLAND_B_BOSS + 0.01, 1]);
-            }
+            // Führungen für die Kabelleiste oben (T-Nut) und den Kabelstein unten
+            for (u = KEY_U) translate([u - 5.2, H - 15.4, 0]) cube([10.4, 6.4, KEY_Z]);
+            translate([GLAND_B_X - 14.5, -GLAND_B_BOSS, 0]) cube([29, GLAND_B_BOSS + 0.01, ST_Z]);
         }
+        // Aussparung oben über die ganze Breite, T-Nuten
+        translate([-W, H - GLAND_T_L, FLOOR]) cube([2*W, W, DB]);
+        for (u = KEY_U) translate([u, H, FLOOR]) linear_extrude(DB) key2d(SL_CL);
+        // Aussparung unten
+        translate([0, 0, FLOOR]) linear_extrude(DB) stein2d(SL_CL, 0.01);
         // Platine: M3 × 8 (Bohrung 6,7 mm tief, 1,3 mm Rückwand bleibt)
         for (p = PCB_HOLES) translate(concat(pcb_uv(p), [FLOOR + STANDOFF - INSERT_HOLE])) cylinder(d = INSERT_D, h = INSERT_HOLE + 1);
-        // Kabelverschraubungen oben
-        for (x = GLAND_X) translate([x, H, GLAND_Z]) gland_cut_top();
-        // Verschraubung unten: Kernloch durch Sockel und Wand
-        translate([GLAND_B_X, -GLAND_B_BOSS - 0.01, GLAND_B_Z]) rotate([-90, 0, 0]) m12_cut(GLAND_B_BOSS + WALL + 1, GLAND_TH);
         // USB-C unten (Service)
         translate([PCB_U0 + USB_Y, -1, USB_Z]) rotate([-90, 0, 0]) linear_extrude(WALL + 1.5) usb_window();
         // WLAN-Antenne: Bohrung für RP-SMA-Einbaubuchse (linke Seitenwand)
@@ -319,7 +367,7 @@ module tray() {
         }
         translate([-W/2 - 0.01, ANT_Y, ANT_Z]) rotate([0, 90, 0]) cylinder(d = ANT_PAD, h = 0.4);
         // Lüftungsschlitze unten (links beim SHT40, Mitte und rechts allgemein; Platz für USB-C und Verschraubung)
-        for (x = [for (a = [-43 : 4 : -35]) a, for (m = [-9 : 4 : -5]) m, for (b = [22 : 4 : 40]) b]) translate([x - 1, -1, 6]) cube([2, WALL + 2, 13]);
+        for (x = [for (a = [-43 : 4 : -35]) a, -9, for (b = [27 : 4 : 41]) b]) translate([x - 1, -1, 6]) cube([2, WALL + 2, 13]);
         // Schlüssellöcher für die Wandmontage
         for (y = [30, 150]) translate([0, y, 0]) keyhole();
         // Seitenschrauben M3 × 8 Zylinderkopf (Kopf liegt aussen auf) in die Gewindeeinsätze des Frontteils
@@ -464,6 +512,7 @@ module assembly() {
     // Frontteil: Front nach vorne (−z), Unterteil dahinter
     color("#3a3d42") translate([0, 0, D]) rotate([0, 180, 0]) front();   // gedreht, nicht gespiegelt: Seiten wie in echt
     color("#2f3236") tray();
+    color("#4a5a6a") { kabelleiste(); kabelstein(); }
     // Kabelverschraubungen (Vorschau): 4 oben, 1 unten
     color("#1c1d1f") {
         for (x = GLAND_X) translate([x, H, GLAND_Z]) rotate([-90, 0, 0]) { cylinder(d = 15, h = 5, $fn = 6); cylinder(d1 = 13, d2 = 10, h = 14); }
@@ -492,6 +541,8 @@ module assembly() {
 
 if (PART == "front")    front();
 if (PART == "tray")     tray();
+if (PART == "kabelleiste") translate([0, 0, -FLOOR]) kabelleiste();
+if (PART == "kabelstein")  translate([0, 0, -FLOOR]) kabelstein();
 if (PART == "diffusor") diffusor();
 if (PART == "difftest") difftest();
 if (PART == "platte")   platte();

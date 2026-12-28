@@ -20742,7 +20742,7 @@ Quelle: [`firmware/garage-web.js`](firmware/garage-web.js) – wird per `js_incl
 - PCBA **Standard** (ESP32-Modul und WS2812B-2020 sind bei JLC „Standard Only“). LCSC-Nummern geprüft (01.12.2026, WS2812B-2020-V6 C52917434 am 08.12.2026 – C965555 nicht mehr lieferbar). Drehung der 4 Taster-LEDs D10–D13 am 08.12.2026 in der JLC-Bestückungsvorschau geprüft: passt mit 0° (DO oben links, GND unten links, DI unten rechts, VDD oben rechts). THT-Teile (Relais, Klemmen, JST) und die MX-Schalter selbst löten – siehe `pcb/Stueckliste_komplett.csv`.
 
 **2. Gehäuse drucken** – Anleitung: **[gehaeuse/DRUCKEN.md](gehaeuse/DRUCKEN.md)**
-- Bambu Lab (P2S, mit AMS): [`gehaeuse/garage-gehaeuse-P2S-v2.3mf`](gehaeuse/garage-gehaeuse-P2S-v2.3mf) in Bambu Studio öffnen – 5 Platten, Filamente zugeordnet, Tastenkappen mit eingelegten Symbolen.
+- Bambu Lab (P2S, mit AMS): [`gehaeuse/garage-gehaeuse-P2S-v3.3mf`](gehaeuse/garage-gehaeuse-P2S-v3.3mf) in Bambu Studio öffnen – 5 Platten, Filamente zugeordnet, Tastenkappen mit eingelegten Symbolen.
 - Andere Drucker: STL-Dateien aus [`gehaeuse/`](gehaeuse/). PETG (Gehäuse) und PETG transluzent (Diffusor, Kappen), keine Stützen.
 - Zuerst das Testteil drucken (Platte 1): prüft MX-Schalter, Tastenführung, Gewindeeinsätze, Kabelverschraubung und Antennenbuchse. Display-Modul nachmessen.
 
@@ -20796,7 +20796,7 @@ Es kommen bis zu **6 Kabel** aus dem Gehäuse: 5 oben, die alle im selben Kabelk
 - **LED-Streifen Tor:** DATA bis ca. 5 m ohne Verstärker. Strom max. 2 A (PTC F3). Fest in der Torlaibung montiert, darum ist kein Spiralkabel nötig.
 - **12 V:** Bei 3 A und 6 m fallen mit 2 × 0,82 mm² CCA einfach ca. 1,2 V ab, doppelt verlegt ca. 0,6 V (gerechnet). Rot mit rot und schwarz mit schwarz an beiden Enden mit WAGO 221 verbinden, von dort ein kurzes einzelnes Stück zu J1.
 - **Netzwerkkabel prüfen:** Farben am Kabel kontrollieren. Hat es einen Schirm, diesen nur am Controller an GND legen. Adern am besten an ein fertiges JST-XH-Kabel löten.
-- **Verschraubungen:** Alle 6 werden mit Gummiring, aber ohne Gegenmutter von aussen in das gedruckte M12 × 1,5-Gewinde im Unterteil gedreht (oben 5, unten 1).
+- **Verschraubungen:** Alle 6 werden mit Gummiring, aber ohne Gegenmutter von aussen in das gedruckte M12 × 1,5-Gewinde gedreht (oben 5, unten 1). Die Gewinde sitzen in zwei Einschüben, die sich samt Kabeln nach vorne aus dem Unterteil ziehen lassen. JST-Stecker erst anlöten, wenn das Kabel durch die Verschraubung gesteckt ist.
 - **Reihenfolge oben** (von vorne gesehen, links nach rechts): TF-Luna ②, 12 V, Motor + Reed, LED Tor, VL53L1X. Sie folgt der Lage der Stecker auf der Platine (J8 links, Schraubklemmen rechts).
 
 ## 🔧 Hardware – alle Teile einzeln

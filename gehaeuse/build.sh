@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Erzeugt alle Druckdateien aus garage-gehaeuse.scad:
 #   gehaeuse-*.stl                 einzelne Teile in Druckorientierung
-#   garage-gehaeuse-P2S-v2.3mf        Bambu-Studio-Projekt (5 Platten, PETG Matte Schwarz + PETG Translucent)
+#   garage-gehaeuse-P2S-v3.3mf        Bambu-Studio-Projekt (5 Platten, PETG Matte Schwarz + PETG Translucent)
 #   vorschau/platte-*.png          Plattenbilder (auch als Vorschau im 3MF)
 #   garage-testdruck-P2S-v2.3mf       Testdruck (Testteil + Schalterplatte PLA, Kappen PETG)
 #   garage-kappen-PETG-P2S-v1.3mf     nur die 4 Tastenkappen, alles PETG
@@ -10,7 +10,7 @@
 #   garage-diffusor-PETG-P2S-v1.3mf   nur die LED-Abdeckung, PETG Translucent
 #
 #   garage-schalterplatte-PETG-P2S-v2.3mf  nur die Schalterplatte, PETG Matte Schwarz
-#   garage-unterteil-PETG-P2S-v2.3mf       Unterteil + USB-Abdeckung, PETG Matte Schwarz
+#   garage-unterteil-PETG-P2S-v3.3mf       Unterteil, Kabel-Einschübe, USB-Abdeckung, PETG Matte Schwarz
 #   garage-gewindetest-PETG-P2S-v2.3mf     Teststück für die gedruckten M12-Gewinde
 #
 # Versionsnummer steht hinten im Dateinamen: bei jeder Änderung am Teil hier und in DRUCKEN.md hochzählen.
@@ -20,7 +20,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-PARTS="front tray usbdeckel gewindetest diffusor difftest platte kappen symbole test testkappe testsymbol"
+PARTS="front tray kabelleiste kabelstein usbdeckel gewindetest diffusor difftest platte kappen symbole test testkappe testsymbol"
 for p in $PARTS; do
   echo "STL: $p"
   openscad -q -o "gehaeuse-$p.stl" -D "PART=\"$p\"" garage-gehaeuse.scad &
@@ -38,7 +38,7 @@ echo "Schnittbild Tastenbeleuchtung"
 python3 tools/tasten_licht.py tasten-licht.png
 
 echo "Bambu-Studio-Projekt"
-python3 tools/make_3mf.py . garage-gehaeuse-P2S-v2.3mf vorschau
+python3 tools/make_3mf.py . garage-gehaeuse-P2S-v3.3mf vorschau
 
 echo "Testdruck"
 mkdir -p vorschau/testdruck
@@ -74,7 +74,7 @@ python3 tools/make_3mf_platte.py . garage-schalterplatte-PETG-P2S-v2.3mf vorscha
 echo "Unterteil PETG"
 mkdir -p vorschau/unterteil
 python3 tools/plate_previews_unterteil.py . vorschau/unterteil
-python3 tools/make_3mf_unterteil.py . garage-unterteil-PETG-P2S-v2.3mf vorschau/unterteil
+python3 tools/make_3mf_unterteil.py . garage-unterteil-PETG-P2S-v3.3mf vorschau/unterteil
 
 echo "Gewindetest PETG"
 mkdir -p vorschau/gewindetest
