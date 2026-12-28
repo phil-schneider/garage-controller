@@ -126,7 +126,7 @@ Seit dem 30.11.2026 sitzt auf der Platine das **ESP32-S3-WROOM-1U-N16R8** (LCSC 
    `garage-web.js` in denselben Ordner wie die YAML legen (in Home Assistant: `/config/esphome/`).
 3. Erstes Flashen per USB-C. Falls nötig, BOOT halten und RESET drücken. Danach Updates per WLAN, über ESPHome oder im Browser (Webseite → Einstellungen → Firmware-Update, Datei im „OTA format“).
 4. Anzahl LEDs oben bei `led1_count` / `led2_count` eintragen. **Achtung:** `led_chain_count` (= 4 + led1_count) und `led_band_last` (= 3 + led1_count) mit anpassen.
-5. Display: Falls Farben vertauscht oder invertiert sind, `color_order` (RGB/BGR) bzw. `invert_colors` ändern. Hochformat mit Kabel oben = `rotation: 0` (ST7796 ist nativ 320 × 480).
+5. Display: Falls Farben vertauscht oder invertiert sind, `color_order` (RGB/BGR) bzw. `invert_colors` ändern. Die Drehung steht bei `lvgl:` (`rotation: 180` = Stiftleiste des Displays oben im Gehäuse), sie dreht Bild und Touch.
 
 **Webseite (`garage-web.js`):** `http://garage-controller.local` (oder die IP), Login aus `secrets.yaml`. Läuft komplett auf dem ESP, ohne Internet.
 - **Drei Menüpunkte:** Steuerung, Einstellungen, Info (auf dem Handy als Leiste unten).
@@ -139,6 +139,12 @@ Seit dem 30.11.2026 sitzt auf der Platine das **ESP32-S3-WROOM-1U-N16R8** (LCSC 
 - Neue Entitäten dafür (auch in Home Assistant, meist als Diagnose): „Tor Taste“, „Einparken Restabstand“, „Hindernis-Anzeige“, Info-Sensoren. Die Webseite sucht Entitäten **nach Namen** – wer einen Namen in der YAML ändert, muss ihn oben in `garage-web.js` mitändern.
 - **Firmware-Update im Browser (ab 1.2.0):** Einstellungen → Firmware-Update. Die Seite sichert vorher die Einstellungen und bietet danach „Wiederherstellen“ an, falls etwas abweicht.
 - **Übersicht (ab 1.2.0):** Info zeigt installierte und neueste Version (aus `fw_version` auf GitHub `main`, braucht Internet auf dem Handy) und den Zustand der Bauteile.
+
+**Neu in 1.2.1 (erster Test auf der Hardware, 28.12.2026)**
+- **Bild und Touch um 180° gedreht**, passend zum Einbau (Stiftleiste oben).
+- **LED-Ausgänge:** je `rmt_symbols: 96`. Vorher belegte der erste Streifen den ganzen Speicher, der zweite startete nicht („rmt_enable: invalid argument“ im Log).
+- **Lichtsensor:** misst jede Sekunde statt alle 10 s, gemeldet wird ab 10 % Änderung oder einmal pro Minute.
+- **Display-Beleuchtung lässt sich nur mit Zusatzwiderstand schalten und dimmen:** Das Display zieht seinen LED-Eingang selbst auf 3,3 V (R7, 10 kΩ), die Platine kann ihn nur einschalten. **1 kΩ zwischen LED und GND** (J19 Pin 10 und Pin 3/4) behebt das. Bei der nächsten Platinenversion einplanen.
 
 **Neu in 1.2.0**
 - **Kompiliert:** Bis 1.1.3 brach der Bau ab (`id: exp` kollidiert mit einer C-Funktion).
@@ -200,7 +206,7 @@ Beide Modelle zeigen das Gehäuse im Hochformat mit 4"-Display, 4 rechteckigen T
 
 ### Display
 
-- **4" SPI-TFT, ST7796S, 480 × 320**, mit kapazitivem Touch (FT6336U, I²C), hochkant eingebaut (der ST7796 ist nativ hochkant, also `rotation: 0`). Alternative: 3,5" IPS (besser von schräg ablesbar, die 4"-Module sind meist TN).
+- **4" SPI-TFT, ST7796S, 480 × 320**, mit kapazitivem Touch (FT6336U, I²C), hochkant eingebaut (der ST7796 ist nativ hochkant; `lvgl: rotation: 180`, weil die Stiftleiste oben im Gehäuse sitzt). Alternative: 3,5" IPS (besser von schräg ablesbar, die 4"-Module sind meist TN).
 - Bezugsquelle z. B. AliExpress, ca. 10–20 $ mit Touch.
 - **Ansichten je nach Situation (LVGL-Seiten)** – in v1.1 umgesetzt: Ruhe, Einparkhilfe, Hindernis:
   - Ruhe: Torstatus, Temperatur, Feuchte, Auto in Garage.

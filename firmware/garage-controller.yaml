@@ -6,6 +6,10 @@
 #  4 Taster, Reed, Radar-OUT, Status-LED über PCA9555 (I2C 0x20), J14 als Reserve-Eingang
 #  LED-Streifen (WS2812/WS2815)
 #
+#  Neu in 1.2.1: Bild um 180° gedreht (Stiftleiste des Displays oben im Gehäuse), LED-Ausgänge
+#  teilen sich den RMT-Speicher (vorher startete der zweite nicht: "rmt_enable: invalid argument"),
+#  Lichtsensor misst jede Sekunde statt alle 10 s.
+#
 #  Neu in 1.2.0: lässt sich kompilieren (io_exp), läuft ohne Home Assistant normal weiter,
 #  Simulation, Update im Browser, Laser-Ausfall-Schutz, erster Tipp weckt nur das Display,
 #  Laser und Bewegungsmelder als eigene Geräte in Home Assistant, VL53L1X (optional, J11).
@@ -18,7 +22,7 @@
 substitutions:
   name: garage-controller
   friendly_name: Garage
-  fw_version: "1.2.0"      # eigene Firmware-Version (Webseite → Info, Home Assistant)
+  fw_version: "1.2.1"      # eigene Firmware-Version (Webseite → Info, Home Assistant)
   # WLAN-Sendeleistung. Externe Antenne am U.FL des WROOM-1U (Pigtail -> RP-SMA am Gehäuse).
   # Grenzwert CH/EU 2,4 GHz: 20 dBm (100 mW) EIRP = Sendeleistung + Antennengewinn - Kabelverlust.
   # 2-3-dBi-Antenne: 17dB. Bei 5 dBi: 15dB. Ohne Antennengewinn wären bis 20dB möglich.
@@ -444,6 +448,7 @@ light:
     internal: true
     pin: ${pin_led_strip}
     num_leds: ${led_chain_count}
+    rmt_symbols: 96          # ESP32-S3 hat 192 für alle Ausgänge zusammen, Standard wären 192 pro Streifen
     chipset: WS2812        # WS2812B-2020 und WS2815 sind timing-kompatibel
     channel_colors: GRB
     restore_mode: ALWAYS_ON  # muss an sein, die Teile (Partitionen) schalten einzeln
@@ -526,6 +531,7 @@ light:
     name: "LED Tor"
     pin: ${pin_led_strip2}
     num_leds: ${led2_count}
+    rmt_symbols: 96          # siehe led_chain
     chipset: WS2812        # WS2815 (12 V) ist timing-kompatibel
     channel_colors: GRB
     restore_mode: ALWAYS_OFF
@@ -1313,7 +1319,11 @@ sensor:
     id: lux
     name: "Helligkeit"
     device_id: dev_env
-    update_interval: 10s
+    update_interval: 1s
+    filters:                 # Änderung ab 10 % sofort melden, sonst höchstens einmal pro Minute
+      - or:
+          - throttle: 60s
+          - delta: 10%
     on_value:
       - lambda: |-
           id(bl_level) = x < 5 ? 0.25f : (x < 100 ? 0.6f : 1.0f);
@@ -1781,7 +1791,6 @@ display:
     data_rate: 40MHz
     color_order: BGR
     invert_colors: false
-    rotation: 0              # Hochformat, Kabel oben
     auto_clear_enabled: false
     update_interval: never
 
@@ -1803,6 +1812,7 @@ touchscreen:
 lvgl:
   displays: [lcd]
   touchscreens: [touch]
+  rotation: 180            # Hochformat, Stiftleiste oben im Gehäuse; dreht Bild und Touch
   default_font: f_text
   style_definitions:
     - id: big_btn
