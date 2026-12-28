@@ -6,6 +6,9 @@
 #  4 Taster, Reed, Radar-OUT, Status-LED über PCA9555 (I2C 0x20), J14 als Reserve-Eingang
 #  LED-Streifen (WS2812/WS2815)
 #
+#  Neu in 1.3.0: Menü auf dem Display (3 x schnell oben auf die Anzeige tippen): Info, Sensoren live, Einstellungen für Tor,
+#  Licht und Einparken, Simulation und Neustart.
+#
 #  Neu in 1.2.1: Bild um 180° gedreht (Stiftleiste des Displays oben im Gehäuse), LED-Ausgänge
 #  teilen sich den RMT-Speicher (vorher startete der zweite nicht: "rmt_enable: invalid argument"),
 #  Lichtsensor misst jede Sekunde statt alle 10 s.
@@ -22,7 +25,7 @@
 substitutions:
   name: garage-controller
   friendly_name: Garage
-  fw_version: "1.2.1"      # eigene Firmware-Version (Webseite → Info, Home Assistant)
+  fw_version: "1.3.0"      # eigene Firmware-Version (Webseite → Info, Home Assistant)
   # WLAN-Sendeleistung. Externe Antenne am U.FL des WROOM-1U (Pigtail -> RP-SMA am Gehäuse).
   # Grenzwert CH/EU 2,4 GHz: 20 dBm (100 mW) EIRP = Sendeleistung + Antennengewinn - Kabelverlust.
   # 2-3-dBi-Antenne: 17dB. Bei 5 dBi: 15dB. Ohne Antennengewinn wären bis 20dB möglich.
@@ -308,8 +311,23 @@ globals:
   - id: bl_level            # Display-Helligkeit 0..1 (aus BH1750)
     type: float
     initial_value: "1.0"
-  - id: cur_page             # 0 = Ruhe, 1 = Einparken, 2 = Hindernis
+  - id: cur_page             # 0 = Ruhe, 1 = Einparken, 2 = Hindernis, 3 = Menü
     type: int
+    initial_value: "0"
+  - id: menu_ms              # letzte Berührung im Menü (nach 60 s zurück zur Ruhe-Seite)
+    type: uint32_t
+    initial_value: "0"
+  - id: tap_cnt              # schnelle Tipps auf die Anzeige (3 = Menü öffnen)
+    type: int
+    initial_value: "0"
+  - id: tap_ms
+    type: uint32_t
+    initial_value: "0"
+  - id: tap_burst            # Menü gerade geöffnet: weitere schnelle Tipps (4., 5. ...) lösen dort nichts aus
+    type: bool
+    initial_value: "false"
+  - id: restart_ms           # erster Tipp auf „Neu starten“ (0 = keine Rückfrage offen)
+    type: uint32_t
     initial_value: "0"
   - id: obstacle_ms          # Zeitpunkt des letzten Hindernisses
     type: uint32_t
@@ -885,6 +903,232 @@ script:
       - delay: 120s
       - light.turn_off: backlight
 
+  # ---- Menü auf dem Display ----
+  # 3 x schnell (je höchstens 0,6 s Pause) auf die Anzeige getippt, nicht auf die Tasten „Tor“ und „Licht“
+  - id: menu_open
+    then:
+      - lambda: |-
+          id(tap_cnt) = millis() - id(tap_ms) < 600 ? id(tap_cnt) + 1 : 1;
+          id(tap_ms) = millis();
+          if (id(tap_cnt) < 3) return;
+          id(tap_cnt) = 0;
+          id(tap_burst) = false;
+          id(menu_show).execute(1);
+          id(tap_burst) = true;
+
+  # Seite zeigen: 0 = Menü verlassen, 1 = Menü, 2 = Info, 3 = Sensoren, 4 = Tor, 5 = Licht, 6 = Einparken, 7 = Gerät
+  - id: menu_show
+    mode: queued
+    parameters:
+      seite: int
+    then:
+      - if:
+          condition:
+            lambda: |-
+              if (id(tap_burst) && millis() - id(tap_ms) < 600) { id(tap_ms) = millis(); return false; }
+              id(tap_burst) = false;
+              return !id(touch_is_wake) && id(cur_page) != 2;   // Hindernis-Anzeige geht vor
+          then:
+            - lambda: |-
+                id(cur_page) = seite == 0 ? 0 : 3;
+                id(menu_ms) = millis();
+                id(restart_ms) = 0;
+            - script.execute: menu_refresh
+            - if:
+                condition:
+                  lambda: 'return seite == 0;'
+                then:
+                  - lvgl.page.show: main_page
+            - if:
+                condition:
+                  lambda: 'return seite == 1;'
+                then:
+                  - lvgl.page.show: menu_page
+            - if:
+                condition:
+                  lambda: 'return seite == 2;'
+                then:
+                  - lvgl.page.show: info_page
+            - if:
+                condition:
+                  lambda: 'return seite == 3;'
+                then:
+                  - lvgl.page.show: sensor_page
+            - if:
+                condition:
+                  lambda: 'return seite == 4;'
+                then:
+                  - lvgl.page.show: tor_page
+            - if:
+                condition:
+                  lambda: 'return seite == 5;'
+                then:
+                  - lvgl.page.show: licht_page
+            - if:
+                condition:
+                  lambda: 'return seite == 6;'
+                then:
+                  - lvgl.page.show: parken_page
+            - if:
+                condition:
+                  lambda: 'return seite == 7;'
+                then:
+                  - lvgl.page.show: geraet_page
+
+  # Tipp auf eine Einstellung. Geändert werden dieselben Werte wie auf der Webseite und in Home Assistant.
+  - id: menu_tap
+    mode: queued
+    max_runs: 10
+    parameters:
+      was: int
+    then:
+      - lambda: |-
+          if (id(tap_burst) && millis() - id(tap_ms) < 600) { id(tap_ms) = millis(); return; }
+          id(tap_burst) = false;
+          if (id(touch_is_wake) || id(cur_page) != 3) return;
+          id(menu_ms) = millis();
+          auto zahl = [](number::Number *n, bool mehr) {
+            auto c = n->make_call();
+            if (mehr) c.number_increment(false); else c.number_decrement(false);
+            c.perform();
+          };
+          switch (was) {
+            case 1: id(obstacle_mode).make_call().select_next(true).perform(); break;
+            case 2: id(fault_reopen).toggle(); break;
+            case 3: id(warn_before_close).toggle(); break;
+            case 4: id(auto_light).toggle(); break;
+            case 5: id(led_strip).toggle().perform(); break;
+            case 6: {
+              if (id(key_leds).remote_values.is_on()) { id(key_leds).turn_off().perform(); break; }
+              auto c = id(key_leds).turn_on();
+              c.set_effect("Status");
+              c.perform();
+              break;
+            }
+            case 7: id(park_auto).toggle(); break;
+            case 8: id(sim_switch).toggle(); break;
+            case 9:                                // Neustart: zweiter Tipp innert 5 s, nie während der Fahrt
+              if (id(door_dir) != 0 || id(motor_running).state) { id(restart_ms) = 0; break; }
+              if (id(restart_ms) != 0 && millis() - id(restart_ms) < 5000) { id(btn_restart).press(); break; }
+              id(restart_ms) = millis();
+              break;
+            case 10: case 11: zahl(id(luna_threshold), was & 1); break;
+            case 12: case 13: zahl(id(light_off_delay), was & 1); break;
+            case 14: case 15: zahl(id(park_far_cm), was & 1); break;
+            case 16: case 17: zahl(id(park_stop_cm), was & 1); break;
+            case 18: case 19: zahl(id(car_threshold_cm), was & 1); break;
+            case 20: case 21: zahl(id(hood_threshold_cm), was & 1); break;
+          }
+      - script.execute: menu_refresh
+
+  # Werte auf allen Menüseiten nachführen (gezeichnet wird nur, was sich geändert hat)
+  - id: menu_refresh
+    mode: restart
+    then:
+      - lambda: |-
+          const uint32_t WEISS = 0xFFFFFF, ROT = 0xFF5050, GRAU = 0x7F8B99;
+          auto text = [](lv_obj_t *o, const std::string &t, uint32_t farbe) {
+            if (t == lv_label_get_text(o)) return;
+            lv_label_set_text(o, t.c_str());
+            lv_obj_set_style_text_color(o, lv_color_hex(farbe), 0);
+          };
+          auto an = [](lv_obj_t *o, bool ein) {
+            if (lv_obj_has_state(o, LV_STATE_CHECKED) == ein) return;
+            if (ein) lv_obj_add_state(o, LV_STATE_CHECKED); else lv_obj_remove_state(o, LV_STATE_CHECKED);
+          };
+          auto f = [](const char *fmt, float v) -> std::string {
+            if (std::isnan(v)) return "--";
+            char b[40]; snprintf(b, sizeof(b), fmt, v); return b;
+          };
+          auto wert = [](sensor::Sensor *x) { return x->has_state() ? x->state : NAN; };
+          auto oder = [](const std::string &t) { return t.empty() ? std::string("--") : t; };
+
+          // Info
+          text(id(i_fw), "${fw_version}", WEISS);
+          text(id(i_build), oder(id(info_build).state.substr(0, 16)), WEISS);
+          text(id(i_esphome), oder(id(info_esphome).state), WEISS);
+          text(id(i_host), oder(id(info_host).state), WEISS);
+          text(id(i_ip), oder(id(info_ip).state), WEISS);
+          text(id(i_ssid), oder(id(info_ssid).state), WEISS);
+          text(id(i_rssi), f("%.0f dBm", wert(id(info_rssi))), WEISS);
+          float up = wert(id(info_uptime));
+          if (std::isnan(up)) text(id(i_up), "unter 1 min", WEISS);
+          else {
+            int m = (int) (up / 60);
+            char b[32];
+            if (m >= 1440) snprintf(b, sizeof(b), "%d d %d h", m / 1440, m % 1440 / 60);
+            else snprintf(b, sizeof(b), "%d h %d min", m / 60, m % 60);
+            text(id(i_up), b, WEISS);
+          }
+          text(id(i_temp), f("%.0f °C", wert(id(info_esp_temp))), WEISS);
+          text(id(i_mem), f("%.0f kB", wert(id(info_free)) / 1024.0f), WEISS);
+          text(id(i_reset), oder(id(info_reset).state), WEISS);
+
+          // Sensoren: Zustand aus „Bauteile“ (alle 10 s), Messwerte live
+          auto zustand = [](const char *name) -> std::string {
+            std::string t = ";" + id(part_state).state, k = std::string(";") + name + "=";
+            auto p = t.find(k);
+            if (p == std::string::npos) return "--";
+            p += k.size();
+            return t.substr(p, t.find(';', p) - p);
+          };
+          auto teil = [&](lv_obj_t *o, const char *name) {
+            std::string z = zustand(name);
+            text(o, z, z == "ok" || z == "--" ? WEISS : ROT);
+          };
+          bool l1 = !id(laser_fault).state, l2 = !id(laser2_fault).state;
+          bool l2_neu = id(luna2_dist_cm) > 0 && millis() - id(luna2_last_ms) < 1000;
+          float d1 = l1 && id(luna_dist_cm) >= 0 ? id(luna_dist_cm) : NAN, d2 = l2_neu ? id(luna2_dist_cm) : NAN;
+          text(id(s_l1), l1 ? (std::isnan(d1) ? "ungültig" : f("%.0f cm", d1)) : "kein Signal", l1 ? WEISS : ROT);
+          text(id(s_l1s), l1 ? f("%.0f", id(luna_strength)) : "--", WEISS);
+          text(id(s_l2), l2 ? (std::isnan(d2) ? "ungültig" : f("%.0f cm", d2)) : "kein Signal", l2 ? WEISS : ROT);
+          text(id(s_l2s), l2 ? f("%.0f", id(luna2_strength)) : "--", WEISS);
+          float haube = wert(id(hood_cm));
+          text(id(s_hood), std::isnan(haube) ? "nicht vorhanden" : f("%.0f cm", haube), std::isnan(haube) ? GRAU : WEISS);
+          bool radar = zustand("Bewegungsmelder") != "kein Signal";
+          text(id(s_rad), radar || id(sim_on) ? (id(radar_presence).state ? "Person erkannt" : "niemand") : "kein Signal", radar || id(sim_on) ? WEISS : ROT);
+          bool klima = !std::isnan(wert(id(temp)));
+          text(id(s_klima), klima ? f("%.1f °C", wert(id(temp))) + "  " + f("%.0f %%", wert(id(hum))) : "kein Signal", klima ? WEISS : ROT);
+          bool licht = !std::isnan(wert(id(lux)));
+          text(id(s_lux), licht ? f("%.0f lx", wert(id(lux))) : "kein Signal", licht ? WEISS : ROT);
+          text(id(s_reed), id(reed_closed).state ? (id(reed_open).state ? "beide zu (Fehler)" : "Tor zu") : (id(reed_open).state ? "Tor offen" : "dazwischen"),
+               id(reed_closed).state && id(reed_open).state ? ROT : WEISS);
+          text(id(s_mot), id(motor_running).state ? "fährt" : "steht", WEISS);
+          teil(id(s_tp), "Touch");
+          teil(id(s_ex), "Port-Expander");
+
+          // Einstellungen
+          auto jetzt = [&](const char *name, float v) {
+            return std::isnan(v) ? std::string(name) : std::string(name) + " (jetzt " + f("%.0f cm)", v);
+          };
+          text(id(m_react), std::string(id(obstacle_mode).current_option()), WEISS);
+          an(id(m_fault), id(fault_reopen).state);
+          an(id(m_warn), id(warn_before_close).state);
+          text(id(m_beam_n), jetzt("Schranke Schwelle", d1), 0xAAAAAA);
+          text(id(m_beam), f("%.0f cm", id(luna_threshold).state), WEISS);
+          an(id(m_auto), id(auto_light).state);
+          an(id(m_led), id(led_strip).remote_values.is_on());
+          an(id(m_keys), id(key_leds).remote_values.is_on());
+          int sek = (int) id(light_off_delay).state;
+          char b[32];
+          if (sek < 60) snprintf(b, sizeof(b), "%d s", sek);
+          else snprintf(b, sizeof(b), "%d:%02d min", sek / 60, sek % 60);
+          text(id(m_off), b, WEISS);
+          an(id(m_park), id(park_auto).state);
+          text(id(m_far_n), jetzt("Anzeige ab", d2), 0xAAAAAA);
+          text(id(m_far), f("%.0f cm", id(park_far_cm).state), WEISS);
+          text(id(m_stop_n), jetzt("Stopp bei", d2), 0xAAAAAA);
+          text(id(m_stop), f("%.0f cm", id(park_stop_cm).state), WEISS);
+          text(id(m_car_n), jetzt("Auto erkannt unter", d2), 0xAAAAAA);
+          text(id(m_car), f("%.0f cm", id(car_threshold_cm).state), WEISS);
+          text(id(m_hood_n), jetzt("Motorhaube unter", haube), 0xAAAAAA);
+          text(id(m_hood), f("%.0f cm", id(hood_threshold_cm).state), WEISS);
+          an(id(m_sim), id(sim_on));
+          bool faehrt = id(door_dir) != 0 || id(motor_running).state;
+          if (id(restart_ms) != 0 && millis() - id(restart_ms) >= 5000) id(restart_ms) = 0;
+          text(id(m_restart), faehrt ? "Neustart gesperrt, Tor fährt" : (id(restart_ms) != 0 ? "Wirklich? Nochmals tippen" : "Neu starten"),
+               faehrt ? GRAU : (id(restart_ms) != 0 ? ROT : WEISS));
+
   # Grosse "Tor"-Taste (Display und Webseite): zu -> auf, fährt -> Stopp, sonst -> zu
   - id: door_button
     mode: single
@@ -970,6 +1214,7 @@ button:
     on_press:
       - script.execute: pulse_impuls
   - platform: restart
+    id: btn_restart
     name: "Neustart"
   - platform: template
     name: "Sim Einparken abspielen"
@@ -1136,6 +1381,20 @@ interval:
   # Display aktualisieren + automatisch auf Einparkhilfe umschalten
   - interval: 500ms
     then:
+      # Menü: Werte auffrischen, nach 60 s ohne Berührung zurück. Einparken unterbricht das Menü
+      # nicht (sonst liesse sich die Einparkhilfe nicht einstellen, wenn das Auto dasteht), ein Hindernis schon.
+      - if:
+          condition:
+            lambda: 'return id(cur_page) == 3;'
+          then:
+            - if:
+                condition:
+                  lambda: 'return millis() - id(menu_ms) > 60000;'
+                then:
+                  - lambda: 'id(cur_page) = 0;'
+                  - lvgl.page.show: main_page
+                else:
+                  - script.execute: menu_refresh
       # Hindernis-Seite bleibt 10 s stehen
       - if:
           condition:
@@ -1347,20 +1606,24 @@ sensor:
       device_id: dev_radar
 
   - platform: wifi_signal
+    id: info_rssi
     name: "WLAN Signal"
     update_interval: 30s
 
   # ---- Info-Seite der Webseite ----
   - platform: uptime
+    id: info_uptime
     name: "Laufzeit"
     update_interval: 60s
     entity_category: diagnostic
   - platform: internal_temperature
+    id: info_esp_temp
     name: "ESP Temperatur"
     update_interval: 60s
     entity_category: diagnostic
   - platform: debug
     free:
+      id: info_free
       name: "Freier Speicher"
       entity_category: diagnostic
     psram:
@@ -1720,9 +1983,11 @@ text_sensor:
       return {"teilweise offen"};
   - platform: wifi_info
     ip_address:
+      id: info_ip
       name: "IP-Adresse"
       entity_category: diagnostic
     ssid:
+      id: info_ssid
       name: "WLAN Name"
       entity_category: diagnostic
     bssid:
@@ -1752,6 +2017,7 @@ text_sensor:
     entity_category: diagnostic
     update_interval: never
   - platform: version
+    id: info_esphome
     name: "ESPHome Version"
     hide_timestamp: true
     entity_category: diagnostic
@@ -1760,6 +2026,7 @@ text_sensor:
       name: "Geräteinfo"
       entity_category: diagnostic
     reset_reason:
+      id: info_reset
       name: "Neustart-Grund"
       entity_category: diagnostic
 
@@ -1776,6 +2043,10 @@ font:
     id: f_text
     size: 26
     glyphs: *txt
+  - file: "gfonts://Roboto"
+    id: f_small              # Menü; alle ASCII-Zeichen wegen WLAN-Namen
+    size: 20
+    glyphs: " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~°äöüÄÖÜß"
   - file: "gfonts://Roboto@700"
     id: f_park
     size: 150
@@ -1805,7 +2076,7 @@ touchscreen:
     # Erste Berührung auf dunklem Display weckt nur. Das Merkmal gilt bis zur nächsten Berührung,
     # weil LVGL den Klick erst beim Loslassen meldet.
     on_touch:
-      - lambda: 'id(touch_is_wake) = !id(backlight).remote_values.is_on();'
+      - lambda: 'id(touch_is_wake) = !id(backlight).remote_values.is_on(); id(menu_ms) = millis();'
       - script.execute: display_wake
 
 
@@ -1818,6 +2089,18 @@ lvgl:
     - id: big_btn
       radius: 18
       bg_color: 0x2A3440
+    - id: menu_row           # Zeilen und Tasten im Menü
+      radius: 12
+      bg_color: 0x2A3440
+      border_width: 0
+      shadow_width: 0
+      pad_all: 0
+    - id: menu_flat          # Zurück-Pfeil
+      radius: 12
+      bg_opa: TRANSP
+      border_width: 0
+      shadow_width: 0
+      pad_all: 0
   pages:
     - id: main_page
       bg_color: 0x101418
@@ -1864,6 +2147,18 @@ lvgl:
             y: 230
             text_color: 0xFF4040
             text: ""
+        - obj:                     # unsichtbar über der Anzeige: 3 x schnell tippen öffnet das Menü
+            x: 0
+            y: 0
+            width: 320
+            height: 262
+            bg_opa: TRANSP
+            border_width: 0
+            radius: 0
+            scrollable: false
+            clickable: true
+            on_click:
+              - script.execute: menu_open
         - button:
             id: btn_door
             align: BOTTOM_MID
@@ -1916,6 +2211,10 @@ lvgl:
             radius: 0
             border_width: 0
             bg_color: 0x0A6B2A
+            scrollable: false
+            clickable: true
+            on_click:              # auch beim Einparken: 3 x schnell tippen öffnet das Menü
+              - script.execute: menu_open
             widgets:
               - label:
                   align: TOP_MID
@@ -1964,3 +2263,562 @@ lvgl:
                   y: 140
                   text_color: 0xFFFFFF
                   text: "Tor öffnet wieder"
+
+    # ---- Menü (3 x schnell auf die Anzeige tippen): cur_page = 3, Seitennummern siehe Skript menu_show ----
+    - id: menu_page
+      bg_color: 0x101418
+      scrollable: false
+      widgets:
+        - button:
+            x: 0
+            y: 0
+            width: 76
+            height: 58
+            styles: menu_flat
+            pressed: {bg_color: 0x3D6FA3}
+            on_click:
+              - script.execute: {id: menu_show, seite: 0}
+            widgets:
+              - label: {align: CENTER, text_font: montserrat_28, text_color: 0xFFFFFF, text: "\uF053"}
+        - label: {align: TOP_MID, y: 14, text_color: 0xFFFFFF, text: "Menü"}
+        - button:
+            x: 12
+            y: 68
+            width: 296
+            height: 60
+            styles: menu_row
+            pressed: {bg_color: 0x3D6FA3}
+            on_click:
+              - script.execute: {id: menu_show, seite: 2}
+            widgets:
+              - label: {align: LEFT_MID, x: 16, text_color: 0xFFFFFF, text: "Info"}
+              - label: {align: RIGHT_MID, x: -14, text_font: montserrat_28, text_color: 0x7F8B99, text: "\uF054"}
+        - button:
+            x: 12
+            y: 136
+            width: 296
+            height: 60
+            styles: menu_row
+            pressed: {bg_color: 0x3D6FA3}
+            on_click:
+              - script.execute: {id: menu_show, seite: 3}
+            widgets:
+              - label: {align: LEFT_MID, x: 16, text_color: 0xFFFFFF, text: "Sensoren"}
+              - label: {align: RIGHT_MID, x: -14, text_font: montserrat_28, text_color: 0x7F8B99, text: "\uF054"}
+        - button:
+            x: 12
+            y: 204
+            width: 296
+            height: 60
+            styles: menu_row
+            pressed: {bg_color: 0x3D6FA3}
+            on_click:
+              - script.execute: {id: menu_show, seite: 4}
+            widgets:
+              - label: {align: LEFT_MID, x: 16, text_color: 0xFFFFFF, text: "Tor"}
+              - label: {align: RIGHT_MID, x: -14, text_font: montserrat_28, text_color: 0x7F8B99, text: "\uF054"}
+        - button:
+            x: 12
+            y: 272
+            width: 296
+            height: 60
+            styles: menu_row
+            pressed: {bg_color: 0x3D6FA3}
+            on_click:
+              - script.execute: {id: menu_show, seite: 5}
+            widgets:
+              - label: {align: LEFT_MID, x: 16, text_color: 0xFFFFFF, text: "Licht"}
+              - label: {align: RIGHT_MID, x: -14, text_font: montserrat_28, text_color: 0x7F8B99, text: "\uF054"}
+        - button:
+            x: 12
+            y: 340
+            width: 296
+            height: 60
+            styles: menu_row
+            pressed: {bg_color: 0x3D6FA3}
+            on_click:
+              - script.execute: {id: menu_show, seite: 6}
+            widgets:
+              - label: {align: LEFT_MID, x: 16, text_color: 0xFFFFFF, text: "Einparken"}
+              - label: {align: RIGHT_MID, x: -14, text_font: montserrat_28, text_color: 0x7F8B99, text: "\uF054"}
+        - button:
+            x: 12
+            y: 408
+            width: 296
+            height: 60
+            styles: menu_row
+            pressed: {bg_color: 0x3D6FA3}
+            on_click:
+              - script.execute: {id: menu_show, seite: 7}
+            widgets:
+              - label: {align: LEFT_MID, x: 16, text_color: 0xFFFFFF, text: "Gerät"}
+              - label: {align: RIGHT_MID, x: -14, text_font: montserrat_28, text_color: 0x7F8B99, text: "\uF054"}
+
+    - id: info_page
+      bg_color: 0x101418
+      scrollable: false
+      widgets:
+        - button:
+            x: 0
+            y: 0
+            width: 76
+            height: 58
+            styles: menu_flat
+            pressed: {bg_color: 0x3D6FA3}
+            on_click:
+              - script.execute: {id: menu_show, seite: 1}
+            widgets:
+              - label: {align: CENTER, text_font: montserrat_28, text_color: 0xFFFFFF, text: "\uF053"}
+        - label: {align: TOP_MID, y: 14, text_color: 0xFFFFFF, text: "Info"}
+        - label: {x: 14, y: 68, text_font: f_small, text_color: 0xAAAAAA, text: "Firmware"}
+        - label: {id: i_fw, align: TOP_RIGHT, x: -14, y: 68, width: 170, height: 26, long_mode: dot, text_align: RIGHT, text_font: f_small, text_color: 0xFFFFFF, text: "--"}
+        - label: {x: 14, y: 102, text_font: f_small, text_color: 0xAAAAAA, text: "Erstellt"}
+        - label: {id: i_build, align: TOP_RIGHT, x: -14, y: 102, width: 200, height: 26, long_mode: dot, text_align: RIGHT, text_font: f_small, text_color: 0xFFFFFF, text: "--"}
+        - label: {x: 14, y: 136, text_font: f_small, text_color: 0xAAAAAA, text: "ESPHome"}
+        - label: {id: i_esphome, align: TOP_RIGHT, x: -14, y: 136, width: 190, height: 26, long_mode: dot, text_align: RIGHT, text_font: f_small, text_color: 0xFFFFFF, text: "--"}
+        - label: {x: 14, y: 170, text_font: f_small, text_color: 0xAAAAAA, text: "Name"}
+        - label: {id: i_host, align: TOP_RIGHT, x: -14, y: 170, width: 234, height: 26, long_mode: dot, text_align: RIGHT, text_font: f_small, text_color: 0xFFFFFF, text: "--"}
+        - label: {x: 14, y: 204, text_font: f_small, text_color: 0xAAAAAA, text: "IP-Adresse"}
+        - label: {id: i_ip, align: TOP_RIGHT, x: -14, y: 204, width: 185, height: 26, long_mode: dot, text_align: RIGHT, text_font: f_small, text_color: 0xFFFFFF, text: "--"}
+        - label: {x: 14, y: 238, text_font: f_small, text_color: 0xAAAAAA, text: "WLAN"}
+        - label: {id: i_ssid, align: TOP_RIGHT, x: -14, y: 238, width: 230, height: 26, long_mode: dot, text_align: RIGHT, text_font: f_small, text_color: 0xFFFFFF, text: "--"}
+        - label: {x: 14, y: 272, text_font: f_small, text_color: 0xAAAAAA, text: "WLAN-Signal"}
+        - label: {id: i_rssi, align: TOP_RIGHT, x: -14, y: 272, width: 160, height: 26, long_mode: dot, text_align: RIGHT, text_font: f_small, text_color: 0xFFFFFF, text: "--"}
+        - label: {x: 14, y: 306, text_font: f_small, text_color: 0xAAAAAA, text: "Laufzeit"}
+        - label: {id: i_up, align: TOP_RIGHT, x: -14, y: 306, width: 190, height: 26, long_mode: dot, text_align: RIGHT, text_font: f_small, text_color: 0xFFFFFF, text: "--"}
+        - label: {x: 14, y: 340, text_font: f_small, text_color: 0xAAAAAA, text: "ESP-Temperatur"}
+        - label: {id: i_temp, align: TOP_RIGHT, x: -14, y: 340, width: 130, height: 26, long_mode: dot, text_align: RIGHT, text_font: f_small, text_color: 0xFFFFFF, text: "--"}
+        - label: {x: 14, y: 374, text_font: f_small, text_color: 0xAAAAAA, text: "Freier Speicher"}
+        - label: {id: i_mem, align: TOP_RIGHT, x: -14, y: 374, width: 130, height: 26, long_mode: dot, text_align: RIGHT, text_font: f_small, text_color: 0xFFFFFF, text: "--"}
+        - label: {x: 14, y: 408, text_font: f_small, text_color: 0xAAAAAA, text: "Neustart"}
+        - label: {id: i_reset, align: TOP_RIGHT, x: -14, y: 408, width: 208, height: 50, long_mode: dot, text_align: RIGHT, text_font: f_small, text_color: 0xFFFFFF, text: "--"}
+
+    - id: sensor_page
+      bg_color: 0x101418
+      scrollable: false
+      widgets:
+        - button:
+            x: 0
+            y: 0
+            width: 76
+            height: 58
+            styles: menu_flat
+            pressed: {bg_color: 0x3D6FA3}
+            on_click:
+              - script.execute: {id: menu_show, seite: 1}
+            widgets:
+              - label: {align: CENTER, text_font: montserrat_28, text_color: 0xFFFFFF, text: "\uF053"}
+        - label: {align: TOP_MID, y: 14, text_color: 0xFFFFFF, text: "Sensoren"}
+        - label: {x: 14, y: 70, text_font: f_small, text_color: 0xAAAAAA, text: "Laser vorne"}
+        - label: {id: s_l1, align: TOP_RIGHT, x: -14, y: 70, width: 185, height: 26, long_mode: dot, text_align: RIGHT, text_font: f_small, text_color: 0xFFFFFF, text: "--"}
+        - label: {x: 14, y: 103, text_font: f_small, text_color: 0xAAAAAA, text: "Signal vorne"}
+        - label: {id: s_l1s, align: TOP_RIGHT, x: -14, y: 103, width: 185, height: 26, long_mode: dot, text_align: RIGHT, text_font: f_small, text_color: 0xFFFFFF, text: "--"}
+        - label: {x: 14, y: 136, text_font: f_small, text_color: 0xAAAAAA, text: "Laser hinten"}
+        - label: {id: s_l2, align: TOP_RIGHT, x: -14, y: 136, width: 185, height: 26, long_mode: dot, text_align: RIGHT, text_font: f_small, text_color: 0xFFFFFF, text: "--"}
+        - label: {x: 14, y: 169, text_font: f_small, text_color: 0xAAAAAA, text: "Signal hinten"}
+        - label: {id: s_l2s, align: TOP_RIGHT, x: -14, y: 169, width: 185, height: 26, long_mode: dot, text_align: RIGHT, text_font: f_small, text_color: 0xFFFFFF, text: "--"}
+        - label: {x: 14, y: 202, text_font: f_small, text_color: 0xAAAAAA, text: "Autosensor"}
+        - label: {id: s_hood, align: TOP_RIGHT, x: -14, y: 202, width: 185, height: 26, long_mode: dot, text_align: RIGHT, text_font: f_small, text_color: 0xFFFFFF, text: "--"}
+        - label: {x: 14, y: 235, text_font: f_small, text_color: 0xAAAAAA, text: "Bewegung"}
+        - label: {id: s_rad, align: TOP_RIGHT, x: -14, y: 235, width: 185, height: 26, long_mode: dot, text_align: RIGHT, text_font: f_small, text_color: 0xFFFFFF, text: "--"}
+        - label: {x: 14, y: 268, text_font: f_small, text_color: 0xAAAAAA, text: "Klima"}
+        - label: {id: s_klima, align: TOP_RIGHT, x: -14, y: 268, width: 185, height: 26, long_mode: dot, text_align: RIGHT, text_font: f_small, text_color: 0xFFFFFF, text: "--"}
+        - label: {x: 14, y: 301, text_font: f_small, text_color: 0xAAAAAA, text: "Helligkeit"}
+        - label: {id: s_lux, align: TOP_RIGHT, x: -14, y: 301, width: 185, height: 26, long_mode: dot, text_align: RIGHT, text_font: f_small, text_color: 0xFFFFFF, text: "--"}
+        - label: {x: 14, y: 334, text_font: f_small, text_color: 0xAAAAAA, text: "Torkontakte"}
+        - label: {id: s_reed, align: TOP_RIGHT, x: -14, y: 334, width: 185, height: 26, long_mode: dot, text_align: RIGHT, text_font: f_small, text_color: 0xFFFFFF, text: "--"}
+        - label: {x: 14, y: 367, text_font: f_small, text_color: 0xAAAAAA, text: "Antrieb"}
+        - label: {id: s_mot, align: TOP_RIGHT, x: -14, y: 367, width: 185, height: 26, long_mode: dot, text_align: RIGHT, text_font: f_small, text_color: 0xFFFFFF, text: "--"}
+        - label: {x: 14, y: 400, text_font: f_small, text_color: 0xAAAAAA, text: "Touch"}
+        - label: {id: s_tp, align: TOP_RIGHT, x: -14, y: 400, width: 185, height: 26, long_mode: dot, text_align: RIGHT, text_font: f_small, text_color: 0xFFFFFF, text: "--"}
+        - label: {x: 14, y: 433, text_font: f_small, text_color: 0xAAAAAA, text: "Port-Expander"}
+        - label: {id: s_ex, align: TOP_RIGHT, x: -14, y: 433, width: 150, height: 26, long_mode: dot, text_align: RIGHT, text_font: f_small, text_color: 0xFFFFFF, text: "--"}
+
+    - id: tor_page
+      bg_color: 0x101418
+      scrollable: false
+      widgets:
+        - button:
+            x: 0
+            y: 0
+            width: 76
+            height: 58
+            styles: menu_flat
+            pressed: {bg_color: 0x3D6FA3}
+            on_click:
+              - script.execute: {id: menu_show, seite: 1}
+            widgets:
+              - label: {align: CENTER, text_font: montserrat_28, text_color: 0xFFFFFF, text: "\uF053"}
+        - label: {align: TOP_MID, y: 14, text_color: 0xFFFFFF, text: "Tor"}
+        - button:
+            x: 12
+            y: 68
+            width: 296
+            height: 76
+            styles: menu_row
+            pressed: {bg_color: 0x3D6FA3}
+            on_click:
+              - script.execute: {id: menu_tap, was: 1}
+            widgets:
+              - label: {align: TOP_LEFT, x: 12, y: 10, text_font: f_small, text_color: 0xAAAAAA, text: "Reaktion bei Hindernis"}
+              - label: {id: m_react, align: TOP_LEFT, x: 10, y: 40, text_font: f_small, text_color: 0xFFFFFF, text: "--"}
+        - button:
+            x: 12
+            y: 154
+            width: 296
+            height: 60
+            styles: menu_row
+            pressed: {bg_color: 0x3D6FA3}
+            on_click:
+              - script.execute: {id: menu_tap, was: 2}
+            widgets:
+              - label: {align: LEFT_MID, x: 12, text_font: f_small, text_color: 0xFFFFFF, text: "Auf bei Laser-Ausfall"}
+              - switch:
+                  id: m_fault
+                  align: RIGHT_MID
+                  x: -10
+                  width: 54
+                  height: 30
+                  clickable: false
+        - button:
+            x: 12
+            y: 224
+            width: 296
+            height: 60
+            styles: menu_row
+            pressed: {bg_color: 0x3D6FA3}
+            on_click:
+              - script.execute: {id: menu_tap, was: 3}
+            widgets:
+              - label: {align: LEFT_MID, x: 12, text_font: f_small, text_color: 0xFFFFFF, text: "Warnton vor Schliessen"}
+              - switch:
+                  id: m_warn
+                  align: RIGHT_MID
+                  x: -10
+                  width: 54
+                  height: 30
+                  clickable: false
+        - label: {id: m_beam_n, x: 14, y: 298, text_font: f_small, text_color: 0xAAAAAA, text: "Schranke Schwelle"}
+        - label: {id: m_beam, align: TOP_MID, y: 334, text_color: 0xFFFFFF, text: "--"}
+        - button:
+            x: 12
+            y: 325
+            width: 80
+            height: 54
+            styles: menu_row
+            pressed: {bg_color: 0x3D6FA3}
+            on_short_click:
+              - script.execute: {id: menu_tap, was: 10}
+            on_long_press_repeat:
+              - script.execute: {id: menu_tap, was: 10}
+            widgets:
+              - label: {align: CENTER, text_font: montserrat_28, text_color: 0xFFFFFF, text: "\uF068"}
+        - button:
+            x: 228
+            y: 325
+            width: 80
+            height: 54
+            styles: menu_row
+            pressed: {bg_color: 0x3D6FA3}
+            on_short_click:
+              - script.execute: {id: menu_tap, was: 11}
+            on_long_press_repeat:
+              - script.execute: {id: menu_tap, was: 11}
+            widgets:
+              - label: {align: CENTER, text_font: montserrat_28, text_color: 0xFFFFFF, text: "\uF067"}
+        - label: {x: 14, y: 398, width: 292, text_font: f_small, text_color: 0x7F8B99, text: "Kürzer als die Schwelle heisst: Schranke belegt."}
+
+    - id: licht_page
+      bg_color: 0x101418
+      scrollable: false
+      widgets:
+        - button:
+            x: 0
+            y: 0
+            width: 76
+            height: 58
+            styles: menu_flat
+            pressed: {bg_color: 0x3D6FA3}
+            on_click:
+              - script.execute: {id: menu_show, seite: 1}
+            widgets:
+              - label: {align: CENTER, text_font: montserrat_28, text_color: 0xFFFFFF, text: "\uF053"}
+        - label: {align: TOP_MID, y: 14, text_color: 0xFFFFFF, text: "Licht"}
+        - button:
+            x: 12
+            y: 68
+            width: 296
+            height: 60
+            styles: menu_row
+            pressed: {bg_color: 0x3D6FA3}
+            on_click:
+              - script.execute: {id: menu_tap, was: 4}
+            widgets:
+              - label: {align: LEFT_MID, x: 12, text_font: f_small, text_color: 0xFFFFFF, text: "Automatisch per Radar"}
+              - switch:
+                  id: m_auto
+                  align: RIGHT_MID
+                  x: -10
+                  width: 54
+                  height: 30
+                  clickable: false
+        - button:
+            x: 12
+            y: 138
+            width: 296
+            height: 60
+            styles: menu_row
+            pressed: {bg_color: 0x3D6FA3}
+            on_click:
+              - script.execute: {id: menu_tap, was: 5}
+            widgets:
+              - label: {align: LEFT_MID, x: 12, text_font: f_small, text_color: 0xFFFFFF, text: "LED Gehäuse"}
+              - switch:
+                  id: m_led
+                  align: RIGHT_MID
+                  x: -10
+                  width: 54
+                  height: 30
+                  clickable: false
+        - button:
+            x: 12
+            y: 208
+            width: 296
+            height: 60
+            styles: menu_row
+            pressed: {bg_color: 0x3D6FA3}
+            on_click:
+              - script.execute: {id: menu_tap, was: 6}
+            widgets:
+              - label: {align: LEFT_MID, x: 12, text_font: f_small, text_color: 0xFFFFFF, text: "Taster-Beleuchtung"}
+              - switch:
+                  id: m_keys
+                  align: RIGHT_MID
+                  x: -10
+                  width: 54
+                  height: 30
+                  clickable: false
+        - label: {id: m_off_n, x: 14, y: 282, text_font: f_small, text_color: 0xAAAAAA, text: "Licht aus nach"}
+        - label: {id: m_off, align: TOP_MID, y: 318, text_color: 0xFFFFFF, text: "--"}
+        - button:
+            x: 12
+            y: 309
+            width: 80
+            height: 54
+            styles: menu_row
+            pressed: {bg_color: 0x3D6FA3}
+            on_short_click:
+              - script.execute: {id: menu_tap, was: 12}
+            on_long_press_repeat:
+              - script.execute: {id: menu_tap, was: 12}
+            widgets:
+              - label: {align: CENTER, text_font: montserrat_28, text_color: 0xFFFFFF, text: "\uF068"}
+        - button:
+            x: 228
+            y: 309
+            width: 80
+            height: 54
+            styles: menu_row
+            pressed: {bg_color: 0x3D6FA3}
+            on_short_click:
+              - script.execute: {id: menu_tap, was: 13}
+            on_long_press_repeat:
+              - script.execute: {id: menu_tap, was: 13}
+            widgets:
+              - label: {align: CENTER, text_font: montserrat_28, text_color: 0xFFFFFF, text: "\uF067"}
+        - label: {x: 14, y: 382, width: 292, text_font: f_small, text_color: 0x7F8B99, text: "So lange nach der letzten Bewegung geht das Licht aus."}
+
+    - id: parken_page
+      bg_color: 0x101418
+      scrollable: false
+      widgets:
+        - button:
+            x: 0
+            y: 0
+            width: 76
+            height: 58
+            styles: menu_flat
+            pressed: {bg_color: 0x3D6FA3}
+            on_click:
+              - script.execute: {id: menu_show, seite: 1}
+            widgets:
+              - label: {align: CENTER, text_font: montserrat_28, text_color: 0xFFFFFF, text: "\uF053"}
+        - label: {align: TOP_MID, y: 14, text_color: 0xFFFFFF, text: "Einparken"}
+        - button:
+            x: 12
+            y: 62
+            width: 296
+            height: 50
+            styles: menu_row
+            pressed: {bg_color: 0x3D6FA3}
+            on_click:
+              - script.execute: {id: menu_tap, was: 7}
+            widgets:
+              - label: {align: LEFT_MID, x: 12, text_font: f_small, text_color: 0xFFFFFF, text: "LED-Anzeige am Tor"}
+              - switch:
+                  id: m_park
+                  align: RIGHT_MID
+                  x: -10
+                  width: 54
+                  height: 30
+                  clickable: false
+        - label: {id: m_far_n, x: 14, y: 118, text_font: f_small, text_color: 0xAAAAAA, text: "Anzeige ab"}
+        - label: {id: m_far, align: TOP_MID, y: 154, text_color: 0xFFFFFF, text: "--"}
+        - button:
+            x: 12
+            y: 145
+            width: 80
+            height: 54
+            styles: menu_row
+            pressed: {bg_color: 0x3D6FA3}
+            on_short_click:
+              - script.execute: {id: menu_tap, was: 14}
+            on_long_press_repeat:
+              - script.execute: {id: menu_tap, was: 14}
+            widgets:
+              - label: {align: CENTER, text_font: montserrat_28, text_color: 0xFFFFFF, text: "\uF068"}
+        - button:
+            x: 228
+            y: 145
+            width: 80
+            height: 54
+            styles: menu_row
+            pressed: {bg_color: 0x3D6FA3}
+            on_short_click:
+              - script.execute: {id: menu_tap, was: 15}
+            on_long_press_repeat:
+              - script.execute: {id: menu_tap, was: 15}
+            widgets:
+              - label: {align: CENTER, text_font: montserrat_28, text_color: 0xFFFFFF, text: "\uF067"}
+        - label: {id: m_stop_n, x: 14, y: 208, text_font: f_small, text_color: 0xAAAAAA, text: "Stopp bei"}
+        - label: {id: m_stop, align: TOP_MID, y: 244, text_color: 0xFFFFFF, text: "--"}
+        - button:
+            x: 12
+            y: 235
+            width: 80
+            height: 54
+            styles: menu_row
+            pressed: {bg_color: 0x3D6FA3}
+            on_short_click:
+              - script.execute: {id: menu_tap, was: 16}
+            on_long_press_repeat:
+              - script.execute: {id: menu_tap, was: 16}
+            widgets:
+              - label: {align: CENTER, text_font: montserrat_28, text_color: 0xFFFFFF, text: "\uF068"}
+        - button:
+            x: 228
+            y: 235
+            width: 80
+            height: 54
+            styles: menu_row
+            pressed: {bg_color: 0x3D6FA3}
+            on_short_click:
+              - script.execute: {id: menu_tap, was: 17}
+            on_long_press_repeat:
+              - script.execute: {id: menu_tap, was: 17}
+            widgets:
+              - label: {align: CENTER, text_font: montserrat_28, text_color: 0xFFFFFF, text: "\uF067"}
+        - label: {id: m_car_n, x: 14, y: 298, text_font: f_small, text_color: 0xAAAAAA, text: "Auto erkannt unter"}
+        - label: {id: m_car, align: TOP_MID, y: 334, text_color: 0xFFFFFF, text: "--"}
+        - button:
+            x: 12
+            y: 325
+            width: 80
+            height: 54
+            styles: menu_row
+            pressed: {bg_color: 0x3D6FA3}
+            on_short_click:
+              - script.execute: {id: menu_tap, was: 18}
+            on_long_press_repeat:
+              - script.execute: {id: menu_tap, was: 18}
+            widgets:
+              - label: {align: CENTER, text_font: montserrat_28, text_color: 0xFFFFFF, text: "\uF068"}
+        - button:
+            x: 228
+            y: 325
+            width: 80
+            height: 54
+            styles: menu_row
+            pressed: {bg_color: 0x3D6FA3}
+            on_short_click:
+              - script.execute: {id: menu_tap, was: 19}
+            on_long_press_repeat:
+              - script.execute: {id: menu_tap, was: 19}
+            widgets:
+              - label: {align: CENTER, text_font: montserrat_28, text_color: 0xFFFFFF, text: "\uF067"}
+        - label: {id: m_hood_n, x: 14, y: 388, text_font: f_small, text_color: 0xAAAAAA, text: "Motorhaube unter"}
+        - label: {id: m_hood, align: TOP_MID, y: 424, text_color: 0xFFFFFF, text: "--"}
+        - button:
+            x: 12
+            y: 415
+            width: 80
+            height: 54
+            styles: menu_row
+            pressed: {bg_color: 0x3D6FA3}
+            on_short_click:
+              - script.execute: {id: menu_tap, was: 20}
+            on_long_press_repeat:
+              - script.execute: {id: menu_tap, was: 20}
+            widgets:
+              - label: {align: CENTER, text_font: montserrat_28, text_color: 0xFFFFFF, text: "\uF068"}
+        - button:
+            x: 228
+            y: 415
+            width: 80
+            height: 54
+            styles: menu_row
+            pressed: {bg_color: 0x3D6FA3}
+            on_short_click:
+              - script.execute: {id: menu_tap, was: 21}
+            on_long_press_repeat:
+              - script.execute: {id: menu_tap, was: 21}
+            widgets:
+              - label: {align: CENTER, text_font: montserrat_28, text_color: 0xFFFFFF, text: "\uF067"}
+
+    - id: geraet_page
+      bg_color: 0x101418
+      scrollable: false
+      widgets:
+        - button:
+            x: 0
+            y: 0
+            width: 76
+            height: 58
+            styles: menu_flat
+            pressed: {bg_color: 0x3D6FA3}
+            on_click:
+              - script.execute: {id: menu_show, seite: 1}
+            widgets:
+              - label: {align: CENTER, text_font: montserrat_28, text_color: 0xFFFFFF, text: "\uF053"}
+        - label: {align: TOP_MID, y: 14, text_color: 0xFFFFFF, text: "Gerät"}
+        - button:
+            x: 12
+            y: 68
+            width: 296
+            height: 60
+            styles: menu_row
+            pressed: {bg_color: 0x3D6FA3}
+            on_click:
+              - script.execute: {id: menu_tap, was: 8}
+            widgets:
+              - label: {align: LEFT_MID, x: 12, text_font: f_small, text_color: 0xFFFFFF, text: "Simulation"}
+              - switch:
+                  id: m_sim
+                  align: RIGHT_MID
+                  x: -10
+                  width: 54
+                  height: 30
+                  clickable: false
+        - label: {x: 14, y: 138, width: 292, text_font: f_small, text_color: 0x7F8B99, text: "Relais gesperrt, Tor und Sensoren werden nachgespielt. Das echte Tor wird so lange nicht überwacht."}
+        - button:
+            x: 12
+            y: 250
+            width: 296
+            height: 72
+            styles: menu_row
+            pressed: {bg_color: 0x3D6FA3}
+            on_click:
+              - script.execute: {id: menu_tap, was: 9}
+            widgets:
+              - label: {id: m_restart, align: CENTER, text_font: f_small, text_color: 0xFFFFFF, text: "Neu starten"}
+        - label: {x: 14, y: 340, width: 292, text_font: f_small, text_color: 0x7F8B99, text: "Alle übrigen Einstellungen, Update und Log: Webseite des Controllers."}

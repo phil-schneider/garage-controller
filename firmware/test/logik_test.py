@@ -2,7 +2,7 @@
 
 Aufruf:  python3 logik_test.py <Programmdatei der PC-Version> [Ordner für Bildschirmfotos]
 Braucht: aioesphomeapi (kommt mit ESPHome), für den Touch-Test Xvfb, xdotool und ImageMagick (DISPLAY gesetzt).
-Dauert etwa 7 Minuten, weil das simulierte Tor in Echtzeit fährt.
+Dauert etwa 11 Minuten, weil das simulierte Tor in Echtzeit fährt.
 """
 import asyncio
 import os
@@ -141,17 +141,98 @@ async def main():
         pruefe("Tipp auf dunkles Display: weckt nur", g.wert["Display Beleuchtung"] is True and "schliesst" not in g.stati(t) and g.wert[S] == "offen", g.wert[S])
         tippen(160, 316); pruefe("Zweiter Tipp: Tor fährt", await g.warte(S, "schliesst", 8), g.wert[S])
         await g.warte(S, "geschlossen", 20)
+        await menue(g)
 
     r = [v for _, n, v in g.verlauf if n in ("HW relay_impuls", "HW relay_stop", "HW relay_aux_hw") and v]
     pruefe("Simulation: kein echtes Relais geschaltet", not r)
     g.schalter("Simulation", False); await asyncio.sleep(3)
     pruefe("Simulation aus: echtes Tor wieder angezeigt, kein Relais", g.wert[S] == "offen" and not g.wert.get("HW relay_impuls"), g.wert[S])
+    if os.environ.get("DISPLAY"):
+        for _ in range(3): tippen(160, 150, .05); await asyncio.sleep(.15)
+        await asyncio.sleep(1)
+        for x, y in ((160, 438), (160, 286), (160, 286)): tippen(x, y); await asyncio.sleep(.8)
+        pruefe("Menü Gerät: zweimal tippen startet neu", "Rebooting" in open("/tmp/garage-pc.log").read())
     await g.api.disconnect()
 
 
-def tippen(x, y):
+async def menue(g):
+    """Menü auf dem Display. Ausgangslage: Simulation an, Tor zu, Ruhe-Seite."""
+    S = "Torstatus"
+
+    async def tipp(x, y, bild=None, halten=0.15):
+        tippen(x, y, halten)
+        await asyncio.sleep(.8)
+        if bild and FOTO: foto(bild)
+
+    async def menue_auf(x=160, y=150, n=3):
+        for _ in range(n): tippen(x, y, .05); await asyncio.sleep(.15)
+        await asyncio.sleep(.8)
+
+    async def oeffne(nr, bild=None):     # 3 x tippen, dann Menüpunkt 0 = Info ... 5 = Gerät
+        await menue_auf()
+        await tipp(160, 98 + nr * 68, bild)
+
+    async def verlasse():
+        await tipp(38, 29); await tipp(38, 29)
+
+    t = time.time()
+    for _ in range(3): await tipp(160, 150); await asyncio.sleep(.2)
+    if FOTO: foto("langsam-getippt")
+    await menue_auf()
+    if FOTO: foto("menue")
+    for i, n in enumerate(("info", "sensoren", "tor", "licht", "einparken-einstellung", "geraet")):
+        await tipp(160, 98 + i * 68, "menue-" + n); await tipp(38, 29)
+    await tipp(38, 29)
+    pruefe("Menü: durchblättern bewegt nichts", g.wert[S] == "geschlossen" and set(g.stati(t)) <= {"geschlossen"}, str(set(g.stati(t))))
+
+    vor = dict(g.wert); await menue_auf(160, 184, 7); await tipp(160, 98 + 2 * 68)   # 4. bis 7. Tipp zählen nicht
+    w = g.wert["Lichtschranke Schwelle"]; await tipp(268, 352)
+    pruefe("Menü: 7 schnelle Tipps öffnen es und verstellen nichts", all(g.wert[k] == vor[k] for k in ("Bei Laser-Ausfall wieder öffnen", "Warnton vor Schliessen", "Reaktion bei Hindernis")))
+    pruefe("Menü Tor: + erhöht die Schwelle um 5 cm", g.wert["Lichtschranke Schwelle"] == w + 5, g.wert["Lichtschranke Schwelle"])
+    await tipp(52, 352); pruefe("Menü Tor: - stellt zurück", g.wert["Lichtschranke Schwelle"] == w)
+    await tipp(268, 352, halten=1.5); v = g.wert["Lichtschranke Schwelle"]; g.zahl("Lichtschranke Schwelle", w)
+    pruefe("Menü Tor: Halten zählt weiter", v >= w + 15, v)
+    await tipp(160, 184); aus = g.wert["Bei Laser-Ausfall wieder öffnen"]; await tipp(160, 184)
+    pruefe("Menü Tor: Schalter aus und wieder ein", aus is False and g.wert["Bei Laser-Ausfall wieder öffnen"] is True)
+    m = g.wert["Reaktion bei Hindernis"]; alle = {m}
+    for _ in range(3): await tipp(160, 106); alle.add(g.wert["Reaktion bei Hindernis"])
+    pruefe("Menü Tor: Reaktion durchschalten", len(alle) == 3 and g.wert["Reaktion bei Hindernis"] == m)
+    await verlasse()
+
+    await oeffne(5); await tipp(160, 286, "menue-neustart"); await asyncio.sleep(6); await tipp(160, 286)
+    pruefe("Menü Gerät: einzelne Tipps starten nicht neu", p.poll() is None)
+    await verlasse()
+
+    await oeffne(2); g.licht("Display Beleuchtung", False); await asyncio.sleep(1); await tipp(268, 352)
+    pruefe("Menü: Tipp auf dunkles Display verstellt nichts", g.wert["Lichtschranke Schwelle"] == w and g.wert["Display Beleuchtung"] is True)
+    await tipp(268, 352); pruefe("Menü: nächster Tipp wirkt", g.wert["Lichtschranke Schwelle"] == w + 5); await tipp(52, 352)
+    await verlasse()
+
+    # Einparken: Auto steht vor dem Stopp-Punkt, Tor offen, Person da -> Anzeige bleibt, 3 x tippen führt trotzdem ins Menü
+    g.tor("auf"); await g.warte(S, "offen", 20); g.schalter("Sim Person", True); g.zahl("Sim Abstand Auto", 90); await asyncio.sleep(2)
+    if FOTO: foto("einparken-steht")
+    await menue_auf(160, 240); await tipp(160, 98 + 4 * 68, "menue-einparken-messwert")
+    w2 = g.wert["Parkanzeige Stopp"]; await tipp(268, 262); await asyncio.sleep(2)
+    pruefe("Einparken: 3 x tippen öffnet das Menü, Stopp-Punkt einstellbar", g.wert["Parkanzeige Stopp"] == w2 + 5, g.wert["Parkanzeige Stopp"])
+    g.zahl("Parkanzeige Stopp", w2); await verlasse(); await asyncio.sleep(1)
+    if FOTO: foto("einparken-zurueck")
+    g.zahl("Sim Abstand Auto", 0); g.schalter("Sim Person", False); await asyncio.sleep(3)
+
+    # Hindernis unterbricht das Menü und danach steht die Ruhe-Seite (Tor-Taste wirkt wieder)
+    await oeffne(2); g.tor("zu"); await g.warte(S, "schliesst", 7); await asyncio.sleep(3)
+    g.schalter("Sim Lichtschranke belegt", True); ok = await g.warte(S, "öffnet", 5); await asyncio.sleep(.7)
+    if FOTO: foto("menue-hindernis")
+    ok = ok and g.wert["Hindernis-Anzeige"] is True
+    g.schalter("Sim Lichtschranke belegt", False); await g.warte(S, "offen", 20); await asyncio.sleep(11)   # rote Anzeige steht 10 s
+    tippen(160, 316); pruefe("Hindernis verdrängt das Menü, danach Ruhe-Seite", ok and await g.warte(S, "schliesst", 8)); await g.warte(S, "geschlossen", 20)
+
+    await oeffne(2); await asyncio.sleep(63); tippen(160, 316)
+    pruefe("Menü schliesst nach 60 s von selbst", await g.warte(S, "öffnet", 5)); await g.warte(S, "offen", 20)
+
+
+def tippen(x, y, halten=0.15):
     w = subprocess.run(["xdotool", "search", "--name", "."], capture_output=True, text=True).stdout.split()[-1]
-    subprocess.run(["xdotool", "mousemove", "--window", w, str(x), str(y), "sleep", "0.1", "mousedown", "1", "sleep", "0.15", "mouseup", "1"])
+    subprocess.run(["xdotool", "mousemove", "--window", w, str(x), str(y), "sleep", "0.1", "mousedown", "1", "sleep", str(halten), "mouseup", "1"])
 
 
 def foto(name):

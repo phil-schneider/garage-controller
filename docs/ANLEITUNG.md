@@ -140,6 +140,15 @@ Seit dem 30.11.2026 sitzt auf der Platine das **ESP32-S3-WROOM-1U-N16R8** (LCSC 
 - **Firmware-Update im Browser (ab 1.2.0):** Einstellungen → Firmware-Update. Die Seite sichert vorher die Einstellungen und bietet danach „Wiederherstellen“ an, falls etwas abweicht.
 - **Übersicht (ab 1.2.0):** Info zeigt installierte und neueste Version (aus `fw_version` auf GitHub `main`, braucht Internet auf dem Handy) und den Zustand der Bauteile.
 
+**Neu in 1.3.0: Menü auf dem Display**
+- **Öffnen:** 3-mal schnell oben auf die Anzeige tippen (nicht auf die Tasten „Tor“ und „Licht“). Geht auch während der Einparkanzeige. Auf dem Hauptbildschirm ist absichtlich nichts davon zu sehen. Weitere schnelle Tipps lösen im Menü nichts aus.
+- **Info:** Firmware, Build-Zeit, ESPHome, Name, IP, WLAN, Signal, Laufzeit, Temperatur, Speicher, Neustart-Grund.
+- **Sensoren:** Messwerte live (zum Ausrichten der Laser mit Signalstärke), fehlende Teile rot.
+- **Tor, Licht, Einparken:** dieselben Einstellungen wie auf der Webseite, gleich gespeichert. Bei den Abständen steht der aktuelle Messwert dabei. + und − halten zählt weiter.
+- **Gerät:** Simulation, Neustart (zweimal tippen, gesperrt während das Tor fährt).
+- Nach 60 s ohne Berührung schliesst sich das Menü. Ein Hindernis verdrängt es sofort. Die vier Taster steuern das Tor auch im Menü.
+- Nur auf der Webseite: Farben und Effekte der LEDs, Sichern/Laden, Update, Log.
+
 **Neu in 1.2.1 (erster Test auf der Hardware, 28.12.2026)**
 - **Bild und Touch um 180° gedreht**, passend zum Einbau (Stiftleiste oben).
 - **LED-Ausgänge:** je `rmt_symbols: 96`. Vorher belegte der erste Streifen den ganzen Speicher, der zweite startete nicht („rmt_enable: invalid argument“ im Log).
@@ -282,6 +291,10 @@ Quelle: `gehaeuse/garage-gehaeuse.scad` (OpenSCAD, alle Masse oben als Parameter
 - **Platine v1.2:** neu generiert und geroutet (Freerouting 1.9, KiCad 7.0.11). DRC: 0 unverbundene Pads, keine Abstands- oder Kurzschlussfehler; übrig 176 Hinweise (Bibliotheks-Footprints, Bestückungsdruck). Netze der Taster-LEDs, J3 und J15 in der fertigen Platine kontrolliert. Unter den Schachtwänden liegen nur flache SMD-Teile (≤ 1,5 mm, Luft 2 mm); ESP-Modul 1,3 mm neben dem Schacht oben links.
 - **Gehäuse v1.2:** Schalterplatte mit Schächten erzeugt, Druckprüfung OK (`build.sh`), 3MF neu.
 - Drehung von D10–D13 in der JLC-Vorschau geprüft (08.12.2026, 0° passt). **Noch offen:** Helligkeit/Gleichmässigkeit der Kappen am Prototyp.
+
+## Stand der Prüfung (Firmware 1.3.0, 28.12.2026)
+
+- Als PC-Version kompiliert, Tor-Logik und Menü am PC durchgespielt (`firmware/test/logik_test.py`). Für den ESP32 nur Konfiguration geprüft und C++ erzeugt, **nicht vollständig kompiliert**. Menü auf dem Gerät noch nicht getestet.
 
 ## Stand der Prüfung (Firmware 1.2.0, 25.12.2026)
 

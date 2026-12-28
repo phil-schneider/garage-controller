@@ -97,6 +97,10 @@ def bauen(schriften=None):
                      {"platform": "template", **s["humidity"], "lambda": lam("return 61;")}]
         elif p == "bh1750":
             sens.append({**{k: v for k, v in s.items()}, "platform": "template", "lambda": lam("return 200;")})
+        elif p in ("wifi_signal", "internal_temperature"):
+            sens.append({"platform": "template", "id": s["id"], "lambda": lam("return %s;" % ("-61" if p == "wifi_signal" else "47"))})
+        elif p == "debug":
+            sens.append({"platform": "template", "id": s["free"]["id"], "lambda": lam("return 145000;")})
         elif p == "vl53l1x":
             sens.append({"platform": "template", "id": s["id"], "internal": True})
     c["sensor"] = sens
@@ -112,16 +116,19 @@ def bauen(schriften=None):
             bins.append({"platform": "template", "id": b["id"], "lambda": lam(f"return id(hw_{roh[b['id']]}).state;")})
     c["binary_sensor"] = bins
 
-    c["text_sensor"] = [t for t in c["text_sensor"] if t["platform"] == "template"]
+    muster = {"info_ip": "192.168.1.57", "info_ssid": "Muster-WLAN", "info_esphome": "2026.12.2", "info_reset": "Reset due to power-on event"}
+    c["text_sensor"] = [t for t in c["text_sensor"] if t["platform"] == "template"] + [
+        {"platform": "template", "id": k, "update_interval": "1s", "lambda": lam(f'return std::string("{v}");')} for k, v in muster.items()]
     for t in c["text_sensor"]:
         if t.get("id") == "part_state":
-            t["lambda"] = lam('return std::string("PC");')
+            t["lambda"] = lam('return std::string("Laser vorne=ok;Laser hinten=ok;Bewegungsmelder=ok;Touch=ok;Port-Expander=kein Signal;");')
 
     if schriften:
         for f in c["font"]:
             f["file"] = str(pathlib.Path(schriften).resolve() / ("Roboto-Bold.ttf" if "700" in f["file"] else "Roboto-Regular.ttf"))
     c["display"] = [{"platform": "sdl", "id": "lcd", "auto_clear_enabled": False, "update_interval": "never",
                      "dimensions": {"width": 320, "height": 480}}]
+    c["lvgl"].pop("rotation", None)      # nur für den Einbau im Gehäuse, am PC aufrecht
     c["touchscreen"] = [{"platform": "sdl", "id": "touch", "on_touch": c["touchscreen"][0]["on_touch"]}]
     return c
 

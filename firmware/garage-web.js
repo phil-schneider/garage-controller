@@ -20,7 +20,7 @@
 (() => {
   'use strict';
 
-  const UI_VERSION = '1.2.1';
+  const UI_VERSION = '1.3.0';
   const REPO_YAML = 'https://raw.githubusercontent.com/phil-schneider/garage-controller/main/firmware/garage-controller.yaml';
   const DEMO = !!window.GARAGE_DEMO || /[?&]demo\b/.test(location.search) || location.protocol === 'file:';
 
