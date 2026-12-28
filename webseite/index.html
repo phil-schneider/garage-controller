@@ -21,7 +21,7 @@
 (() => {
   'use strict';
 
-  const UI_VERSION = '1.2.0';
+  const UI_VERSION = '1.2.1';
   const REPO_YAML = 'https://raw.githubusercontent.com/phil-schneider/garage-controller/main/firmware/garage-controller.yaml';
   const DEMO = !!window.GARAGE_DEMO || /[?&]demo\b/.test(location.search) || location.protocol === 'file:';
 
@@ -913,12 +913,12 @@
     sens('WLAN Signal', -63, 'dBm', 0, 2); sens('Laufzeit', 273845, 's', 0, 2); sens('ESP Temperatur', 41.3, '°C', 1, 2);
     sens('Freier Speicher', 182344, 'B', 0, 2); sens('Freies PSRAM', 8123456, 'B', 0, 2); sens('Loop-Zeit', 9, 'ms', 0, 2);
     sens('Hindernisse gesamt', 3, '', 0, 2);
-    txt('Firmware Version', '1.2.0', 2); txt('Build-Zeit', '2026-12-25 10:00:00 +0100', 2); txt('ESPHome Version', '2026.12.2 (config hash 0x5d1c2e7a)', 2);
+    txt('Firmware Version', '1.2.1', 2); txt('Build-Zeit', '2026-12-25 10:00:00 +0100', 2); txt('ESPHome Version', '2026.12.2 (config hash 0x5d1c2e7a)', 2);
     txt('Hostname', 'garage-controller.local', 2); txt('IP-Adresse', '192.168.1.57', 2); txt('WLAN Name', 'Schneider-Home', 2);
     txt('WLAN Access Point', 'A4:2B:B0:11:7C:E2', 2); txt('MAC-Adresse', '7C:DF:A1:E3:40:18', 2);
     txt('Neustart-Grund', 'Power on reset', 2);
     txt('Geräteinfo', '16384KB Flash|PSRAM: 8192KB|Chip: ESP32-S3 Features:WIFI_BGN,BLE, Cores:2 Revision:0.2|CPU Frequency: 240 MHz|ESP-IDF: v5.5.1|EFuse MAC: 7C:DF:A1:E3:40:18|Reset: Power On', 2);
-    if (metaComment) metaComment.textContent = 'Garage-Controller v1.2.0 – Chamberlain ML1000EV';
+    if (metaComment) metaComment.textContent = 'Garage-Controller v1.2.1 – Chamberlain ML1000EV';
     setConn('ok', 'Demo');
     D.door = 'geschlossen';
   }
