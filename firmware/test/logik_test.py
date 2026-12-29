@@ -128,16 +128,26 @@ async def main():
     pruefe("Stopp während der Vorwarnung: Tor bleibt offen", g.wert[S] == "offen" and "schliesst" not in g.stati(t))
     g.tor("zu"); await g.warte(S, "schliesst", 7); pruefe("Danach schliesst es normal", await g.warte(S, "geschlossen", 20))
 
-    # --- Gehäuse-Band: eingeschaltet zeigt es die Torfahrt und kommt danach zurück, ausgeschaltet bleibt es aus
-    B = "LED Gehäuse"; effekte = []
+    # --- Torfahrt am Gehäuse-Band: eigene Option, danach kommt der Zustand von vorher zurück
+    B = "LED Gehäuse"; O = "Torfahrt am Gehäuse"; effekte = []
     k = (g.info[B].key, getattr(g.info[B], "device_id", 0))
     g.api.subscribe_states(lambda s: effekte.append((s.state, s.effect)) if (s.key, getattr(s, "device_id", 0)) == k else None)
-    g.licht(B, True); await asyncio.sleep(1.5); effekte.clear()
+    await asyncio.sleep(3); g.schalter(O, True); g.licht(B, True); await asyncio.sleep(1.5); effekte.clear()
     g.tor("auf"); await g.warte(S, "offen", 20); await asyncio.sleep(1.5)
-    pruefe("Band an: Torfahrt läuft, danach wie vorher", effekte == [(True, "Torfahrt"), (True, "None")], str(effekte))
+    pruefe("Band an, Option ein: Torfahrt läuft, danach wie vorher", effekte == [(True, "Torfahrt"), (True, "None")], str(effekte))
     g.licht(B, False); await asyncio.sleep(1.5); effekte.clear()
     g.tor("zu"); await g.warte(S, "geschlossen", 25); await asyncio.sleep(3)
-    pruefe("Band aus: nur Warnblinken, danach wieder aus", effekte == [(True, "Warnblinken"), (False, "None")], str(effekte))
+    pruefe("Band aus, Option ein: Torfahrt läuft trotzdem, danach aus", (True, "Torfahrt") in effekte and effekte[-1][0] is False, str(effekte))
+    g.schalter(O, False); g.licht(B, True); await asyncio.sleep(1.5); effekte.clear()
+    g.tor("auf"); await g.warte(S, "offen", 20); await asyncio.sleep(1.5)
+    pruefe("Band an, Option aus: Band bleibt unverändert", effekte == [], str(effekte))
+    g.licht(B, False); await asyncio.sleep(1.5); effekte.clear()
+    g.tor("zu"); await g.warte(S, "geschlossen", 25); await asyncio.sleep(3)
+    pruefe("Band aus, Option aus: nur Warnblinken", effekte == [(True, "Warnblinken"), (False, "None")], str(effekte))
+    g.schalter(O, True); await asyncio.sleep(.5)
+    g.tor("auf"); await asyncio.sleep(5); g.licht(B, True); await g.warte(S, "offen", 20); await asyncio.sleep(2)
+    pruefe("Band während der Fahrt eingeschaltet: bleibt danach an", effekte[-1] == (True, "None"), str(effekte[-3:]))
+    g.licht(B, False); await asyncio.sleep(1.5); g.tor("zu"); await g.warte(S, "geschlossen", 25); await asyncio.sleep(3)
 
     g.taste("Sim Einparken abspielen"); ok = await g.warte("Tor ganz offen", True, 20); await asyncio.sleep(8)
     if FOTO: foto("einparken")
@@ -208,6 +218,14 @@ async def menue(g):
     m = g.wert["Reaktion bei Hindernis"]; alle = {m}
     for _ in range(3): await tipp(160, 106); alle.add(g.wert["Reaktion bei Hindernis"])
     pruefe("Menü Tor: Reaktion durchschalten", len(alle) == 3 and g.wert["Reaktion bei Hindernis"] == m)
+    await verlasse()
+
+    n1, n2 = "Torfahrt Farbe Öffnen", "Torfahrt Farbe Schliessen"; v1, v2 = g.wert[n1], g.wert[n2]
+    await oeffne(3); await tipp(160, 238); aus = g.wert["Torfahrt am Gehäuse"]; await tipp(160, 238)
+    await tipp(160, 289); w1 = g.wert[n1]; await tipp(160, 340, "menue-licht-farben"); w2 = g.wert[n2]
+    pruefe("Menü Licht: Torfahrt schalten und Farben wählen", aus is False and g.wert["Torfahrt am Gehäuse"] is True and w1 != v1 and w2 != v2, f"{v1}->{w1}, {v2}->{w2}")
+    for _ in range(7): await tipp(160, 289); await tipp(160, 340)
+    pruefe("Menü Licht: Farben laufen im Kreis", (g.wert[n1], g.wert[n2]) == (v1, v2))
     await verlasse()
 
     await oeffne(5); await tipp(160, 286, "menue-neustart"); await asyncio.sleep(6); await tipp(160, 286)

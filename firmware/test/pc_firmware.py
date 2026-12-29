@@ -84,7 +84,8 @@ def bauen(schriften=None):
         if l["id"] == "led_chain":
             continue
         licht.append({"platform": "monochromatic", "id": l["id"], "name": l["name"], "output": "led_dummy",
-                      "effects": [{"pulse": {"name": n}} for n in ("Status", "Warnblinken", "Parkposition", "Torfahrt")]})
+                      "effects": [{"pulse": {"name": n}} for n in ("Status", "Warnblinken", "Parkposition", "Torfahrt")],
+                      **({"on_state": l["on_state"]} if "on_state" in l else {})})
     c["light"] = licht
 
     sens = []

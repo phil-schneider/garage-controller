@@ -3,6 +3,9 @@
 #  Chamberlain ML1000EV  |  Laser-Lichtschranke (TF-Luna, UART)
 #  Einparkhilfe + Auto-Erkennung (TF-Luna 2, Rückwand)  |  Radar (LD2410C)  |  SHT40  |  BH1750
 #
+#  Neu in 1.4.1: Torfahrt am Gehäuse-Band ist eine eigene Option (unabhängig davon, ob das Band an ist),
+#  Farben für Öffnen und Schliessen einstellbar (Display-Menü „Licht“, Webseite, Home Assistant).
+#
 #  Neu in 1.4.0: Das Display zeigt das Tor als Bild, das mitfährt. Leuchtet das Gehäuse-Band, läuft
 #  dort die Torfahrt mit (beim Schliessen von oben über beide Seiten herunter, beim Öffnen zurück).
 #  Die Fahrzeit lernt der Controller selbst. Temperatur und Feuchte oben, Tasten kleiner, gleiche Schrift.
@@ -34,7 +37,7 @@
 substitutions:
   name: garage-controller
   friendly_name: Garage
-  fw_version: "1.4.0"      # eigene Firmware-Version (Webseite → Info, Home Assistant)
+  fw_version: "1.4.1"      # eigene Firmware-Version (Webseite → Info, Home Assistant)
   # WLAN-Sendeleistung. Externe Antenne am U.FL des WROOM-1U (Pigtail -> RP-SMA am Gehäuse).
   # Grenzwert CH/EU 2,4 GHz: 20 dBm (100 mW) EIRP = Sendeleistung + Antennengewinn - Kabelverlust.
   # 2-3-dBi-Antenne: 17dB. Bei 5 dBi: 15dB. Ohne Antennengewinn wären bis 20dB möglich.
@@ -45,6 +48,8 @@ substitutions:
   led_band_last: "83"      # = 3 + led1_count
   led2_count: "90"         # LEDs am Tor-Streifen (Parkanzeige)
   # Lage des Gehäuse-Bands für die Tor-Animation, von vorne gesehen (Rahmenmitte in mm)
+  # Farben für „Torfahrt Farbe Öffnen/Schliessen“, gleiche Reihenfolge wie die Optionen dort
+  torfarben: "0xFF5A00, 0xFF0000, 0xFFB400, 0x00FF28, 0x00FFB4, 0x0032FF, 0xA000FF, 0xFFFFFF"
   led_rahmen_breite: "87"
   led_rahmen_hoehe: "163"
   led_rahmen_start: "16"   # erste LED: linke Seite, so viele mm über der unteren Ecke (beim Kabel)
@@ -277,6 +282,12 @@ globals:
     initial_value: "false"
   - id: band_farbe
     type: esphome::light::LightColorValues
+  - id: band_hell            # von uns gesetzte Helligkeit
+    type: float
+    initial_value: "1"
+  - id: band_eigen           # Änderung am Band kommt gerade von uns
+    type: bool
+    initial_value: "false"
   - id: band_effekt
     type: uint32_t
     initial_value: "0"
@@ -473,6 +484,13 @@ switch:
     restore_mode: RESTORE_DEFAULT_ON
     entity_category: config
   - platform: template
+    id: torfahrt_an
+    name: "Torfahrt am Gehäuse"
+    icon: mdi:garage-alert-variant
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    entity_category: config
+  - platform: template
     id: warn_before_close
     name: "Warnton vor Schliessen"
     optimistic: true
@@ -550,6 +568,14 @@ light:
         from: 4
         to: ${led_band_last}
     restore_mode: RESTORE_DEFAULT_OFF
+    # Während Warnblinken oder Torfahrt von Hand oder per Automation eingeschaltet: danach so übernehmen
+    on_state:
+      - lambda: |-
+          auto v = id(led_strip).remote_values;
+          if (id(band_modus) == 0 || id(band_eigen) || !v.is_on()) return;
+          id(band_an) = true;
+          if (fabsf(v.get_brightness() - id(band_hell)) < 0.01f) v.set_brightness(id(band_farbe).get_brightness());
+          id(band_farbe) = v;
     effects:
       - addressable_rainbow:
       - addressable_color_wipe:
@@ -567,7 +593,7 @@ light:
               duration: 300ms
       - strobe:
           name: "Strobe weiss"
-      # Startet von selbst, wenn das Tor fährt und das Band an ist (siehe „Torfahrt am Gehäuse-Band“)
+      # Startet von selbst, wenn das Tor fährt und „Torfahrt am Gehäuse“ ein ist
       - addressable_lambda:
           name: "Torfahrt"
           update_interval: 40ms
@@ -578,7 +604,10 @@ light:
             const int n = it.size();
             const float zu = 1.0f - id(door_pos);          // so weit ist das Tor unten
             const float kante = 2.0f / n;                  // eine LED, damit die Kante weich läuft
-            const Color farbe = id(last_dir) == 1 ? Color(0, 255, 40) : Color(255, 90, 0);   // auf grün, zu orange
+            const uint32_t farben[] = {${torfarben}};
+            const size_t nr = id(last_dir) == 1 ? id(farbe_auf).active_index().value_or(0) : id(farbe_zu).active_index().value_or(0);
+            const uint32_t c = farben[nr % 8];
+            const Color farbe(c >> 16, (c >> 8) & 255, c & 255);
             for (int i = 0; i < n; i++) {
               float s = ${led_rahmen_start} + (${led_rahmen_dir}) * (i + 0.5f) / n * umfang;
               float d = fmodf(fabsf(s - oben), umfang);
@@ -728,6 +757,24 @@ select:
       - "Doppelimpuls (Stopp, dann Auf)"
       - "Stopp-Kontakt + Impuls"
     initial_option: "Doppelimpuls (Stopp, dann Auf)"
+  - platform: template
+    id: farbe_auf
+    name: "Torfahrt Farbe Öffnen"
+    icon: mdi:palette
+    optimistic: true
+    restore_value: true
+    entity_category: config
+    options: &farben ["Orange", "Rot", "Gelb", "Grün", "Türkis", "Blau", "Violett", "Weiss"]
+    initial_option: "Grün"
+  - platform: template
+    id: farbe_zu
+    name: "Torfahrt Farbe Schliessen"
+    icon: mdi:palette
+    optimistic: true
+    restore_value: true
+    entity_category: config
+    options: *farben
+    initial_option: "Orange"
 
 # ---------------------------------------------------------------------
 #  Skripte
@@ -849,11 +896,13 @@ script:
           }
           id(band_modus) = modus;
           auto call = b->turn_on();
-          if (modus == 1) call.set_brightness(1.0f);
-          else call.set_brightness(id(band_farbe).get_brightness());
+          id(band_hell) = modus == 1 ? 1.0f : id(bl_level);        // Torfahrt: nachts dunkler, wie das Display
+          call.set_brightness(id(band_hell));
           call.set_effect(modus == 1 ? "Warnblinken" : "Torfahrt");
           call.set_save(false);
+          id(band_eigen) = true;
           call.perform();
+          id(band_eigen) = false;
   - id: band_zurueck
     mode: queued
     then:
@@ -1095,6 +1144,9 @@ script:
               break;
             }
             case 7: id(park_auto).toggle(); break;
+            case 22: id(torfahrt_an).toggle(); break;
+            case 23: id(farbe_auf).make_call().select_next(true).perform(); break;
+            case 24: id(farbe_zu).make_call().select_next(true).perform(); break;
             case 8: id(sim_switch).toggle(); break;
             case 9:                                // Neustart: zweiter Tipp innert 5 s, nie während der Fahrt
               if (id(door_dir) != 0 || id(motor_running).state) { id(restart_ms) = 0; break; }
@@ -1198,6 +1250,10 @@ script:
           an(id(m_auto), id(auto_light).state);
           an(id(m_led), id(led_strip).remote_values.is_on());
           an(id(m_keys), id(key_leds).remote_values.is_on());
+          an(id(m_fahrt), id(torfahrt_an).state);
+          const uint32_t farben[] = {${torfarben}};
+          text(id(m_fauf), std::string(id(farbe_auf).current_option()), farben[id(farbe_auf).active_index().value_or(0) % 8]);
+          text(id(m_fzu), std::string(id(farbe_zu).current_option()), farben[id(farbe_zu).active_index().value_or(0) % 8]);
           int sek = (int) id(light_off_delay).state;
           char b[32];
           if (sek < 60) snprintf(b, sizeof(b), "%d s", sek);
@@ -1496,10 +1552,10 @@ interval:
           int y = -(int) (pos * 94 + 0.5f);          // offen bleibt unten am Sturz ein Rest sichtbar
           if (y != y_alt && id(cur_page) == 0) { y_alt = y; lv_obj_set_y(id(tor_blatt), y); }
 
-          // Torfahrt am Gehäuse-Band: nur wenn es an ist, danach zurück zur vorherigen Einstellung.
+          // Torfahrt am Gehäuse-Band: eigene Option, auch wenn das Band sonst aus ist. Danach zurück zum Zustand vorher.
           // Nachlauf: ganz zu 1,5 s voller Rahmen, unterwegs gestoppt 3 s, ganz offen sofort zurück.
           uint32_t nachlauf = zu ? 1500 : (offen ? 0 : 3000);
-          bool soll = dir != 0 || (id(band_modus) == 2 && jetzt - ende_ms < nachlauf);
+          bool soll = id(torfahrt_an).state && (dir != 0 || (id(band_modus) == 2 && jetzt - ende_ms < nachlauf));
           if (!soll) abgelehnt = false;
           if (id(close_with_warning).is_running()) return;
           auto *b = id(led_strip);
@@ -1510,7 +1566,7 @@ interval:
             abgelehnt = true;
           } else if (id(band_modus) == 2 && !soll) {
             id(band_zurueck).execute();
-          } else if (id(band_modus) == 0 && soll && !abgelehnt && b->remote_values.is_on()) {
+          } else if (id(band_modus) == 0 && soll && !abgelehnt) {
             id(band_start).execute(2);
           }
 
@@ -2760,9 +2816,9 @@ lvgl:
         - label: {align: TOP_MID, y: 14, text_color: 0xFFFFFF, text: "Licht"}
         - button:
             x: 12
-            y: 68
+            y: 62
             width: 296
-            height: 60
+            height: 46
             styles: menu_row
             pressed: {bg_color: 0x3D6FA3}
             on_click:
@@ -2778,9 +2834,9 @@ lvgl:
                   clickable: false
         - button:
             x: 12
-            y: 138
+            y: 113
             width: 296
-            height: 60
+            height: 46
             styles: menu_row
             pressed: {bg_color: 0x3D6FA3}
             on_click:
@@ -2796,9 +2852,9 @@ lvgl:
                   clickable: false
         - button:
             x: 12
-            y: 208
+            y: 164
             width: 296
-            height: 60
+            height: 46
             styles: menu_row
             pressed: {bg_color: 0x3D6FA3}
             on_click:
@@ -2812,11 +2868,53 @@ lvgl:
                   width: 54
                   height: 30
                   clickable: false
-        - label: {id: m_off_n, x: 14, y: 282, text_font: f_small, text_color: 0xAAAAAA, text: "Licht aus nach"}
-        - label: {id: m_off, align: TOP_MID, y: 318, text_color: 0xFFFFFF, text: "--"}
         - button:
             x: 12
-            y: 309
+            y: 215
+            width: 296
+            height: 46
+            styles: menu_row
+            pressed: {bg_color: 0x3D6FA3}
+            on_click:
+              - script.execute: {id: menu_tap, was: 22}
+            widgets:
+              - label: {align: LEFT_MID, x: 12, text_font: f_small, text_color: 0xFFFFFF, text: "Torfahrt am Gehäuse"}
+              - switch:
+                  id: m_fahrt
+                  align: RIGHT_MID
+                  x: -10
+                  width: 54
+                  height: 30
+                  clickable: false
+        - button:
+            x: 12
+            y: 266
+            width: 296
+            height: 46
+            styles: menu_row
+            pressed: {bg_color: 0x3D6FA3}
+            on_click:
+              - script.execute: {id: menu_tap, was: 23}
+            widgets:
+              - label: {align: LEFT_MID, x: 12, text_font: f_small, text_color: 0xFFFFFF, text: "Farbe Öffnen"}
+              - label: {id: m_fauf, align: RIGHT_MID, x: -14, text_font: f_small, text_color: 0xFFFFFF, text: "--"}
+        - button:
+            x: 12
+            y: 317
+            width: 296
+            height: 46
+            styles: menu_row
+            pressed: {bg_color: 0x3D6FA3}
+            on_click:
+              - script.execute: {id: menu_tap, was: 24}
+            widgets:
+              - label: {align: LEFT_MID, x: 12, text_font: f_small, text_color: 0xFFFFFF, text: "Farbe Schliessen"}
+              - label: {id: m_fzu, align: RIGHT_MID, x: -14, text_font: f_small, text_color: 0xFFFFFF, text: "--"}
+        - label: {id: m_off_n, x: 14, y: 372, text_font: f_small, text_color: 0xAAAAAA, text: "Licht aus nach"}
+        - label: {id: m_off, align: TOP_MID, y: 416, text_color: 0xFFFFFF, text: "--"}
+        - button:
+            x: 12
+            y: 405
             width: 80
             height: 54
             styles: menu_row
@@ -2829,7 +2927,7 @@ lvgl:
               - label: {align: CENTER, text_font: montserrat_28, text_color: 0xFFFFFF, text: "\uF068"}
         - button:
             x: 228
-            y: 309
+            y: 405
             width: 80
             height: 54
             styles: menu_row
@@ -2840,7 +2938,6 @@ lvgl:
               - script.execute: {id: menu_tap, was: 13}
             widgets:
               - label: {align: CENTER, text_font: montserrat_28, text_color: 0xFFFFFF, text: "\uF067"}
-        - label: {x: 14, y: 382, width: 292, text_font: f_small, text_color: 0x7F8B99, text: "So lange nach der letzten Bewegung geht das Licht aus."}
 
     - id: parken_page
       bg_color: 0x101418

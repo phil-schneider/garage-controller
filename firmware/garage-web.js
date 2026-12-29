@@ -20,7 +20,7 @@
 (() => {
   'use strict';
 
-  const UI_VERSION = '1.4.0';
+  const UI_VERSION = '1.4.1';
   const REPO_YAML = 'https://raw.githubusercontent.com/phil-schneider/garage-controller/main/firmware/garage-controller.yaml';
   const DEMO = !!window.GARAGE_DEMO || /[?&]demo\b/.test(location.search) || location.protocol === 'file:';
 
@@ -76,6 +76,9 @@
       { id: 'light/Display Beleuchtung' },
       { id: 'light/Taster Beleuchtung' },
       { id: 'light/LED Gehäuse' },
+      { id: 'switch/Torfahrt am Gehäuse', hint: 'Zeigt Öffnen und Schliessen am LED-Rahmen, auch wenn „LED Gehäuse“ aus ist.' },
+      { id: 'select/Torfahrt Farbe Öffnen' },
+      { id: 'select/Torfahrt Farbe Schliessen' },
       { id: 'light/LED Tor', label: 'LED Tor (Parkanzeige)' },
     ] },
     { title: 'Sensoren', icon: 'gauge', items: [
@@ -496,6 +499,7 @@
   const BACKUP = [
     'select/Reaktion bei Hindernis', 'switch/Bei Laser-Ausfall wieder öffnen', 'switch/Warnton vor Schliessen',
     'number/Lichtschranke Schwelle', 'switch/Licht automatisch per Radar', 'number/Licht aus nach',
+    'switch/Torfahrt am Gehäuse', 'select/Torfahrt Farbe Öffnen', 'select/Torfahrt Farbe Schliessen',
     'switch/Parkanzeige automatisch', E.parkFar, E.parkStop, 'number/Auto erkannt unter', 'number/Motorhaube erkannt unter',
   ];
   let offerEl;
@@ -888,6 +892,10 @@
     sw('AUX Relais', false);
     sens('Einparken Restabstand', NaN, 'cm', 0, 2); bin('Hindernis-Anzeige', false, 2);
     ent('select', 'Reaktion bei Hindernis', { value: 'Doppelimpuls (Stopp, dann Auf)', state: 'Doppelimpuls (Stopp, dann Auf)', option: ['Impuls (Antrieb reversiert)', 'Doppelimpuls (Stopp, dann Auf)', 'Stopp-Kontakt + Impuls'], entity_category: 1 });
+    const farben = ['Orange', 'Rot', 'Gelb', 'Grün', 'Türkis', 'Blau', 'Violett', 'Weiss'];
+    ent('select', 'Torfahrt Farbe Öffnen', { value: 'Grün', state: 'Grün', option: farben, entity_category: 1 });
+    ent('select', 'Torfahrt Farbe Schliessen', { value: 'Orange', state: 'Orange', option: farben, entity_category: 1 });
+    sw('Torfahrt am Gehäuse', true, 1);
     sw('Bei Laser-Ausfall wieder öffnen', true, 1); sw('Warnton vor Schliessen', true, 1); sw('Licht automatisch per Radar', true, 1); sw('Parkanzeige automatisch', true, 1);
     nb('Lichtschranke Schwelle', 280, 50, 800, 5, 'cm'); nb('Licht aus nach', 120, 10, 1800, 10, 's');
     nb('Parkanzeige Start', 400, 100, 800, 10, 'cm'); nb('Parkanzeige Stopp', 60, 10, 300, 5, 'cm');

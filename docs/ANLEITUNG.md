@@ -140,9 +140,15 @@ Seit dem 30.11.2026 sitzt auf der Platine das **ESP32-S3-WROOM-1U-N16R8** (LCSC 
 - **Firmware-Update im Browser (ab 1.2.0):** Einstellungen → Firmware-Update. Die Seite sichert vorher die Einstellungen und bietet danach „Wiederherstellen“ an, falls etwas abweicht.
 - **Übersicht (ab 1.2.0):** Info zeigt installierte und neueste Version (aus `fw_version` auf GitHub `main`, braucht Internet auf dem Handy) und den Zustand der Bauteile.
 
+**Neu in 1.4.1: Torfahrt am Gehäuse-Band als eigene Option**
+- **„Torfahrt am Gehäuse“** (ein/aus, ab Werk ein): Die Fahrt wird angezeigt, egal ob „LED Gehäuse“ ein oder aus ist. Danach kommt der Zustand von vorher zurück. Das Warnblinken vor dem Schliessen ist davon unabhängig.
+- **Farben** für Öffnen (ab Werk Grün) und Schliessen (ab Werk Orange): Orange, Rot, Gelb, Grün, Türkis, Blau, Violett, Weiss. Farbwerte in der YAML unter `torfarben`.
+- **Helligkeit** richtet sich nach dem Umgebungslicht, wie beim Display.
+- Einstellbar im Display-Menü unter „Licht“, auf der Webseite unter „Beleuchtung“ und in Home Assistant.
+
 **Neu in 1.4.0: Torfahrt auf Display und Gehäuse-Band**
 - **Display:** Temperatur und Feuchte ganz oben, darunter das Tor als Bild, das beim Öffnen und Schliessen mitfährt. Tasten „Tor“ und „Licht“ kleiner und in gleicher Schrift. Die Webseite hat dieselbe Reihenfolge.
-- **Gehäuse-Band:** Ist es eingeschaltet, zeigt es die Fahrt (Effekt „Torfahrt“). Beim Schliessen läuft oranges Licht von oben Mitte links und rechts herunter, bis der Rahmen ganz zu ist. Beim Öffnen läuft es grün wieder nach oben. Danach kommen Farbe, Helligkeit und Effekt von vorher zurück. Ist das Band aus, bleibt es während der Fahrt aus (nur das Warnblinken vor dem Schliessen kommt wie bisher).
+- **Gehäuse-Band:** zeigt die Fahrt (Effekt „Torfahrt“). Beim Schliessen läuft oranges Licht von oben Mitte links und rechts herunter, bis der Rahmen ganz zu ist. Beim Öffnen läuft es grün wieder nach oben. Danach kommen Farbe, Helligkeit und Effekt von vorher zurück.
 - **Behoben:** Das Warnblinken schaltete ein eingeschaltetes Gehäuse-Band danach aus.
 - **Stellung geschätzt:** Der Antrieb meldet keine Position. Die Anzeige läuft mit der Zeit mit (Startwert 15 s) und gleicht an den Reedkontakten ab. Nach der ersten vollen Fahrt je Richtung kennt der Controller die echte Fahrzeit. Nur Anzeige, die Schutzfunktionen benutzen sie nicht.
 - **Lage des Bands:** `led_rahmen_start` (Abstand der ersten LED von der unteren linken Ecke in mm) und `led_rahmen_dir` (1 = im Uhrzeigersinn, -1 = andersherum) oben in der YAML.
@@ -303,7 +309,7 @@ Quelle: `gehaeuse/garage-gehaeuse.scad` (OpenSCAD, alle Masse oben als Parameter
 - **Gehäuse v1.2:** Schalterplatte mit Schächten erzeugt, Druckprüfung OK (`build.sh`), 3MF neu.
 - Drehung von D10–D13 in der JLC-Vorschau geprüft (08.12.2026, 0° passt). **Noch offen:** Helligkeit/Gleichmässigkeit der Kappen am Prototyp.
 
-## Stand der Prüfung (Firmware 1.4.0, 29.12.2026)
+## Stand der Prüfung (Firmware 1.4.1, 29.12.2026)
 
 - Als PC-Version kompiliert, Tor-Logik und Menü am PC durchgespielt (`firmware/test/logik_test.py`). Für den ESP32 nur Konfiguration geprüft und C++ erzeugt, **nicht vollständig kompiliert**. Menü und Torfahrt-Animationen auf dem Gerät noch nicht getestet.
 
