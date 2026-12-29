@@ -21,7 +21,7 @@
 (() => {
   'use strict';
 
-  const UI_VERSION = '1.4.2';
+  const UI_VERSION = '1.4.3';
   const REPO_YAML = 'https://raw.githubusercontent.com/phil-schneider/garage-controller/main/firmware/garage-controller.yaml';
   const DEMO = !!window.GARAGE_DEMO || /[?&]demo\b/.test(location.search) || location.protocol === 'file:';
 
@@ -85,6 +85,7 @@
       { id: 'select/Torfahrt Farbe Schliessen' },
       { id: 'switch/Warnblinken am Gehäuse', hint: 'Blinkt 4 s, bevor das Tor schliesst. Der Warnton ist eine eigene Option.' },
       { id: 'select/Warnblinken Farbe' },
+      { id: 'switch/Einparken am Gehäuse', hint: 'Der Rahmen füllt sich beim Heranfahren, von Grün über Orange zu Rot. Am Stopp-Punkt blinkt er rot.' },
       { id: 'select/LED Gehäuse Farbfolge', hint: 'Nur ändern, wenn die Farben am Rahmen nicht stimmen (z. B. Grün statt Rot).' },
     ] },
     { title: 'Sensoren', icon: 'gauge', items: [
@@ -506,7 +507,7 @@
     'select/Reaktion bei Hindernis', 'switch/Bei Laser-Ausfall wieder öffnen', 'switch/Warnton vor Schliessen',
     'number/Lichtschranke Schwelle', 'switch/Licht automatisch per Radar', 'number/Licht aus nach',
     'switch/Torfahrt am Gehäuse', 'select/Torfahrt Farbe Öffnen', 'select/Torfahrt Farbe Schliessen',
-    'switch/Warnblinken am Gehäuse', 'select/Warnblinken Farbe', 'select/LED Gehäuse Farbfolge',
+    'switch/Einparken am Gehäuse', 'switch/Warnblinken am Gehäuse', 'select/Warnblinken Farbe', 'select/LED Gehäuse Farbfolge',
     'switch/Parkanzeige automatisch', E.parkFar, E.parkStop, 'number/Auto erkannt unter', 'number/Motorhaube erkannt unter',
   ];
   let offerEl;
@@ -904,7 +905,7 @@
     ent('select', 'Torfahrt Farbe Schliessen', { value: 'Orange', state: 'Orange', option: farben, entity_category: 1 });
     ent('select', 'Warnblinken Farbe', { value: 'Orange', state: 'Orange', option: farben, entity_category: 1 });
     ent('select', 'LED Gehäuse Farbfolge', { value: 'RGB', state: 'RGB', option: ['RGB', 'GRB', 'BGR', 'BRG', 'RBG', 'GBR'], entity_category: 1 });
-    sw('Torfahrt am Gehäuse', true, 1); sw('Warnblinken am Gehäuse', true, 1);
+    sw('Torfahrt am Gehäuse', true, 1); sw('Warnblinken am Gehäuse', true, 1); sw('Einparken am Gehäuse', true, 1);
     sw('Bei Laser-Ausfall wieder öffnen', true, 1); sw('Warnton vor Schliessen', true, 1); sw('Licht automatisch per Radar', true, 1); sw('Parkanzeige automatisch', true, 1);
     nb('Lichtschranke Schwelle', 280, 50, 800, 5, 'cm'); nb('Licht aus nach', 120, 10, 1800, 10, 's');
     nb('Parkanzeige Start', 400, 100, 800, 10, 'cm'); nb('Parkanzeige Stopp', 60, 10, 300, 5, 'cm');
