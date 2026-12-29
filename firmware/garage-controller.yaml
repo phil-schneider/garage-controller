@@ -3,6 +3,9 @@
 #  Chamberlain ML1000EV  |  Laser-Lichtschranke (TF-Luna, UART)
 #  Einparkhilfe + Auto-Erkennung (TF-Luna 2, Rückwand)  |  Radar (LD2410C)  |  SHT40  |  BH1750
 #
+#  Neu in 1.4.3: Gehäuse-Band als Einparkanzeige (eigene Option): füllt sich beim Heranfahren von oben nach
+#  unten, Farbe von Grün über Orange zu Rot, am Stopp-Punkt blinkt es rot.
+#
 #  Neu in 1.4.2: Warnblinken vor dem Schliessen einzeln schaltbar, Farbe wählbar. Farbfolge des Gehäuse-Bands
 #  einstellbar (vorher waren Rot und Grün vertauscht: Orange leuchtete grün). Menüseite „LED-Rahmen“.
 #
@@ -40,7 +43,7 @@
 substitutions:
   name: garage-controller
   friendly_name: Garage
-  fw_version: "1.4.2"      # eigene Firmware-Version (Webseite → Info, Home Assistant)
+  fw_version: "1.4.3"      # eigene Firmware-Version (Webseite → Info, Home Assistant)
   # WLAN-Sendeleistung. Externe Antenne am U.FL des WROOM-1U (Pigtail -> RP-SMA am Gehäuse).
   # Grenzwert CH/EU 2,4 GHz: 20 dBm (100 mW) EIRP = Sendeleistung + Antennengewinn - Kabelverlust.
   # 2-3-dBi-Antenne: 17dB. Bei 5 dBi: 15dB. Ohne Antennengewinn wären bis 20dB möglich.
@@ -276,7 +279,7 @@ globals:
     type: float
     initial_value: "15"
     restore_value: true
-  # Gehäuse-Band: was gerade vorübergehend läuft (0 = nichts, 1 = Warnblinken, 2 = Torfahrt) und was vorher eingestellt war
+  # Gehäuse-Band: was gerade vorübergehend läuft (0 = nichts, 1 = Warnblinken, 2 = Torfahrt, 3 = Einparken) und was vorher eingestellt war
   - id: band_modus
     type: int
     initial_value: "0"
@@ -494,6 +497,13 @@ switch:
     restore_mode: RESTORE_DEFAULT_ON
     entity_category: config
   - platform: template
+    id: einparken_an
+    name: "Einparken am Gehäuse"
+    icon: mdi:car-arrow-right
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    entity_category: config
+  - platform: template
     id: warnblinken_an
     name: "Warnblinken am Gehäuse"
     icon: mdi:alarm-light
@@ -602,6 +612,37 @@ light:
             it.all() = (millis() / 300) % 2 ? Color(c >> 16, (c >> 8) & 255, c & 255) : Color::BLACK;
       - strobe:
           name: "Strobe weiss"
+      # Startet von selbst beim Einparken, wenn „Einparken am Gehäuse“ ein ist
+      - addressable_lambda:
+          name: "Einparken"
+          update_interval: 40ms
+          lambda: |-
+            const float rest = id(park_rest).state;
+            if (std::isnan(rest)) return;                  // letztes Bild stehen lassen
+            if (rest <= 0) {                               // Stopp-Punkt: ganzer Rahmen blinkt rot
+              it.all() = (millis() / 250) % 2 ? Color(255, 0, 0) : Color::BLACK;
+              return;
+            }
+            const float weg = std::max(1.0f, id(park_far_cm).state - id(park_stop_cm).state);
+            const float nah = std::min(1.0f, std::max(0.06f, 1.0f - rest / weg));   // 0 = weit weg, 1 = Stopp-Punkt
+            static float g = 0;                            // weich nachführen, der Messwert kommt nur alle 250 ms
+            if (initial_run) g = nah;
+            g += (nah - g) * 0.2f;
+            const Color farbe = g < 0.6f ? Color((uint8_t) (255 * g / 0.6f), (uint8_t) (255 - 165 * g / 0.6f), 0)
+                                         : Color(255, (uint8_t) (90 * (1.0f - g) / 0.4f), 0);
+            const float hoehe = ${led_rahmen_hoehe}, umfang = 2.0f * (${led_rahmen_breite} + hoehe);
+            const float oben = hoehe + ${led_rahmen_breite} / 2.0f;
+            const int n = it.size();
+            const float kante = 2.0f / n;
+            for (int i = 0; i < n; i++) {                  // Weg entlang des Rahmens wie bei „Torfahrt“
+              float s = ${led_rahmen_start} + (${led_rahmen_dir}) * (i + 0.5f) / n * umfang;
+              float d = fmodf(fabsf(s - oben), umfang);
+              if (d > umfang / 2) d = umfang - d;
+              d /= umfang / 2;
+              float f = (g * (1.0f + kante) - d) / kante;
+              f = f < 0 ? 0 : (f > 1 ? 1 : f);
+              it[i] = Color((uint8_t) (farbe.r * f), (uint8_t) (farbe.g * f), 0);
+            }
       # Startet von selbst, wenn das Tor fährt und „Torfahrt am Gehäuse“ ein ist
       - addressable_lambda:
           name: "Torfahrt"
@@ -916,7 +957,7 @@ script:
                 id: garage_event
                 event_type: "fehler"
 
-  # Gehäuse-Band vorübergehend benutzen (1 = Warnblinken, 2 = Torfahrt) und danach genau so
+  # Gehäuse-Band vorübergehend benutzen (1 = Warnblinken, 2 = Torfahrt, 3 = Einparken) und danach genau so
   # zurückstellen, wie es war. Nichts davon wird im Flash gespeichert.
   - id: band_start
     mode: queued
@@ -932,9 +973,11 @@ script:
           }
           id(band_modus) = modus;
           auto call = b->turn_on();
-          id(band_hell) = modus == 1 ? 1.0f : id(bl_level);        // Torfahrt: nachts dunkler, wie das Display
+          static const char *const EFFEKT[] = {"None", "Warnblinken", "Torfahrt", "Einparken"};
+          // Torfahrt: nachts dunkler, wie das Display. Einparken muss man vom Auto aus sehen.
+          id(band_hell) = modus == 1 ? 1.0f : (modus == 3 ? std::max(0.6f, id(bl_level)) : id(bl_level));
           call.set_brightness(id(band_hell));
-          call.set_effect(modus == 1 ? "Warnblinken" : "Torfahrt");
+          call.set_effect(EFFEKT[modus]);
           call.set_save(false);
           id(band_eigen) = true;
           call.perform();
@@ -948,7 +991,8 @@ script:
           id(band_modus) = 0;
           if (modus == 0) return;
           // Inzwischen von Hand umgestellt oder ausgeschaltet: so lassen
-          uint32_t eigener = b->get_effect_index(std::string(modus == 1 ? "Warnblinken" : "Torfahrt"));
+          static const char *const EFFEKT[] = {"None", "Warnblinken", "Torfahrt", "Einparken"};
+          uint32_t eigener = b->get_effect_index(std::string(EFFEKT[modus]));
           if (!b->remote_values.is_on() || b->get_current_effect_index() != eigener) return;
           auto call = b->make_call();
           auto &v = id(band_farbe);
@@ -1199,6 +1243,7 @@ script:
             case 23: id(farbe_auf).make_call().select_next(true).perform(); break;
             case 24: id(farbe_zu).make_call().select_next(true).perform(); break;
             case 25: id(warnblinken_an).toggle(); break;
+            case 27: id(einparken_an).toggle(); break;
             case 26: id(farbe_warn).make_call().select_next(true).perform(); break;
             case 8: id(sim_switch).toggle(); break;
             case 9:                                // Neustart: zweiter Tipp innert 5 s, nie während der Fahrt
@@ -1308,6 +1353,7 @@ script:
           text(id(m_fauf), std::string(id(farbe_auf).current_option()), farben[id(farbe_auf).active_index().value_or(0) % 8]);
           text(id(m_fzu), std::string(id(farbe_zu).current_option()), farben[id(farbe_zu).active_index().value_or(0) % 8]);
           an(id(m_blink), id(warnblinken_an).state);
+          an(id(m_epark), id(einparken_an).state);
           text(id(m_fwarn), std::string(id(farbe_warn).current_option()), farben[id(farbe_warn).active_index().value_or(0) % 8]);
           int sek = (int) id(light_off_delay).state;
           char b[32];
@@ -1559,7 +1605,8 @@ interval:
       - lambda: |-
           static uint32_t t = 0, ab_ms = 0, ende_ms = 0;
           static int fahrt = 0, alt = 0;
-          static bool abgelehnt = false, war_offen = false, war_zu = false;
+          static int abgelehnt = 0;
+          static bool war_offen = false, war_zu = false;
           uint32_t jetzt = millis();
           float dt = (jetzt - t) / 1000.0f;
           t = jetzt;
@@ -1610,19 +1657,35 @@ interval:
           // Torfahrt am Gehäuse-Band: eigene Option, auch wenn das Band sonst aus ist. Danach zurück zum Zustand vorher.
           // Nachlauf: ganz zu 1,5 s voller Rahmen, unterwegs gestoppt 3 s, ganz offen sofort zurück.
           uint32_t nachlauf = zu ? 1500 : (offen ? 0 : 3000);
-          bool soll = id(torfahrt_an).state && (dir != 0 || (id(band_modus) == 2 && jetzt - ende_ms < nachlauf));
-          if (!soll) abgelehnt = false;
+
+          // Einparken am Gehäuse-Band: solange sich das Auto bewegt, bis 20 s nach dem Stillstand.
+          // Ein geparktes Auto bei offenem Tor löst so nichts aus.
+          static float ref = NAN;
+          static uint32_t bewegt_ms = 0;
+          static bool bewegt = false;
+          float rest = id(park_rest).state;
+          if (std::isnan(rest)) { ref = NAN; bewegt = false; }
+          else if (std::isnan(ref)) ref = rest;
+          else if (fabsf(rest - ref) >= 8) { ref = rest; bewegt = true; bewegt_ms = jetzt; }
+          if (bewegt && jetzt - bewegt_ms > 20000) bewegt = false;
+
+          int wunsch = 0;                            // die Torfahrt geht vor
+          if (id(torfahrt_an).state && dir != 0) wunsch = 2;
+          else if (id(einparken_an).state && bewegt) wunsch = 3;
+          else if (id(torfahrt_an).state && id(band_modus) == 2 && jetzt - ende_ms < nachlauf) wunsch = 2;
+          if (wunsch != abgelehnt) abgelehnt = 0;
           if (id(close_with_warning).is_running()) return;
           auto *b = id(led_strip);
-          static uint32_t nr = b->get_effect_index(std::string("Torfahrt"));
-          bool laeuft = b->remote_values.is_on() && b->get_current_effect_index() == nr;
-          if (id(band_modus) == 2 && !laeuft) {      // während der Fahrt von Hand umgestellt
+          static uint32_t nr2 = b->get_effect_index(std::string("Torfahrt")), nr3 = b->get_effect_index(std::string("Einparken"));
+          int modus = id(band_modus);
+          bool laeuft = b->remote_values.is_on() && b->get_current_effect_index() == (modus == 3 ? nr3 : nr2);
+          if (modus >= 2 && !laeuft) {               // unterdessen von Hand umgestellt
             id(band_modus) = 0;
-            abgelehnt = true;
-          } else if (id(band_modus) == 2 && !soll) {
+            abgelehnt = modus;
+          } else if (modus >= 2 && wunsch == 0) {
             id(band_zurueck).execute();
-          } else if (id(band_modus) == 0 && soll && !abgelehnt) {
-            id(band_start).execute(2);
+          } else if (wunsch != 0 && modus != wunsch && !abgelehnt) {
+            id(band_start).execute(wunsch);
           }
 
   # Zeitüberwachung: länger als 60 s fährt kein Tor. Sonst bliebe „öffnet/schliesst“ hängen,
@@ -3053,7 +3116,24 @@ lvgl:
             widgets:
               - label: {align: LEFT_MID, x: 12, text_font: f_small, text_color: 0xFFFFFF, text: "Farbe Warnblinken"}
               - label: {id: m_fwarn, align: RIGHT_MID, x: -14, text_font: f_small, text_color: 0xFFFFFF, text: "--"}
-        - label: {x: 14, y: 420, width: 292, text_font: f_small, text_color: 0x7F8B99, text: "Warnblinken: 4 s bevor das Tor schliesst."}
+        - button:
+            x: 12
+            y: 414
+            width: 296
+            height: 52
+            styles: menu_row
+            pressed: {bg_color: 0x3D6FA3}
+            on_click:
+              - script.execute: {id: menu_tap, was: 27}
+            widgets:
+              - label: {align: LEFT_MID, x: 12, text_font: f_small, text_color: 0xFFFFFF, text: "Einparkanzeige"}
+              - switch:
+                  id: m_epark
+                  align: RIGHT_MID
+                  x: -10
+                  width: 54
+                  height: 30
+                  clickable: false
 
     - id: parken_page
       bg_color: 0x101418

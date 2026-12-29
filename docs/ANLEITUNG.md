@@ -140,6 +140,12 @@ Seit dem 30.11.2026 sitzt auf der Platine das **ESP32-S3-WROOM-1U-N16R8** (LCSC 
 - **Firmware-Update im Browser (ab 1.2.0):** Einstellungen → Firmware-Update. Die Seite sichert vorher die Einstellungen und bietet danach „Wiederherstellen“ an, falls etwas abweicht.
 - **Übersicht (ab 1.2.0):** Info zeigt installierte und neueste Version (aus `fw_version` auf GitHub `main`, braucht Internet auf dem Handy) und den Zustand der Bauteile.
 
+**Neu in 1.4.3: Einparkanzeige am Gehäuse-Band**
+- **„Einparken am Gehäuse“** (ein/aus, ab Werk ein): Beim Heranfahren füllt sich der Rahmen von oben über beide Seiten nach unten und wechselt von Grün über Orange zu Rot. Am Stopp-Punkt blinkt der ganze Rahmen rot. Unabhängig von „LED Gehäuse“ und von der Parkanzeige am Tor.
+- **Start und Stopp** sind dieselben Werte wie bei der Anzeige am Tor („Parkanzeige Start“, „Parkanzeige Stopp“). Braucht den Laser hinten und den Bewegungsmelder.
+- **Ende:** 20 s nachdem das Auto steht, danach kommt der Zustand von vorher zurück. Ein geparktes Auto löst nichts aus, erst eine Bewegung ab 8 cm.
+- Fährt das Tor, geht die Torfahrt vor.
+
 **Neu in 1.4.2: Warnblinken einstellbar, Farben am Gehäuse-Band richtig**
 - **„Warnblinken am Gehäuse“** (ein/aus) und **„Warnblinken Farbe“**. Der Warnton bleibt eine eigene Option. Ist eines von beiden ein, wartet der Controller 4 s, bevor das Tor schliesst. Sind beide aus, schliesst es sofort.
 - **„LED Gehäuse Farbfolge“** (Webseite und Home Assistant, ab Werk RGB): Reihenfolge der Farben im Datensignal des Streifens. Bis 1.4.1 fest GRB, dadurch leuchtete Orange grün. Stimmen die Farben nicht, hier umstellen. Die 4 Taster-LEDs hängen an derselben Kette und brauchen GRB, ihr Effekt „Status“ rechnet das zurück. Andere Farben oder Effekte für „Taster Beleuchtung“ erscheinen dagegen vertauscht.
@@ -314,7 +320,7 @@ Quelle: `gehaeuse/garage-gehaeuse.scad` (OpenSCAD, alle Masse oben als Parameter
 - **Gehäuse v1.2:** Schalterplatte mit Schächten erzeugt, Druckprüfung OK (`build.sh`), 3MF neu.
 - Drehung von D10–D13 in der JLC-Vorschau geprüft (08.12.2026, 0° passt). **Noch offen:** Helligkeit/Gleichmässigkeit der Kappen am Prototyp.
 
-## Stand der Prüfung (Firmware 1.4.2, 29.12.2026)
+## Stand der Prüfung (Firmware 1.4.3, 29.12.2026)
 
 - Als PC-Version kompiliert, Tor-Logik und Menü am PC durchgespielt (`firmware/test/logik_test.py`). Für den ESP32 nur Konfiguration geprüft und C++ erzeugt, **nicht vollständig kompiliert**. Menü und Torfahrt-Animationen auf dem Gerät noch nicht getestet.
 

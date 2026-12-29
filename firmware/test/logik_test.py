@@ -158,10 +158,22 @@ async def main():
     pruefe("Band während der Fahrt eingeschaltet: bleibt danach an", effekte[-1] == (True, "None"), str(effekte[-3:]))
     g.licht(B, False); await asyncio.sleep(1.5); g.tor("zu"); await g.warte(S, "geschlossen", 25); await asyncio.sleep(3)
 
-    g.taste("Sim Einparken abspielen"); ok = await g.warte("Tor ganz offen", True, 20); await asyncio.sleep(8)
+    effekte.clear(); g.taste("Sim Einparken abspielen"); ok = await g.warte("Tor ganz offen", True, 20); await asyncio.sleep(8)
     if FOTO: foto("einparken")
     ok = ok and await g.warte("Auto in Garage", True, 25)
     pruefe("Einparken durchgespielt, Auto erkannt", ok, f"Abstand {g.wert.get('Abstand Auto Rückwand')} cm")
+    pruefe("Einparken: Band wechselt von Torfahrt zur Einparkanzeige", effekte == [(True, "Torfahrt"), (True, "Einparken")] or effekte == [(True, "Torfahrt"), (False, "None"), (True, "Einparken")], str(effekte))
+    for _ in range(80):
+        await asyncio.sleep(.5)
+        if effekte[-1] == (False, "None"): break
+    pruefe("Einparken: danach ist das Band wieder aus", effekte[-1] == (False, "None"), str(effekte))
+    g.schalter("Sim Person", True); await asyncio.sleep(2); effekte.clear(); await asyncio.sleep(3)
+    pruefe("Geparktes Auto, Person geht vorbei: Band bleibt aus", effekte == [], str(effekte))
+    g.zahl("Sim Abstand Auto", 150); await asyncio.sleep(1.5); an = list(effekte)
+    g.schalter("Einparken am Gehäuse", False); await asyncio.sleep(1); aus = effekte[-1]; effekte.clear()
+    g.zahl("Sim Abstand Auto", 200); await asyncio.sleep(1.5)
+    pruefe("Einparken-Option schaltet sofort", an == [(True, "Einparken")] and aus == (False, "None") and effekte == [], f"{an} {aus} {effekte}")
+    g.schalter("Einparken am Gehäuse", True); g.schalter("Sim Person", False); await asyncio.sleep(1)
 
     if os.environ.get("DISPLAY"):
         await asyncio.sleep(14); g.zahl("Sim Abstand Auto", 0); await asyncio.sleep(2)
@@ -231,7 +243,7 @@ async def menue(g):
 
     F = ["Torfahrt Farbe Öffnen", "Torfahrt Farbe Schliessen", "Warnblinken Farbe"]; Y = [208, 266, 382]; vor = [g.wert[n] for n in F]
     await oeffne(3); await tipp(160, 168); ok = True
-    for n, y in ((O_FAHRT, 150), (O_BLINK, 324)):
+    for n, y in ((O_FAHRT, 150), (O_BLINK, 324), ("Einparken am Gehäuse", 440)):
         await tipp(160, y); ok = ok and g.wert[n] is False; await tipp(160, y); ok = ok and g.wert[n] is True
     pruefe("Menü LED-Rahmen: Torfahrt und Warnblinken schalten", ok)
     for y in Y: await tipp(160, y)
