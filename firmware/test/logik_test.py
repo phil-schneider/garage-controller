@@ -15,6 +15,7 @@ from aioesphomeapi import APIClient
 PROG = sys.argv[1]
 FOTO = sys.argv[2] if len(sys.argv) > 2 else None
 ergebnis = []
+O_FAHRT, O_BLINK = "Torfahrt am Gehäuse", "Warnblinken am Gehäuse"
 
 
 class Geraet:
@@ -144,7 +145,15 @@ async def main():
     g.licht(B, False); await asyncio.sleep(1.5); effekte.clear()
     g.tor("zu"); await g.warte(S, "geschlossen", 25); await asyncio.sleep(3)
     pruefe("Band aus, Option aus: nur Warnblinken", effekte == [(True, "Warnblinken"), (False, "None")], str(effekte))
-    g.schalter(O, True); await asyncio.sleep(.5)
+    g.tor("auf"); await g.warte(S, "offen", 20); g.schalter("Warnblinken am Gehäuse", False); await asyncio.sleep(2); effekte.clear()
+    t = time.time(); g.tor("zu"); await g.warte(S, "schliesst", 8); dt = time.time() - t
+    pruefe("Warnblinken aus, Warnton ein: Band bleibt aus, 4 s Vorwarnung", effekte == [] and dt > 3.5, f"{effekte} {dt:.1f} s")
+    await g.warte(S, "geschlossen", 20); await asyncio.sleep(2); g.tor("auf"); await g.warte(S, "offen", 20); await asyncio.sleep(2)
+    g.schalter("Warnblinken am Gehäuse", True); g.schalter("Warnton vor Schliessen", False); await asyncio.sleep(1); effekte.clear()
+    t = time.time(); g.tor("zu"); await g.warte(S, "schliesst", 8); dt = time.time() - t
+    pruefe("Warnblinken ein, Warnton aus: blinkt 4 s", (True, "Warnblinken") in effekte and dt > 3.5, f"{effekte} {dt:.1f} s")
+    await g.warte(S, "geschlossen", 20); g.schalter("Warnton vor Schliessen", True)
+    g.schalter(O, True); await asyncio.sleep(2)
     g.tor("auf"); await asyncio.sleep(5); g.licht(B, True); await g.warte(S, "offen", 20); await asyncio.sleep(2)
     pruefe("Band während der Fahrt eingeschaltet: bleibt danach an", effekte[-1] == (True, "None"), str(effekte[-3:]))
     g.licht(B, False); await asyncio.sleep(1.5); g.tor("zu"); await g.warte(S, "geschlossen", 25); await asyncio.sleep(3)
@@ -220,13 +229,18 @@ async def menue(g):
     pruefe("Menü Tor: Reaktion durchschalten", len(alle) == 3 and g.wert["Reaktion bei Hindernis"] == m)
     await verlasse()
 
-    n1, n2 = "Torfahrt Farbe Öffnen", "Torfahrt Farbe Schliessen"; v1, v2 = g.wert[n1], g.wert[n2]
-    await oeffne(3); await tipp(160, 238); aus = g.wert["Torfahrt am Gehäuse"]; await tipp(160, 238)
-    await tipp(160, 289); w1 = g.wert[n1]; await tipp(160, 340, "menue-licht-farben"); w2 = g.wert[n2]
-    pruefe("Menü Licht: Torfahrt schalten und Farben wählen", aus is False and g.wert["Torfahrt am Gehäuse"] is True and w1 != v1 and w2 != v2, f"{v1}->{w1}, {v2}->{w2}")
-    for _ in range(7): await tipp(160, 289); await tipp(160, 340)
-    pruefe("Menü Licht: Farben laufen im Kreis", (g.wert[n1], g.wert[n2]) == (v1, v2))
-    await verlasse()
+    F = ["Torfahrt Farbe Öffnen", "Torfahrt Farbe Schliessen", "Warnblinken Farbe"]; Y = [208, 266, 382]; vor = [g.wert[n] for n in F]
+    await oeffne(3); await tipp(160, 168); ok = True
+    for n, y in ((O_FAHRT, 150), (O_BLINK, 324)):
+        await tipp(160, y); ok = ok and g.wert[n] is False; await tipp(160, y); ok = ok and g.wert[n] is True
+    pruefe("Menü LED-Rahmen: Torfahrt und Warnblinken schalten", ok)
+    for y in Y: await tipp(160, y)
+    if FOTO: foto("menue-led-rahmen")
+    neu = [g.wert[n] for n in F]
+    for _ in range(7):
+        for y in Y: await tipp(160, y)
+    pruefe("Menü LED-Rahmen: Farben wählen, laufen im Kreis", all(a != b for a, b in zip(vor, neu)) and [g.wert[n] for n in F] == vor, f"{vor} -> {neu}")
+    await tipp(38, 29); await verlasse()
 
     await oeffne(5); await tipp(160, 286, "menue-neustart"); await asyncio.sleep(6); await tipp(160, 286)
     pruefe("Menü Gerät: einzelne Tipps starten nicht neu", p.poll() is None)

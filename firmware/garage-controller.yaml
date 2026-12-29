@@ -3,6 +3,9 @@
 #  Chamberlain ML1000EV  |  Laser-Lichtschranke (TF-Luna, UART)
 #  Einparkhilfe + Auto-Erkennung (TF-Luna 2, Rückwand)  |  Radar (LD2410C)  |  SHT40  |  BH1750
 #
+#  Neu in 1.4.2: Warnblinken vor dem Schliessen einzeln schaltbar, Farbe wählbar. Farbfolge des Gehäuse-Bands
+#  einstellbar (vorher waren Rot und Grün vertauscht: Orange leuchtete grün). Menüseite „LED-Rahmen“.
+#
 #  Neu in 1.4.1: Torfahrt am Gehäuse-Band ist eine eigene Option (unabhängig davon, ob das Band an ist),
 #  Farben für Öffnen und Schliessen einstellbar (Display-Menü „Licht“, Webseite, Home Assistant).
 #
@@ -37,7 +40,7 @@
 substitutions:
   name: garage-controller
   friendly_name: Garage
-  fw_version: "1.4.1"      # eigene Firmware-Version (Webseite → Info, Home Assistant)
+  fw_version: "1.4.2"      # eigene Firmware-Version (Webseite → Info, Home Assistant)
   # WLAN-Sendeleistung. Externe Antenne am U.FL des WROOM-1U (Pigtail -> RP-SMA am Gehäuse).
   # Grenzwert CH/EU 2,4 GHz: 20 dBm (100 mW) EIRP = Sendeleistung + Antennengewinn - Kabelverlust.
   # 2-3-dBi-Antenne: 17dB. Bei 5 dBi: 15dB. Ohne Antennengewinn wären bis 20dB möglich.
@@ -48,7 +51,7 @@ substitutions:
   led_band_last: "83"      # = 3 + led1_count
   led2_count: "90"         # LEDs am Tor-Streifen (Parkanzeige)
   # Lage des Gehäuse-Bands für die Tor-Animation, von vorne gesehen (Rahmenmitte in mm)
-  # Farben für „Torfahrt Farbe Öffnen/Schliessen“, gleiche Reihenfolge wie die Optionen dort
+  # Farben für Torfahrt und Warnblinken, gleiche Reihenfolge wie die Optionen dort
   torfarben: "0xFF5A00, 0xFF0000, 0xFFB400, 0x00FF28, 0x00FFB4, 0x0032FF, 0xA000FF, 0xFFFFFF"
   led_rahmen_breite: "87"
   led_rahmen_hoehe: "163"
@@ -491,6 +494,13 @@ switch:
     restore_mode: RESTORE_DEFAULT_ON
     entity_category: config
   - platform: template
+    id: warnblinken_an
+    name: "Warnblinken am Gehäuse"
+    icon: mdi:alarm-light
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    entity_category: config
+  - platform: template
     id: warn_before_close
     name: "Warnton vor Schliessen"
     optimistic: true
@@ -553,9 +563,12 @@ light:
               lvl[1] = ((millis() / 400) % 2) ? 0.8f : 0.0f;
             }
             float dim = id(bl_level);                            // nachts dunkler
+            std::string folge(id(farbfolge).current_option());   // Taster-LEDs brauchen immer GRB
+            const int fr = folge.find('R'), fg = folge.find('G'), fb = folge.find('B');
             for (int i = 0; i < 4 && i < it.size(); i++) {
               float f = lvl[i] * dim;
-              it[i] = Color(base[i].r * f, base[i].g * f, base[i].b * f);
+              const uint8_t grb[3] = {(uint8_t) (base[i].g * f), (uint8_t) (base[i].r * f), (uint8_t) (base[i].b * f)};
+              it[i] = Color(grb[fr], grb[fg], grb[fb]);
             }
       - addressable_rainbow:
 
@@ -580,17 +593,13 @@ light:
       - addressable_rainbow:
       - addressable_color_wipe:
       - pulse:
-      - strobe:
+      - addressable_lambda:
           name: "Warnblinken"
-          colors:
-            - state: true
-              brightness: 100%
-              red: 100%
-              green: 30%
-              blue: 0%
-              duration: 300ms
-            - state: false
-              duration: 300ms
+          update_interval: 50ms
+          lambda: |-
+            const uint32_t farben[] = {${torfarben}};
+            const uint32_t c = farben[id(farbe_warn).active_index().value_or(0) % 8];
+            it.all() = (millis() / 300) % 2 ? Color(c >> 16, (c >> 8) & 255, c & 255) : Color::BLACK;
       - strobe:
           name: "Strobe weiss"
       # Startet von selbst, wenn das Tor fährt und „Torfahrt am Gehäuse“ ein ist
@@ -775,6 +784,33 @@ select:
     entity_category: config
     options: *farben
     initial_option: "Orange"
+  - platform: template
+    id: farbe_warn
+    name: "Warnblinken Farbe"
+    icon: mdi:palette
+    optimistic: true
+    restore_value: true
+    entity_category: config
+    options: *farben
+    initial_option: "Orange"
+  # Reihenfolge der Farben im Datensignal des Gehäuse-Bands. Stimmen die Farben nicht: hier umstellen.
+  # Gilt für die ganze Kette; der Effekt „Status“ der Taster-LEDs (immer GRB) rechnet das zurück.
+  - platform: template
+    id: farbfolge
+    name: "LED Gehäuse Farbfolge"
+    icon: mdi:palette-swatch-variant
+    optimistic: true
+    restore_value: true
+    entity_category: config
+    options: ["RGB", "GRB", "BGR", "BRG", "RBG", "GBR"]
+    initial_option: "RGB"
+    on_value:
+      - lambda: |-
+          std::string f(id(farbfolge).current_option());
+          static_cast<esp32_rmt_led_strip::ESP32RMTLEDStripLightOutput *>(id(led_chain)->get_output())
+              ->set_channel_colors(light::ChannelColors(f.find('R'), f.find('G'), f.find('B')));
+          auto *b = id(led_strip);
+          if (b->remote_values.is_on() && b->get_current_effect_index() == 0) b->turn_on().set_save(false).perform();   // neu zeichnen
 
 # ---------------------------------------------------------------------
 #  Skripte
@@ -994,10 +1030,20 @@ script:
     then:
       - if:
           condition:
-            switch.is_on: warn_before_close
+            or:
+              - switch.is_on: warn_before_close
+              - switch.is_on: warnblinken_an
           then:
-            - rtttl.play: "warn:d=4,o=5,b=180:c6,p,c6,p,c6,p,c6"
-            - script.execute: {id: band_start, modus: 1}
+            - if:
+                condition:
+                  switch.is_on: warn_before_close
+                then:
+                  - rtttl.play: "warn:d=4,o=5,b=180:c6,p,c6,p,c6,p,c6"
+            - if:
+                condition:
+                  switch.is_on: warnblinken_an
+                then:
+                  - script.execute: {id: band_start, modus: 1}
             - delay: 4s
             - script.execute: band_zurueck
       # erneut prüfen: Lichtschranke frei und Laser ok?
@@ -1054,7 +1100,7 @@ script:
           id(menu_show).execute(1);
           id(tap_burst) = true;
 
-  # Seite zeigen: 0 = Menü verlassen, 1 = Menü, 2 = Info, 3 = Sensoren, 4 = Tor, 5 = Licht, 6 = Einparken, 7 = Gerät
+  # Seite zeigen: 0 = Menü verlassen, 1 = Menü, 2 = Info, 3 = Sensoren, 4 = Tor, 5 = Licht, 6 = Einparken, 7 = Gerät, 8 = LED-Rahmen
   - id: menu_show
     mode: queued
     parameters:
@@ -1112,6 +1158,11 @@ script:
                   lambda: 'return seite == 7;'
                 then:
                   - lvgl.page.show: geraet_page
+            - if:
+                condition:
+                  lambda: 'return seite == 8;'
+                then:
+                  - lvgl.page.show: rahmen_page
 
   # Tipp auf eine Einstellung. Geändert werden dieselben Werte wie auf der Webseite und in Home Assistant.
   - id: menu_tap
@@ -1147,6 +1198,8 @@ script:
             case 22: id(torfahrt_an).toggle(); break;
             case 23: id(farbe_auf).make_call().select_next(true).perform(); break;
             case 24: id(farbe_zu).make_call().select_next(true).perform(); break;
+            case 25: id(warnblinken_an).toggle(); break;
+            case 26: id(farbe_warn).make_call().select_next(true).perform(); break;
             case 8: id(sim_switch).toggle(); break;
             case 9:                                // Neustart: zweiter Tipp innert 5 s, nie während der Fahrt
               if (id(door_dir) != 0 || id(motor_running).state) { id(restart_ms) = 0; break; }
@@ -1254,6 +1307,8 @@ script:
           const uint32_t farben[] = {${torfarben}};
           text(id(m_fauf), std::string(id(farbe_auf).current_option()), farben[id(farbe_auf).active_index().value_or(0) % 8]);
           text(id(m_fzu), std::string(id(farbe_zu).current_option()), farben[id(farbe_zu).active_index().value_or(0) % 8]);
+          an(id(m_blink), id(warnblinken_an).state);
+          text(id(m_fwarn), std::string(id(farbe_warn).current_option()), farben[id(farbe_warn).active_index().value_or(0) % 8]);
           int sek = (int) id(light_off_delay).state;
           char b[32];
           if (sek < 60) snprintf(b, sizeof(b), "%d s", sek);
@@ -2816,9 +2871,9 @@ lvgl:
         - label: {align: TOP_MID, y: 14, text_color: 0xFFFFFF, text: "Licht"}
         - button:
             x: 12
-            y: 62
+            y: 68
             width: 296
-            height: 46
+            height: 60
             styles: menu_row
             pressed: {bg_color: 0x3D6FA3}
             on_click:
@@ -2834,9 +2889,85 @@ lvgl:
                   clickable: false
         - button:
             x: 12
-            y: 113
+            y: 138
             width: 296
-            height: 46
+            height: 60
+            styles: menu_row
+            pressed: {bg_color: 0x3D6FA3}
+            on_click:
+              - script.execute: {id: menu_show, seite: 8}
+            widgets:
+              - label: {align: LEFT_MID, x: 12, text_font: f_small, text_color: 0xFFFFFF, text: "LED-Rahmen"}
+              - label: {align: RIGHT_MID, x: -14, text_font: montserrat_28, text_color: 0x7F8B99, text: "\uF054"}
+        - button:
+            x: 12
+            y: 208
+            width: 296
+            height: 60
+            styles: menu_row
+            pressed: {bg_color: 0x3D6FA3}
+            on_click:
+              - script.execute: {id: menu_tap, was: 6}
+            widgets:
+              - label: {align: LEFT_MID, x: 12, text_font: f_small, text_color: 0xFFFFFF, text: "Taster-Beleuchtung"}
+              - switch:
+                  id: m_keys
+                  align: RIGHT_MID
+                  x: -10
+                  width: 54
+                  height: 30
+                  clickable: false
+        - label: {id: m_off_n, x: 14, y: 282, text_font: f_small, text_color: 0xAAAAAA, text: "Licht aus nach"}
+        - label: {id: m_off, align: TOP_MID, y: 318, text_color: 0xFFFFFF, text: "--"}
+        - button:
+            x: 12
+            y: 309
+            width: 80
+            height: 54
+            styles: menu_row
+            pressed: {bg_color: 0x3D6FA3}
+            on_short_click:
+              - script.execute: {id: menu_tap, was: 12}
+            on_long_press_repeat:
+              - script.execute: {id: menu_tap, was: 12}
+            widgets:
+              - label: {align: CENTER, text_font: montserrat_28, text_color: 0xFFFFFF, text: "\uF068"}
+        - button:
+            x: 228
+            y: 309
+            width: 80
+            height: 54
+            styles: menu_row
+            pressed: {bg_color: 0x3D6FA3}
+            on_short_click:
+              - script.execute: {id: menu_tap, was: 13}
+            on_long_press_repeat:
+              - script.execute: {id: menu_tap, was: 13}
+            widgets:
+              - label: {align: CENTER, text_font: montserrat_28, text_color: 0xFFFFFF, text: "\uF067"}
+        - label: {x: 14, y: 382, width: 292, text_font: f_small, text_color: 0x7F8B99, text: "So lange nach der letzten Bewegung geht das Licht aus."}
+
+    - id: rahmen_page
+      bg_color: 0x101418
+      scrollable: false
+      widgets:
+        - button:
+            x: 0
+            y: 0
+            width: 76
+            height: 58
+            styles: menu_flat
+            pressed: {bg_color: 0x3D6FA3}
+            on_click:
+              - script.execute: {id: menu_show, seite: 5}
+            widgets:
+              - label: {align: CENTER, text_font: montserrat_28, text_color: 0xFFFFFF, text: "\uF053"}
+        - label: {align: TOP_MID, y: 14, text_color: 0xFFFFFF, text: "LED-Rahmen"}
+        - button:
+            x: 12
+            y: 66
+            width: 296
+            height: 52
             styles: menu_row
             pressed: {bg_color: 0x3D6FA3}
             on_click:
@@ -2852,33 +2983,15 @@ lvgl:
                   clickable: false
         - button:
             x: 12
-            y: 164
+            y: 124
             width: 296
-            height: 46
-            styles: menu_row
-            pressed: {bg_color: 0x3D6FA3}
-            on_click:
-              - script.execute: {id: menu_tap, was: 6}
-            widgets:
-              - label: {align: LEFT_MID, x: 12, text_font: f_small, text_color: 0xFFFFFF, text: "Taster-Beleuchtung"}
-              - switch:
-                  id: m_keys
-                  align: RIGHT_MID
-                  x: -10
-                  width: 54
-                  height: 30
-                  clickable: false
-        - button:
-            x: 12
-            y: 215
-            width: 296
-            height: 46
+            height: 52
             styles: menu_row
             pressed: {bg_color: 0x3D6FA3}
             on_click:
               - script.execute: {id: menu_tap, was: 22}
             widgets:
-              - label: {align: LEFT_MID, x: 12, text_font: f_small, text_color: 0xFFFFFF, text: "Torfahrt am Gehäuse"}
+              - label: {align: LEFT_MID, x: 12, text_font: f_small, text_color: 0xFFFFFF, text: "Torfahrt anzeigen"}
               - switch:
                   id: m_fahrt
                   align: RIGHT_MID
@@ -2888,9 +3001,9 @@ lvgl:
                   clickable: false
         - button:
             x: 12
-            y: 266
+            y: 182
             width: 296
-            height: 46
+            height: 52
             styles: menu_row
             pressed: {bg_color: 0x3D6FA3}
             on_click:
@@ -2900,9 +3013,9 @@ lvgl:
               - label: {id: m_fauf, align: RIGHT_MID, x: -14, text_font: f_small, text_color: 0xFFFFFF, text: "--"}
         - button:
             x: 12
-            y: 317
+            y: 240
             width: 296
-            height: 46
+            height: 52
             styles: menu_row
             pressed: {bg_color: 0x3D6FA3}
             on_click:
@@ -2910,34 +3023,37 @@ lvgl:
             widgets:
               - label: {align: LEFT_MID, x: 12, text_font: f_small, text_color: 0xFFFFFF, text: "Farbe Schliessen"}
               - label: {id: m_fzu, align: RIGHT_MID, x: -14, text_font: f_small, text_color: 0xFFFFFF, text: "--"}
-        - label: {id: m_off_n, x: 14, y: 372, text_font: f_small, text_color: 0xAAAAAA, text: "Licht aus nach"}
-        - label: {id: m_off, align: TOP_MID, y: 416, text_color: 0xFFFFFF, text: "--"}
         - button:
             x: 12
-            y: 405
-            width: 80
-            height: 54
+            y: 298
+            width: 296
+            height: 52
             styles: menu_row
             pressed: {bg_color: 0x3D6FA3}
-            on_short_click:
-              - script.execute: {id: menu_tap, was: 12}
-            on_long_press_repeat:
-              - script.execute: {id: menu_tap, was: 12}
+            on_click:
+              - script.execute: {id: menu_tap, was: 25}
             widgets:
-              - label: {align: CENTER, text_font: montserrat_28, text_color: 0xFFFFFF, text: "\uF068"}
+              - label: {align: LEFT_MID, x: 12, text_font: f_small, text_color: 0xFFFFFF, text: "Warnblinken"}
+              - switch:
+                  id: m_blink
+                  align: RIGHT_MID
+                  x: -10
+                  width: 54
+                  height: 30
+                  clickable: false
         - button:
-            x: 228
-            y: 405
-            width: 80
-            height: 54
+            x: 12
+            y: 356
+            width: 296
+            height: 52
             styles: menu_row
             pressed: {bg_color: 0x3D6FA3}
-            on_short_click:
-              - script.execute: {id: menu_tap, was: 13}
-            on_long_press_repeat:
-              - script.execute: {id: menu_tap, was: 13}
+            on_click:
+              - script.execute: {id: menu_tap, was: 26}
             widgets:
-              - label: {align: CENTER, text_font: montserrat_28, text_color: 0xFFFFFF, text: "\uF067"}
+              - label: {align: LEFT_MID, x: 12, text_font: f_small, text_color: 0xFFFFFF, text: "Farbe Warnblinken"}
+              - label: {id: m_fwarn, align: RIGHT_MID, x: -14, text_font: f_small, text_color: 0xFFFFFF, text: "--"}
+        - label: {x: 14, y: 420, width: 292, text_font: f_small, text_color: 0x7F8B99, text: "Warnblinken: 4 s bevor das Tor schliesst."}
 
     - id: parken_page
       bg_color: 0x101418

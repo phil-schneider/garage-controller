@@ -140,11 +140,16 @@ Seit dem 30.11.2026 sitzt auf der Platine das **ESP32-S3-WROOM-1U-N16R8** (LCSC 
 - **Firmware-Update im Browser (ab 1.2.0):** Einstellungen → Firmware-Update. Die Seite sichert vorher die Einstellungen und bietet danach „Wiederherstellen“ an, falls etwas abweicht.
 - **Übersicht (ab 1.2.0):** Info zeigt installierte und neueste Version (aus `fw_version` auf GitHub `main`, braucht Internet auf dem Handy) und den Zustand der Bauteile.
 
+**Neu in 1.4.2: Warnblinken einstellbar, Farben am Gehäuse-Band richtig**
+- **„Warnblinken am Gehäuse“** (ein/aus) und **„Warnblinken Farbe“**. Der Warnton bleibt eine eigene Option. Ist eines von beiden ein, wartet der Controller 4 s, bevor das Tor schliesst. Sind beide aus, schliesst es sofort.
+- **„LED Gehäuse Farbfolge“** (Webseite und Home Assistant, ab Werk RGB): Reihenfolge der Farben im Datensignal des Streifens. Bis 1.4.1 fest GRB, dadurch leuchtete Orange grün. Stimmen die Farben nicht, hier umstellen. Die 4 Taster-LEDs hängen an derselben Kette und brauchen GRB, ihr Effekt „Status“ rechnet das zurück. Andere Farben oder Effekte für „Taster Beleuchtung“ erscheinen dagegen vertauscht.
+- **Display-Menü:** Licht → LED-Rahmen.
+
 **Neu in 1.4.1: Torfahrt am Gehäuse-Band als eigene Option**
 - **„Torfahrt am Gehäuse“** (ein/aus, ab Werk ein): Die Fahrt wird angezeigt, egal ob „LED Gehäuse“ ein oder aus ist. Danach kommt der Zustand von vorher zurück. Das Warnblinken vor dem Schliessen ist davon unabhängig.
 - **Farben** für Öffnen (ab Werk Grün) und Schliessen (ab Werk Orange): Orange, Rot, Gelb, Grün, Türkis, Blau, Violett, Weiss. Farbwerte in der YAML unter `torfarben`.
 - **Helligkeit** richtet sich nach dem Umgebungslicht, wie beim Display.
-- Einstellbar im Display-Menü unter „Licht“, auf der Webseite unter „Beleuchtung“ und in Home Assistant.
+- Einstellbar im Display-Menü unter Licht → LED-Rahmen (ab 1.4.2), auf der Webseite unter „LED-Rahmen“ und in Home Assistant.
 
 **Neu in 1.4.0: Torfahrt auf Display und Gehäuse-Band**
 - **Display:** Temperatur und Feuchte ganz oben, darunter das Tor als Bild, das beim Öffnen und Schliessen mitfährt. Tasten „Tor“ und „Licht“ kleiner und in gleicher Schrift. Die Webseite hat dieselbe Reihenfolge.
@@ -309,7 +314,7 @@ Quelle: `gehaeuse/garage-gehaeuse.scad` (OpenSCAD, alle Masse oben als Parameter
 - **Gehäuse v1.2:** Schalterplatte mit Schächten erzeugt, Druckprüfung OK (`build.sh`), 3MF neu.
 - Drehung von D10–D13 in der JLC-Vorschau geprüft (08.12.2026, 0° passt). **Noch offen:** Helligkeit/Gleichmässigkeit der Kappen am Prototyp.
 
-## Stand der Prüfung (Firmware 1.4.1, 29.12.2026)
+## Stand der Prüfung (Firmware 1.4.2, 29.12.2026)
 
 - Als PC-Version kompiliert, Tor-Logik und Menü am PC durchgespielt (`firmware/test/logik_test.py`). Für den ESP32 nur Konfiguration geprüft und C++ erzeugt, **nicht vollständig kompiliert**. Menü und Torfahrt-Animationen auf dem Gerät noch nicht getestet.
 

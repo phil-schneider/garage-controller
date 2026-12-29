@@ -76,6 +76,10 @@ def bauen(schriften=None):
     for n in ("reed_open", "reed_closed", "motor", "radar"):
         c["switch"].append({"platform": "template", "id": "hw_" + n, "name": "HW " + n, "optimistic": True})
 
+    for x in c["select"]:
+        if x["id"] == "farbfolge":
+            x.pop("on_value")            # greift auf den echten LED-Ausgang zu
+
     licht = []
     for l in c["light"]:
         if l["platform"] == "monochromatic":
