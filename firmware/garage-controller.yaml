@@ -2,9 +2,14 @@
 #  Garage-Controller – ESP32-S3-WROOM-1U (N16R8), externe WLAN-Antenne
 #  Chamberlain ML1000EV  |  Laser-Lichtschranke (TF-Luna, UART)
 #  Einparkhilfe + Auto-Erkennung (TF-Luna 2, Rückwand)  |  Radar (LD2410C)  |  SHT40  |  BH1750
-#  v1.1: Touch-Display 3,5"/4" (ST7796S, SPI + FT6336U, I2C) mit LVGL
-#  4 Taster, Reed, Radar-OUT, Status-LED über PCA9555 (I2C 0x20), J14 als Reserve-Eingang
-#  LED-Streifen (WS2812/WS2815)
+#
+#  Neu in 1.4.0: Das Display zeigt das Tor als Bild, das mitfährt. Leuchtet das Gehäuse-Band, läuft
+#  dort die Torfahrt mit (beim Schliessen von oben über beide Seiten herunter, beim Öffnen zurück).
+#  Die Fahrzeit lernt der Controller selbst. Temperatur und Feuchte oben, Tasten kleiner, gleiche Schrift.
+#
+#  Neu in 1.3.2: Weniger Geräte in HomeAssistant
+#
+#  Neu in 1.3.1: Gehäuse Band LED Anzahl erhöht
 #
 #  Neu in 1.3.0: Menü auf dem Display (3 x schnell oben auf die Anzeige tippen): Info, Sensoren live, Einstellungen für Tor,
 #  Licht und Einparken, Simulation und Neustart.
@@ -17,6 +22,10 @@
 #  Simulation, Update im Browser, Laser-Ausfall-Schutz, erster Tipp weckt nur das Display,
 #  Laser und Bewegungsmelder als eigene Geräte in Home Assistant, VL53L1X (optional, J11).
 #
+#  v1.1: Touch-Display 3,5"/4" (ST7796S, SPI + FT6336U, I2C) mit LVGL
+#  4 Taster, Reed, Radar-OUT, Status-LED über PCA9555 (I2C 0x20), J14 als Reserve-Eingang
+#  LED-Streifen (WS2812/WS2815)
+#
 #  WICHTIG: Die Laser-Lichtschranke ist eine Komfort-/Zusatzfunktion und
 #  KEINE zertifizierte Sicherheitseinrichtung. Die Kraftabschaltung des
 #  Antriebs bleibt die eigentliche Sicherung. Erst mit einem Karton testen!
@@ -25,16 +34,21 @@
 substitutions:
   name: garage-controller
   friendly_name: Garage
-  fw_version: "1.3.0"      # eigene Firmware-Version (Webseite → Info, Home Assistant)
+  fw_version: "1.4.0"      # eigene Firmware-Version (Webseite → Info, Home Assistant)
   # WLAN-Sendeleistung. Externe Antenne am U.FL des WROOM-1U (Pigtail -> RP-SMA am Gehäuse).
   # Grenzwert CH/EU 2,4 GHz: 20 dBm (100 mW) EIRP = Sendeleistung + Antennengewinn - Kabelverlust.
   # 2-3-dBi-Antenne: 17dB. Bei 5 dBi: 15dB. Ohne Antennengewinn wären bis 20dB möglich.
   wifi_power: "17dB"
-  led1_count: "76"         # LEDs am Gehäuse-Band (COB 160/m, 38 Abschnitte zu 2 LEDs)
+  led1_count: "80"         # LEDs am Gehäuse-Band (COB 160/m, 38 Abschnitte zu 2 LEDs)
   # Kette am Datenausgang LED 1: zuerst 4 Taster-LEDs (WS2812B-2020 auf der Hauptplatine, ab Platine v1.2), dann das Gehäuse-Band
-  led_chain_count: "80"    # = 4 + led1_count
-  led_band_last: "79"      # = 3 + led1_count
+  led_chain_count: "84"    # = 4 + led1_count
+  led_band_last: "83"      # = 3 + led1_count
   led2_count: "90"         # LEDs am Tor-Streifen (Parkanzeige)
+  # Lage des Gehäuse-Bands für die Tor-Animation, von vorne gesehen (Rahmenmitte in mm)
+  led_rahmen_breite: "87"
+  led_rahmen_hoehe: "163"
+  led_rahmen_start: "16"   # erste LED: linke Seite, so viele mm über der unteren Ecke (beim Kabel)
+  led_rahmen_dir: "1"      # 1 = im Uhrzeigersinn (links hoch, oben, rechts runter), -1 = andersherum
 
   # ---------- Pinbelegung (passt zur Platine v1.1) ----------
   # Frei auf J16 (2x8): GPIO3, 14, 15, 16, 48 + Expander P1.2..P1.7 (Pin 10..15)
@@ -88,20 +102,8 @@ esphome:
   # Eigene Geräte in Home Assistant (die Webseite sucht weiter nur nach Domain + Name,
   # darum muss jeder Entitätsname auf dem ganzen Controller eindeutig sein)
   devices:
-    - id: dev_beam
-      name: "Garage Laser vorne"
-      relation: via
-    - id: dev_park
-      name: "Garage Laser hinten"
-      relation: via
-    - id: dev_hood
-      name: "Garage Autosensor"
-      relation: via
-    - id: dev_radar
-      name: "Garage Bewegungsmelder"
-      relation: via
-    - id: dev_env
-      name: "Garage Umgebung"
+    - id: dev_sensor
+      name: "Garage Sensoren"
       relation: via
     - id: dev_sim
       name: "Garage Simulation"
@@ -250,6 +252,32 @@ globals:
     initial_value: "2"
     restore_value: true
   - id: door_dir_ms          # seit wann door_dir != 0 (Zeitüberwachung)
+    type: uint32_t
+    initial_value: "0"
+  - id: door_pos             # geschätzte Torstellung: 0 = zu, 1 = offen (Reedkontakte gleichen ab)
+    type: float
+    initial_value: "0.5"
+  - id: door_known           # Torstellung seit dem Start schon einmal bekannt
+    type: bool
+    initial_value: "false"
+  - id: t_open               # gelernte Fahrzeit in s (von Kontakt zu Kontakt)
+    type: float
+    initial_value: "15"
+    restore_value: true
+  - id: t_close
+    type: float
+    initial_value: "15"
+    restore_value: true
+  # Gehäuse-Band: was gerade vorübergehend läuft (0 = nichts, 1 = Warnblinken, 2 = Torfahrt) und was vorher eingestellt war
+  - id: band_modus
+    type: int
+    initial_value: "0"
+  - id: band_an
+    type: bool
+    initial_value: "false"
+  - id: band_farbe
+    type: esphome::light::LightColorValues
+  - id: band_effekt
     type: uint32_t
     initial_value: "0"
   - id: cmd_ms               # letzter eigener Fahrbefehl (kurz danach zählt das Blinklicht nicht)
@@ -539,6 +567,27 @@ light:
               duration: 300ms
       - strobe:
           name: "Strobe weiss"
+      # Startet von selbst, wenn das Tor fährt und das Band an ist (siehe „Torfahrt am Gehäuse-Band“)
+      - addressable_lambda:
+          name: "Torfahrt"
+          update_interval: 40ms
+          lambda: |-
+            // Weg entlang des Rahmens: 0 = oben Mitte, 1 = unten Mitte, links und rechts gleich
+            const float hoehe = ${led_rahmen_hoehe}, umfang = 2.0f * (${led_rahmen_breite} + hoehe);
+            const float oben = hoehe + ${led_rahmen_breite} / 2.0f;
+            const int n = it.size();
+            const float zu = 1.0f - id(door_pos);          // so weit ist das Tor unten
+            const float kante = 2.0f / n;                  // eine LED, damit die Kante weich läuft
+            const Color farbe = id(last_dir) == 1 ? Color(0, 255, 40) : Color(255, 90, 0);   // auf grün, zu orange
+            for (int i = 0; i < n; i++) {
+              float s = ${led_rahmen_start} + (${led_rahmen_dir}) * (i + 0.5f) / n * umfang;
+              float d = fmodf(fabsf(s - oben), umfang);
+              if (d > umfang / 2) d = umfang - d;
+              d /= umfang / 2;
+              float f = (zu * (1.0f + kante) - d) / kante;
+              f = f < 0 ? 0 : (f > 1 ? 1 : f);
+              it[i] = Color((uint8_t) (farbe.r * f), (uint8_t) (farbe.g * f), (uint8_t) (farbe.b * f));
+            }
       - addressable_twinkle:
       - addressable_scan:
       # Hinweis: Den ESPHome-Effekt "wled" (WLED-Sync) gibt es nur mit
@@ -784,6 +833,48 @@ script:
                 id: garage_event
                 event_type: "fehler"
 
+  # Gehäuse-Band vorübergehend benutzen (1 = Warnblinken, 2 = Torfahrt) und danach genau so
+  # zurückstellen, wie es war. Nichts davon wird im Flash gespeichert.
+  - id: band_start
+    mode: queued
+    parameters:
+      modus: int
+    then:
+      - lambda: |-
+          auto *b = id(led_strip);
+          if (id(band_modus) == 0) {
+            id(band_an) = b->remote_values.is_on();
+            id(band_farbe) = b->remote_values;
+            id(band_effekt) = b->get_current_effect_index();
+          }
+          id(band_modus) = modus;
+          auto call = b->turn_on();
+          if (modus == 1) call.set_brightness(1.0f);
+          else call.set_brightness(id(band_farbe).get_brightness());
+          call.set_effect(modus == 1 ? "Warnblinken" : "Torfahrt");
+          call.set_save(false);
+          call.perform();
+  - id: band_zurueck
+    mode: queued
+    then:
+      - lambda: |-
+          auto *b = id(led_strip);
+          int modus = id(band_modus);
+          id(band_modus) = 0;
+          if (modus == 0) return;
+          // Inzwischen von Hand umgestellt oder ausgeschaltet: so lassen
+          uint32_t eigener = b->get_effect_index(std::string(modus == 1 ? "Warnblinken" : "Torfahrt"));
+          if (!b->remote_values.is_on() || b->get_current_effect_index() != eigener) return;
+          auto call = b->make_call();
+          auto &v = id(band_farbe);
+          call.set_state(id(band_an));
+          call.set_brightness(v.get_brightness());
+          call.set_color_brightness(v.get_color_brightness());
+          call.set_rgb(v.get_red(), v.get_green(), v.get_blue());
+          if (id(band_an)) call.set_effect(id(band_effekt));   // 0 = kein Effekt, muss gesetzt sein, sonst läuft unserer weiter
+          call.set_save(false);
+          call.perform();
+
   # Vorwarnung abbrechen (Stopp oder Auf gedrückt, bevor das Tor schliesst)
   - id: cancel_warning
     then:
@@ -793,7 +884,7 @@ script:
           then:
             - script.stop: close_with_warning
             - rtttl.stop:
-            - light.turn_off: led_strip
+            - script.execute: band_zurueck
 
   # Simulation ein/aus: alles anhalten, damit kein halber Ablauf auf das andere Tor wirkt
   - id: sim_reset
@@ -808,7 +899,7 @@ script:
       - switch.turn_off: relay_impuls
       - switch.turn_off: relay_stop
       - light.turn_off: led_tor
-      - light.turn_off: led_strip
+      - script.execute: band_zurueck
       - switch.turn_off: sim_beam
       - switch.turn_off: sim_fault
       - switch.turn_off: sim_person
@@ -857,11 +948,9 @@ script:
             switch.is_on: warn_before_close
           then:
             - rtttl.play: "warn:d=4,o=5,b=180:c6,p,c6,p,c6,p,c6"
-            - light.turn_on:
-                id: led_strip
-                effect: "Warnblinken"
+            - script.execute: {id: band_start, modus: 1}
             - delay: 4s
-            - light.turn_off: led_strip
+            - script.execute: band_zurueck
       # erneut prüfen: Lichtschranke frei und Laser ok?
       - if:
           condition:
@@ -1351,6 +1440,80 @@ interval:
           if (id(sim_pos) >= 1) { id(sim_pos) = 1; id(sim_dir) = 0; }
           if (id(sim_pos) <= 0) { id(sim_pos) = 0; id(sim_dir) = 0; }
 
+  # Torstellung schätzen: Der Antrieb meldet keine Position, darum läuft sie mit der Zeit mit und
+  # wird an den Reedkontakten abgeglichen. Volle Fahrten von Kontakt zu Kontakt stellen die Fahrzeit
+  # ein. Nur für die Anzeige, nie für Schutz oder Steuerung.
+  - interval: 50ms
+    then:
+      - lambda: |-
+          static uint32_t t = 0, ab_ms = 0, ende_ms = 0;
+          static int fahrt = 0, alt = 0;
+          static bool abgelehnt = false, war_offen = false, war_zu = false;
+          uint32_t jetzt = millis();
+          float dt = (jetzt - t) / 1000.0f;
+          t = jetzt;
+          int dir = id(door_dir);
+          bool zu = id(reed_closed).state, offen = id(reed_open).state && !zu;
+          float &pos = id(door_pos);
+
+          if (id(sim_on)) {
+            pos = id(sim_pos);
+            id(door_known) = true;
+            fahrt = 0;
+          } else if (zu || offen) {
+            // Volle Fahrt zu Ende: Zeit übernehmen, wenn sie glaubhaft ist
+            if ((fahrt == 1 && offen) || (fahrt == 2 && zu)) {
+              float s = (jetzt - ab_ms) / 1000.0f;
+              float &soll = fahrt == 1 ? id(t_open) : id(t_close);
+              if (s > 5 && s < 55 && fabsf(s - soll) > 0.5f) {
+                soll = s;
+                ESP_LOGI("garage", "Fahrzeit %s gelernt: %.1f s", fahrt == 1 ? "Auf" : "Zu", s);
+              }
+            }
+            fahrt = 0;
+            pos = zu ? 0.0f : 1.0f;
+            id(door_known) = true;
+          } else if (dir != 0) {
+            if (dir != alt) {
+              // Losgefahren vom Kontakt = volle Fahrt; Richtungswechsel unterwegs zählt nicht
+              if (!id(door_known)) { pos = dir == 1 ? 0.0f : 1.0f; id(door_known) = true; }
+            }
+            if ((war_zu && dir == 1) || (war_offen && dir == 2)) { fahrt = dir; ab_ms = jetzt; }
+            else if (fahrt != dir) fahrt = 0;
+            pos += dir == 1 ? dt / id(t_open) : -dt / id(t_close);
+            // ganz zu oder ganz offen meldet nur der Reedkontakt
+            if (pos > 0.97f) pos = 0.97f;
+            if (pos < 0.03f) pos = 0.03f;
+          } else {
+            fahrt = 0;
+          }
+          war_zu = zu; war_offen = offen;
+          if (alt != 0 && dir == 0) ende_ms = jetzt;
+          alt = dir;
+
+          // Tor-Bild auf dem Display: nur neu zeichnen, wenn es sich um einen Bildpunkt bewegt
+          static int y_alt = 1000;
+          int y = -(int) (pos * 94 + 0.5f);          // offen bleibt unten am Sturz ein Rest sichtbar
+          if (y != y_alt && id(cur_page) == 0) { y_alt = y; lv_obj_set_y(id(tor_blatt), y); }
+
+          // Torfahrt am Gehäuse-Band: nur wenn es an ist, danach zurück zur vorherigen Einstellung.
+          // Nachlauf: ganz zu 1,5 s voller Rahmen, unterwegs gestoppt 3 s, ganz offen sofort zurück.
+          uint32_t nachlauf = zu ? 1500 : (offen ? 0 : 3000);
+          bool soll = dir != 0 || (id(band_modus) == 2 && jetzt - ende_ms < nachlauf);
+          if (!soll) abgelehnt = false;
+          if (id(close_with_warning).is_running()) return;
+          auto *b = id(led_strip);
+          static uint32_t nr = b->get_effect_index(std::string("Torfahrt"));
+          bool laeuft = b->remote_values.is_on() && b->get_current_effect_index() == nr;
+          if (id(band_modus) == 2 && !laeuft) {      // während der Fahrt von Hand umgestellt
+            id(band_modus) = 0;
+            abgelehnt = true;
+          } else if (id(band_modus) == 2 && !soll) {
+            id(band_zurueck).execute();
+          } else if (id(band_modus) == 0 && soll && !abgelehnt && b->remote_values.is_on()) {
+            id(band_start).execute(2);
+          }
+
   # Zeitüberwachung: länger als 60 s fährt kein Tor. Sonst bliebe „öffnet/schliesst“ hängen,
   # z. B. wenn der Antrieb stromlos ist oder unterwegs mit dem Funksender gestoppt wurde.
   - interval: 1s
@@ -1479,7 +1642,7 @@ sensor:
   - platform: template
     id: park_rest
     name: "Einparken Restabstand"
-    device_id: dev_park
+    device_id: dev_sensor
     icon: mdi:car-arrow-right
     unit_of_measurement: cm
     accuracy_decimals: 0
@@ -1497,7 +1660,7 @@ sensor:
   - platform: template
     id: luna_distance
     name: "Lichtschranke Distanz"
-    device_id: dev_beam
+    device_id: dev_sensor
     unit_of_measurement: cm
     accuracy_decimals: 0
     update_interval: 1s
@@ -1510,7 +1673,7 @@ sensor:
   - platform: template
     id: park_distance
     name: "Abstand Auto Rückwand"
-    device_id: dev_park
+    device_id: dev_sensor
     unit_of_measurement: cm
     accuracy_decimals: 0
     update_interval: 1s
@@ -1523,7 +1686,7 @@ sensor:
   # Signalstärke der Laser: hilft beim Ausrichten (unter 100 = ungültig)
   - platform: template
     name: "Lichtschranke Signal"
-    device_id: dev_beam
+    device_id: dev_sensor
     icon: mdi:signal
     accuracy_decimals: 0
     entity_category: diagnostic
@@ -1533,7 +1696,7 @@ sensor:
       - delta: 20
   - platform: template
     name: "Laser hinten Signal"
-    device_id: dev_park
+    device_id: dev_sensor
     icon: mdi:signal
     accuracy_decimals: 0
     entity_category: diagnostic
@@ -1552,7 +1715,7 @@ sensor:
   - platform: template
     id: hood_cm
     name: "Abstand Motorhaube"
-    device_id: dev_hood
+    device_id: dev_sensor
     unit_of_measurement: cm
     accuracy_decimals: 0
     update_interval: 1s
@@ -1568,16 +1731,16 @@ sensor:
     temperature:
       id: temp
       name: "Temperatur"
-      device_id: dev_env
+      device_id: dev_sensor
     humidity:
       id: hum
       name: "Luftfeuchtigkeit"
-      device_id: dev_env
+      device_id: dev_sensor
 
   - platform: bh1750
     id: lux
     name: "Helligkeit"
-    device_id: dev_env
+    device_id: dev_sensor
     update_interval: 1s
     filters:                 # Änderung ab 10 % sofort melden, sonst höchstens einmal pro Minute
       - or:
@@ -1597,13 +1760,13 @@ sensor:
   - platform: ld2410
     moving_distance:
       name: "Radar Distanz Bewegung"
-      device_id: dev_radar
+      device_id: dev_sensor
     still_distance:
       name: "Radar Distanz Stillstand"
-      device_id: dev_radar
+      device_id: dev_sensor
     detection_distance:
       name: "Radar Distanz"
-      device_id: dev_radar
+      device_id: dev_sensor
 
   - platform: wifi_signal
     id: info_rssi
@@ -1741,7 +1904,7 @@ binary_sensor:
   - platform: template
     id: beam_blocked
     name: "Lichtschranke unterbrochen"
-    device_id: dev_beam
+    device_id: dev_sensor
     device_class: occupancy
     lambda: 'return id(luna_block_cnt) >= 3;'
     filters:
@@ -1750,7 +1913,7 @@ binary_sensor:
   - platform: template
     id: laser_fault
     name: "Laser Fehler"
-    device_id: dev_beam
+    device_id: dev_sensor
     device_class: problem
     entity_category: diagnostic
     lambda: 'return (millis() - id(luna_last_ms)) > 500;'
@@ -1760,7 +1923,7 @@ binary_sensor:
   - platform: template
     id: laser2_fault
     name: "Laser hinten Fehler"
-    device_id: dev_park
+    device_id: dev_sensor
     device_class: problem
     entity_category: diagnostic
     lambda: 'return !id(sim_on) && (id(luna2_frame_ms) == 0 || (millis() - id(luna2_frame_ms)) > 1000);'
@@ -1798,14 +1961,14 @@ binary_sensor:
       internal: true
     has_moving_target:
       name: "Bewegung"
-      device_id: dev_radar
+      device_id: dev_sensor
     has_still_target:
       name: "Stillstehende Person"
-      device_id: dev_radar
+      device_id: dev_sensor
   - platform: template
     id: radar_presence
     name: "Präsenz"
-    device_id: dev_radar
+    device_id: dev_sensor
     device_class: occupancy
     lambda: 'return id(sim_on) ? id(sim_person).state : id(radar_raw).state;'
     on_press:
@@ -1825,7 +1988,7 @@ binary_sensor:
 
   - platform: gpio
     name: "Radar OUT"
-    device_id: dev_radar
+    device_id: dev_sensor
     pin:
       pca9554: io_exp
       number: ${exp_ld_out}
@@ -1970,7 +2133,7 @@ text_sensor:
     version:
       id: radar_fw
       name: "Radar Firmware"
-      device_id: dev_radar
+      device_id: dev_sensor
       entity_category: diagnostic
   - platform: template
     name: "Torstatus"
@@ -2043,6 +2206,10 @@ font:
     id: f_text
     size: 26
     glyphs: *txt
+  - file: "gfonts://Roboto@500"
+    id: f_btn                # Tasten „Tor“ und „Licht“, beide gleich
+    size: 28
+    glyphs: *txt
   - file: "gfonts://Roboto"
     id: f_small              # Menü; alle ASCII-Zeichen wegen WLAN-Namen
     size: 20
@@ -2105,53 +2272,99 @@ lvgl:
     - id: main_page
       bg_color: 0x101418
       widgets:
-        - label:
-            id: lbl_door
-            align: TOP_MID
-            y: 24
-            text_font: f_title
-            text_color: 0xFFFFFF
-            text: "Tor"
+        # ---- ganz oben: Temperatur und Feuchte ----
         - label:
             id: lbl_temp
             align: TOP_LEFT
             x: 24
-            y: 100
+            y: 14
             text_color: 0xDDDDDD
             text: "-- °C"
         - label:
             id: lbl_hum
             align: TOP_RIGHT
             x: -24
-            y: 100
+            y: 14
             text_color: 0xDDDDDD
             text: "-- %"
+        # ---- Mitte: Tor als Bild (fährt mit, siehe „Torstellung schätzen“) und Zustand ----
+        - obj:                     # Torrahmen
+            align: TOP_MID
+            y: 60
+            width: 152
+            height: 106
+            bg_color: 0x4A5563
+            bg_opa: COVER
+            border_width: 0
+            radius: 8
+            pad_all: 0
+            scrollable: false
+            clickable: false
+            widgets:
+              - obj:               # Öffnung, schneidet das Torblatt oben ab
+                  x: 6
+                  y: 6
+                  width: 140
+                  height: 100
+                  bg_color: 0x07090C
+                  bg_opa: COVER
+                  border_width: 0
+                  radius: 0
+                  pad_all: 0
+                  scrollable: false
+                  clickable: false
+                  widgets:
+                    - obj:
+                        id: tor_blatt
+                        x: 0
+                        y: 0
+                        width: 140
+                        height: 100
+                        bg_color: 0x8494A6
+                        bg_opa: COVER
+                        border_width: 0
+                        radius: 0
+                        pad_all: 0
+                        scrollable: false
+                        clickable: false
+                        widgets:
+                          - obj: {x: 0, y: 19, width: 140, height: 2, bg_color: 0x4A5563, bg_opa: COVER, border_width: 0, radius: 0, clickable: false}
+                          - obj: {x: 0, y: 39, width: 140, height: 2, bg_color: 0x4A5563, bg_opa: COVER, border_width: 0, radius: 0, clickable: false}
+                          - obj: {x: 0, y: 59, width: 140, height: 2, bg_color: 0x4A5563, bg_opa: COVER, border_width: 0, radius: 0, clickable: false}
+                          - obj: {x: 0, y: 79, width: 140, height: 2, bg_color: 0x4A5563, bg_opa: COVER, border_width: 0, radius: 0, clickable: false}
+        - label:
+            id: lbl_door
+            align: TOP_MID
+            y: 178
+            text_font: f_title
+            text_color: 0xFFFFFF
+            text: "Tor"
         - label:
             id: lbl_car
             align: TOP_LEFT
             x: 24
-            y: 150
+            y: 236
             text_color: 0xAAAAAA
             text: "Auto: --"
         - label:
             id: lbl_beam
             align: TOP_LEFT
             x: 24
-            y: 190
+            y: 268
             text_color: 0xAAAAAA
             text: "Schranke: --"
         - label:
             id: lbl_fault
             align: TOP_LEFT
             x: 24
-            y: 230
+            y: 300
             text_color: 0xFF4040
             text: ""
         - obj:                     # unsichtbar über der Anzeige: 3 x schnell tippen öffnet das Menü
             x: 0
             y: 0
             width: 320
-            height: 262
+            height: 334
             bg_opa: TRANSP
             border_width: 0
             radius: 0
@@ -2162,16 +2375,16 @@ lvgl:
         - button:
             id: btn_door
             align: BOTTOM_MID
-            y: -116
+            y: -78
             width: 288
-            height: 96
+            height: 58
             styles: big_btn
             pressed:
               bg_color: 0x3D6FA3
             widgets:
               - label:
                   align: CENTER
-                  text_font: f_title
+                  text_font: f_btn
                   text: "Tor"
             on_click:
               - if:
@@ -2184,7 +2397,7 @@ lvgl:
             align: BOTTOM_MID
             y: -12
             width: 288
-            height: 88
+            height: 58
             styles: big_btn
             pressed:
               bg_color: 0x3D6FA3
@@ -2192,6 +2405,7 @@ lvgl:
               - label:
                   id: lbl_light
                   align: CENTER
+                  text_font: f_btn
                   text: "Licht"
             on_click:
               - if:

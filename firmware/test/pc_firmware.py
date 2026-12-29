@@ -3,7 +3,7 @@
 Tor-, Laser-, Einpark- und Display-Logik bleiben unverändert, nur die Hardware wird ersetzt:
 Pins und I2C-Sensoren durch Test-Schalter, das Display durch ein SDL-Fenster.
 
-Aufruf:  python3 pc_firmware.py <Ausgabeordner> [Ordner mit Roboto-Regular.ttf und Roboto-Bold.ttf]
+Aufruf:  python3 pc_firmware.py <Ausgabeordner> [Ordner mit Roboto-Regular.ttf, Roboto-Medium.ttf und Roboto-Bold.ttf]
          (ohne Schriften-Ordner lädt ESPHome sie von Google Fonts)
 Danach:  esphome compile <Ausgabeordner>/garage-pc.yaml     (braucht libsdl2-dev)
 """
@@ -84,7 +84,7 @@ def bauen(schriften=None):
         if l["id"] == "led_chain":
             continue
         licht.append({"platform": "monochromatic", "id": l["id"], "name": l["name"], "output": "led_dummy",
-                      "effects": [{"pulse": {"name": n}} for n in ("Status", "Warnblinken", "Parkposition")]})
+                      "effects": [{"pulse": {"name": n}} for n in ("Status", "Warnblinken", "Parkposition", "Torfahrt")]})
     c["light"] = licht
 
     sens = []
@@ -125,7 +125,7 @@ def bauen(schriften=None):
 
     if schriften:
         for f in c["font"]:
-            f["file"] = str(pathlib.Path(schriften).resolve() / ("Roboto-Bold.ttf" if "700" in f["file"] else "Roboto-Regular.ttf"))
+            f["file"] = str(pathlib.Path(schriften).resolve() / ("Roboto-Bold.ttf" if "@700" in f["file"] else "Roboto-Medium.ttf" if "@500" in f["file"] else "Roboto-Regular.ttf"))
     c["display"] = [{"platform": "sdl", "id": "lcd", "auto_clear_enabled": False, "update_interval": "never",
                      "dimensions": {"width": 320, "height": 480}}]
     c["lvgl"].pop("rotation", None)      # nur für den Einbau im Gehäuse, am PC aufrecht

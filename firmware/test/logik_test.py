@@ -128,6 +128,17 @@ async def main():
     pruefe("Stopp während der Vorwarnung: Tor bleibt offen", g.wert[S] == "offen" and "schliesst" not in g.stati(t))
     g.tor("zu"); await g.warte(S, "schliesst", 7); pruefe("Danach schliesst es normal", await g.warte(S, "geschlossen", 20))
 
+    # --- Gehäuse-Band: eingeschaltet zeigt es die Torfahrt und kommt danach zurück, ausgeschaltet bleibt es aus
+    B = "LED Gehäuse"; effekte = []
+    k = (g.info[B].key, getattr(g.info[B], "device_id", 0))
+    g.api.subscribe_states(lambda s: effekte.append((s.state, s.effect)) if (s.key, getattr(s, "device_id", 0)) == k else None)
+    g.licht(B, True); await asyncio.sleep(1.5); effekte.clear()
+    g.tor("auf"); await g.warte(S, "offen", 20); await asyncio.sleep(1.5)
+    pruefe("Band an: Torfahrt läuft, danach wie vorher", effekte == [(True, "Torfahrt"), (True, "None")], str(effekte))
+    g.licht(B, False); await asyncio.sleep(1.5); effekte.clear()
+    g.tor("zu"); await g.warte(S, "geschlossen", 25); await asyncio.sleep(3)
+    pruefe("Band aus: nur Warnblinken, danach wieder aus", effekte == [(True, "Warnblinken"), (False, "None")], str(effekte))
+
     g.taste("Sim Einparken abspielen"); ok = await g.warte("Tor ganz offen", True, 20); await asyncio.sleep(8)
     if FOTO: foto("einparken")
     ok = ok and await g.warte("Auto in Garage", True, 25)
@@ -137,9 +148,9 @@ async def main():
         await asyncio.sleep(14); g.zahl("Sim Abstand Auto", 0); await asyncio.sleep(2)
         g.licht("Display Beleuchtung", True); await asyncio.sleep(1); foto("ruhe") if FOTO else None
         g.licht("Display Beleuchtung", False); await asyncio.sleep(1)
-        t = time.time(); tippen(160, 316); await asyncio.sleep(6)
+        t = time.time(); tippen(160, 373); await asyncio.sleep(6)
         pruefe("Tipp auf dunkles Display: weckt nur", g.wert["Display Beleuchtung"] is True and "schliesst" not in g.stati(t) and g.wert[S] == "offen", g.wert[S])
-        tippen(160, 316); pruefe("Zweiter Tipp: Tor fährt", await g.warte(S, "schliesst", 8), g.wert[S])
+        tippen(160, 373); pruefe("Zweiter Tipp: Tor fährt", await g.warte(S, "schliesst", 8), g.wert[S])
         await g.warte(S, "geschlossen", 20)
         await menue(g)
 
@@ -148,7 +159,7 @@ async def main():
     g.schalter("Simulation", False); await asyncio.sleep(3)
     pruefe("Simulation aus: echtes Tor wieder angezeigt, kein Relais", g.wert[S] == "offen" and not g.wert.get("HW relay_impuls"), g.wert[S])
     if os.environ.get("DISPLAY"):
-        for _ in range(3): tippen(160, 150, .05); await asyncio.sleep(.15)
+        for _ in range(3): tippen(160, 150, .09); await asyncio.sleep(.15)
         await asyncio.sleep(1)
         for x, y in ((160, 438), (160, 286), (160, 286)): tippen(x, y); await asyncio.sleep(.8)
         pruefe("Menü Gerät: zweimal tippen startet neu", "Rebooting" in open("/tmp/garage-pc.log").read())
@@ -165,7 +176,7 @@ async def menue(g):
         if bild and FOTO: foto(bild)
 
     async def menue_auf(x=160, y=150, n=3):
-        for _ in range(n): tippen(x, y, .05); await asyncio.sleep(.15)
+        for _ in range(n): tippen(x, y, .09); await asyncio.sleep(.15)
         await asyncio.sleep(.8)
 
     async def oeffne(nr, bild=None):     # 3 x tippen, dann Menüpunkt 0 = Info ... 5 = Gerät
@@ -224,9 +235,9 @@ async def menue(g):
     if FOTO: foto("menue-hindernis")
     ok = ok and g.wert["Hindernis-Anzeige"] is True
     g.schalter("Sim Lichtschranke belegt", False); await g.warte(S, "offen", 20); await asyncio.sleep(11)   # rote Anzeige steht 10 s
-    tippen(160, 316); pruefe("Hindernis verdrängt das Menü, danach Ruhe-Seite", ok and await g.warte(S, "schliesst", 8)); await g.warte(S, "geschlossen", 20)
+    tippen(160, 373); pruefe("Hindernis verdrängt das Menü, danach Ruhe-Seite", ok and await g.warte(S, "schliesst", 8)); await g.warte(S, "geschlossen", 20)
 
-    await oeffne(2); await asyncio.sleep(63); tippen(160, 316)
+    await oeffne(2); await asyncio.sleep(63); tippen(160, 373)
     pruefe("Menü schliesst nach 60 s von selbst", await g.warte(S, "öffnet", 5)); await g.warte(S, "offen", 20)
 
 

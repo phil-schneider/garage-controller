@@ -140,6 +140,17 @@ Seit dem 30.11.2026 sitzt auf der Platine das **ESP32-S3-WROOM-1U-N16R8** (LCSC 
 - **Firmware-Update im Browser (ab 1.2.0):** Einstellungen → Firmware-Update. Die Seite sichert vorher die Einstellungen und bietet danach „Wiederherstellen“ an, falls etwas abweicht.
 - **Übersicht (ab 1.2.0):** Info zeigt installierte und neueste Version (aus `fw_version` auf GitHub `main`, braucht Internet auf dem Handy) und den Zustand der Bauteile.
 
+**Neu in 1.4.0: Torfahrt auf Display und Gehäuse-Band**
+- **Display:** Temperatur und Feuchte ganz oben, darunter das Tor als Bild, das beim Öffnen und Schliessen mitfährt. Tasten „Tor“ und „Licht“ kleiner und in gleicher Schrift. Die Webseite hat dieselbe Reihenfolge.
+- **Gehäuse-Band:** Ist es eingeschaltet, zeigt es die Fahrt (Effekt „Torfahrt“). Beim Schliessen läuft oranges Licht von oben Mitte links und rechts herunter, bis der Rahmen ganz zu ist. Beim Öffnen läuft es grün wieder nach oben. Danach kommen Farbe, Helligkeit und Effekt von vorher zurück. Ist das Band aus, bleibt es während der Fahrt aus (nur das Warnblinken vor dem Schliessen kommt wie bisher).
+- **Behoben:** Das Warnblinken schaltete ein eingeschaltetes Gehäuse-Band danach aus.
+- **Stellung geschätzt:** Der Antrieb meldet keine Position. Die Anzeige läuft mit der Zeit mit (Startwert 15 s) und gleicht an den Reedkontakten ab. Nach der ersten vollen Fahrt je Richtung kennt der Controller die echte Fahrzeit. Nur Anzeige, die Schutzfunktionen benutzen sie nicht.
+- **Lage des Bands:** `led_rahmen_start` (Abstand der ersten LED von der unteren linken Ecke in mm) und `led_rahmen_dir` (1 = im Uhrzeigersinn, -1 = andersherum) oben in der YAML.
+
+**Neu in 1.3.1 und 1.3.2 (Philipp)**
+- **Gehäuse-Band:** 80 LEDs (`led1_count`), der Streifen liegt in einem Stück in der Nut.
+- **Home Assistant:** alle Sensoren in einem Gerät „Garage Sensoren“, dazu „Garage Simulation“.
+
 **Neu in 1.3.0: Menü auf dem Display**
 - **Öffnen:** 3-mal schnell oben auf die Anzeige tippen (nicht auf die Tasten „Tor“ und „Licht“). Geht auch während der Einparkanzeige. Auf dem Hauptbildschirm ist absichtlich nichts davon zu sehen. Weitere schnelle Tipps lösen im Menü nichts aus.
 - **Info:** Firmware, Build-Zeit, ESPHome, Name, IP, WLAN, Signal, Laufzeit, Temperatur, Speicher, Neustart-Grund.
@@ -162,7 +173,7 @@ Seit dem 30.11.2026 sitzt auf der Platine das **ESP32-S3-WROOM-1U-N16R8** (LCSC 
 - **Laser-Ausfall:** Fällt der Laser während des Schliessens aus, öffnet das Tor wieder (abschaltbar: „Bei Laser-Ausfall wieder öffnen“). War er schon vorher defekt, sperrt der Controller das Schliessen; Funksender und Wandtaster am Antrieb gehen weiter.
 - **Richtung:** Eigene Fahrbefehle werden nicht mehr mit dem Blinklicht verwechselt. Steht das Tor halb offen und soll in dieselbe Richtung weiter, fährt es kurz in die Gegenrichtung (der Antrieb wechselt bei jedem Start die Richtung).
 - **Schranke schon belegt**, wenn jemand mit dem Funksender schliesst: Das Tor öffnet wieder.
-- **Home Assistant:** Laser vorne, Laser hinten, Autosensor, Bewegungsmelder, Umgebung und Simulation sind eigene Geräte.
+- **Home Assistant:** Laser vorne, Laser hinten, Autosensor, Bewegungsmelder, Umgebung und Simulation sind eigene Geräte (ab 1.3.2 nur noch „Garage Sensoren“ und „Garage Simulation“).
 - **VL53L1X an J11** (optional): „Abstand Motorhaube“, hat bei „Auto in Garage“ Vorrang, solange er etwas misst.
 - **Gehäuse-LED:** 76 LEDs (COB 160/m).
 
@@ -292,9 +303,9 @@ Quelle: `gehaeuse/garage-gehaeuse.scad` (OpenSCAD, alle Masse oben als Parameter
 - **Gehäuse v1.2:** Schalterplatte mit Schächten erzeugt, Druckprüfung OK (`build.sh`), 3MF neu.
 - Drehung von D10–D13 in der JLC-Vorschau geprüft (08.12.2026, 0° passt). **Noch offen:** Helligkeit/Gleichmässigkeit der Kappen am Prototyp.
 
-## Stand der Prüfung (Firmware 1.3.0, 28.12.2026)
+## Stand der Prüfung (Firmware 1.4.0, 29.12.2026)
 
-- Als PC-Version kompiliert, Tor-Logik und Menü am PC durchgespielt (`firmware/test/logik_test.py`). Für den ESP32 nur Konfiguration geprüft und C++ erzeugt, **nicht vollständig kompiliert**. Menü auf dem Gerät noch nicht getestet.
+- Als PC-Version kompiliert, Tor-Logik und Menü am PC durchgespielt (`firmware/test/logik_test.py`). Für den ESP32 nur Konfiguration geprüft und C++ erzeugt, **nicht vollständig kompiliert**. Menü und Torfahrt-Animationen auf dem Gerät noch nicht getestet.
 
 ## Stand der Prüfung (Firmware 1.2.0, 25.12.2026)
 
